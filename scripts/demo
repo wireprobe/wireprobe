@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Demo app lifecycle: scripts/demo up|down|logs (spec §5.2).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+case "${1:-}" in
+  up)
+    docker compose up -d demo
+    # shellcheck disable=SC1091
+    port="$(grep -E '^DEMO_PORT=' .env 2>/dev/null | cut -d= -f2)"
+    echo "demo serving on http://localhost:${port:-8080}"
+    ;;
+  down)
+    docker compose down
+    ;;
+  logs)
+    docker compose logs -f demo
+    ;;
+  *)
+    echo "usage: scripts/demo up|down|logs" >&2
+    exit 64
+    ;;
+esac

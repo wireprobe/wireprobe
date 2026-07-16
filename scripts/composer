@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Run composer inside the demo container — the host has NO PHP (spec §5.2).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+exec docker compose run --rm --no-deps demo composer "$@"

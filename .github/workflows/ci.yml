@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      # build includes scripts/verify-manifests.mjs — MV3 both targets,
+      # empty permissions, Firefox event page + strict_min_version (spec §4).
+      - run: pnpm build
+
+  e2e:
+    # v3 e2e lane (spec §5.2). CI uses setup-php natively — the
+    # Docker wrappers are the local path only.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Prepare demo app
+        working-directory: demo/livewire-v3
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate
+          touch database/database.sqlite
+          php artisan migrate --force
+      - name: Serve demo app
+        working-directory: demo/livewire-v3
+        run: php artisan serve --host=127.0.0.1 --port=8080 &
+      - run: pnpm --filter wireprobe-e2e exec playwright install chromium --with-deps
+      # Extension e2e needs a headed Chrome — xvfb provides the display.
+      - run: xvfb-run --auto-servernum pnpm e2e
+        env:
+          DEMO_PORT: '8080'

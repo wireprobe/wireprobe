@@ -1,0 +1,203 @@
+/**
+ * Panel-side connection controller (spec §1.4, §6).
+ *
+ * Connects with a Port named `wireprobe-panel:<tabId>` — tab routing lives in
+ * the Port name, never in frames. The panel ALWAYS reconnects with backoff
+ * (it exists only while devtools is open) and, unless its wake-exhaustion
+ * latch is set, issues `hello`/`sync:request` after every (re)connect.
+ *
+ * The latch is panel-owned and per navigation epoch: cleared only by
+ * navigation (`devtools.network.onNavigated`) or an explicit user retry.
+ */
+
+import type { Frame } from '../../protocol';
+import { hello, isCtlMessage, isFrame, syncRequest } from '../../protocol';
+import { PanelHandshakePolicy } from '../../shared/messaging/panel-policy';
+import { ReplayGate } from '../../shared/messaging/replay-gate';
+import { useConnectionStore } from './stores/connection';
+import { useMirrorStore } from './stores/mirror';
+
+type Port = ReturnType<typeof browser.runtime.connect>;
+
+const RECONNECT_BACKOFF_MS = [250, 500, 1000, 2000];
+
+/** How long a fresh Port may stay silent before it is treated as dead.
+ * Port creation is not liveness: a wedged background (e.g. stuck STARTING
+ * after a manual Stop) yields connectable-but-dead Ports that never fire
+ * onDisconnect — without this, the panel hangs on "Connecting…" until
+ * Chrome's watchdog reaps the worker (spec §6). The background acks every
+ * fresh Port immediately (ctl:ack), so any healthy Port speaks well within
+ * this window. */
+const LIVENESS_TIMEOUT_MS = 2000;
+
+export interface PanelConnection {
+  /** Explicit user retry: clears the latch and re-runs the handshake. */
+  retry: () => void;
+}
+
+/** Module handle so the UI can trigger the explicit retry (latch clear). */
+export const panel: PanelConnection = { retry: () => {} };
+
+export function startPanelConnection(): PanelConnection {
+  const connection = useConnectionStore();
+  const mirror = useMirrorStore();
+  const gate = new ReplayGate();
+  const latch = new PanelHandshakePolicy();
+  const tabId = browser.devtools.inspectedWindow.tabId;
+
+  let port: Port | null = null;
+  let backoffIndex = 0;
+  let syncRequested = false;
+  let recycleLogged = false;
+
+  function scheduleReconnect(): void {
+    const delay = RECONNECT_BACKOFF_MS[Math.min(backoffIndex, RECONNECT_BACKOFF_MS.length - 1)]!;
+    backoffIndex += 1;
+    setTimeout(() => {
+      latch.onReconnected(); // no-op by contract — reconnects never clear the latch
+      connect();
+    }, delay);
+  }
+
+  function send(frame: Frame): void {
+    try {
+      port?.postMessage(frame);
+    } catch {
+      // Port died between disconnect callback and this call; reconnect
+      // machinery below handles it.
+    }
+  }
+
+  function handshake(): void {
+    if (!latch.canSendFrames) return; // latched frames would re-arm wake (spec §6)
+    syncRequested = false;
+    send(hello());
+  }
+
+  function requestSync(): void {
+    if (!latch.canSendFrames || syncRequested) return;
+    syncRequested = true;
+    send(syncRequest());
+  }
+
+  function onFrame(frame: Frame): void {
+    switch (frame.kind) {
+      case 'agent:announce': {
+        mirror.setAnnounce(frame.data);
+        const v = frame.data.livewireVersion;
+        if (v === null) {
+          connection.setStatus('no-livewire');
+        } else if (v === 'legacy') {
+          connection.setStatus('unsupported');
+          connection.log('Livewire v2 or older detected — unsupported (detection only)');
+        } else {
+          connection.setStatus('connected');
+        }
+        requestSync();
+        break;
+      }
+      case 'sync:full': {
+        const { sessionChanged } = gate.acceptSyncFull(
+          frame.data.sessionId,
+          frame.data.throughSeq,
+        );
+        mirror.replaceFromSync(frame.data);
+        syncRequested = false;
+        if (sessionChanged) {
+          connection.log('session replaced — page fully reloaded');
+        } else {
+          connection.log(`synced (throughSeq ${frame.data.throughSeq})`);
+        }
+        // Batches that arrived while this sync was in flight.
+        for (const queued of mirror.drainQueued()) {
+          if (gate.decideBatch(queued.data.sessionId, queued.data.seq) === 'apply') {
+            mirror.appendEvents(queued.data.events);
+          }
+        }
+        break;
+      }
+      case 'evt': {
+        const decision = gate.decideBatch(frame.data.sessionId, frame.data.seq);
+        if (decision === 'apply') {
+          mirror.appendEvents(frame.data.events);
+        } else if (decision === 'queue') {
+          // Unknown session — a reload happened; queue and re-sync.
+          mirror.queueBatch(frame);
+          requestSync();
+        }
+        // 'drop': duplicate of snapshot/replay — discarded (spec §6)
+        break;
+      }
+      default:
+        break; // hello/sync:request never arrive panel-side
+    }
+  }
+
+  function connect(): void {
+    const thisPort = browser.runtime.connect({ name: `wireprobe-panel:${tabId}` });
+    port = thisPort;
+    let alive = false;
+    if (latch.canSendFrames) connection.setStatus('connecting');
+
+    // Liveness watchdog: the background acks instantly (ctl:ack); a Port
+    // that stays silent is dead — recycle it and keep retrying with backoff.
+    setTimeout(() => {
+      if (port !== thisPort || alive) return;
+      if (!recycleLogged) {
+        connection.log('background unresponsive — recycling connection');
+        recycleLogged = true;
+      }
+      try {
+        thisPort.disconnect(); // self-disconnect fires no own onDisconnect
+      } catch {
+        // already gone
+      }
+      port = null;
+      scheduleReconnect();
+    }, LIVENESS_TIMEOUT_MS);
+
+    thisPort.onMessage.addListener((msg: unknown) => {
+      alive = true; // any message (ctl:ack included) proves the background lives
+      recycleLogged = false;
+      backoffIndex = 0; // healthy traffic resets backoff
+      if (isCtlMessage(msg)) {
+        if (msg.ctl === 'wake-exhausted') {
+          latch.onWakeExhausted();
+          connection.latch();
+          connection.log('page inaccessible or not connected — open or reload a supported page');
+        }
+        return; // ctl:ack and friends carry no application data
+      }
+      if (isFrame(msg)) onFrame(msg);
+    });
+
+    thisPort.onDisconnect.addListener(() => {
+      if (port !== thisPort) return; // a recycled Port's late disconnect
+      port = null;
+      if (latch.canSendFrames) connection.setStatus('disconnected');
+      scheduleReconnect();
+    });
+
+    handshake();
+  }
+
+  // Navigation = new epoch: clear the latch and re-handshake (spec §6).
+  browser.devtools.network.onNavigated.addListener(() => {
+    latch.onNavigated();
+    connection.clearLatch();
+    connection.log('page navigated');
+    connection.setStatus('connecting');
+    handshake();
+  });
+
+  connect();
+
+  panel.retry = () => {
+    latch.onRetry();
+    connection.clearLatch();
+    connection.setStatus('connecting');
+    connection.log('manual retry');
+    handshake();
+  };
+  return panel;
+}

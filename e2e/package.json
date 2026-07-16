@@ -1,0 +1,13 @@
+{
+  "name": "wireprobe-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "@types/chrome": "^0.0.323",
+    "typescript": "^5.8.2"
+  }
+}

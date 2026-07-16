@@ -1,0 +1,31 @@
+{
+  "name": "wireprobe",
+  "version": "0.1.0",
+  "description": "Wireprobe — Livewire DevTools browser extension",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "postinstall": "wxt prepare",
+    "dev": "wxt",
+    "build": "wxt build -b chrome && wxt build -b firefox && node scripts/verify-manifests.mjs",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "pnpm --filter wireprobe-e2e test"
+  },
+  "dependencies": {
+    "pinia": "^2.3.1",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@wxt-dev/module-vue": "^1.0.2",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1",
+    "vue-tsc": "^2.2.8",
+    "wxt": "^0.20.0"
+  }
+}

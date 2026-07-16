@@ -1,0 +1,21 @@
+# deps / build output
+node_modules/
+.output/
+.wxt/
+*.tsbuildinfo
+
+# environment (per-worktree, created by scripts/bootstrap.sh)
+.env
+.env.*.local
+
+# local pointer file for agents — untracked by design, never commit
+AGENTS.local.md
+
+# test artifacts
+test-results/
+playwright-report/
+coverage/
+
+# editor/os noise
+.vscode/
+.DS_Store
