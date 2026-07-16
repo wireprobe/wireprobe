@@ -13,6 +13,7 @@
 </head>
 <body>
     <h1>Wireprobe demo — Livewire v3 fixtures</h1>
+    <nav><a href="/second" wire:navigate>second page (wire:navigate)</a></nav>
 
     <livewire:counter />
     <livewire:contact-form />
