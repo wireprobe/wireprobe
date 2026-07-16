@@ -9,12 +9,16 @@
  *
  * Owns sequencing: random sessionId per document lifetime, `evt` batching
  * (100 ms / 64 KB) with per-batch seq, and force-flush before snapshotting.
+ * Owns the component registry (M2): serialized into `sync:full` as the
+ * authoritative current snapshot, after the force-flush.
  */
 
 import { detectVersion } from '../../adapters/livewire/detect';
+import { ComponentRegistry } from '../../adapters/livewire/registry';
+import { createV3Adapter } from '../../adapters/livewire/v3';
 import type { Frame, LivewireVersion, NormalizedEvent } from '../../protocol';
-import { agentAnnounce, syncFull } from '../../protocol';
-import { RingBuffer } from '../../shared/buffer/ring-buffer';
+import { agentAnnounce, componentInit, syncFull } from '../../protocol';
+import { EVENT_BUFFER_CAPACITY, RingBuffer } from '../../shared/buffer/ring-buffer';
 import { AgentBatcher } from '../../shared/messaging/agent-batcher';
 import { isPageMessage, PAGE_SOURCE } from '../../shared/messaging/page-transport';
 import { randomId } from '../../shared/messaging/random-id';
@@ -27,7 +31,7 @@ export default defineContentScript({
     // randomId(), not crypto.randomUUID(): the latter is secure-context-only
     // and Livewire dev sites commonly run on plain HTTP (http://app.test).
     const sessionId = randomId();
-    const buffer = new RingBuffer<NormalizedEvent>(500);
+    const buffer = new RingBuffer<NormalizedEvent>(EVENT_BUFFER_CAPACITY);
     let version: LivewireVersion = null;
     let token: string | null = null;
     const preTokenQueue: Frame[] = [];
@@ -46,6 +50,17 @@ export default defineContentScript({
       buffer.push(event);
       batcher.push(event);
     }
+
+    // A later registration can reparent an earlier component (M2 §3); the
+    // upserted snapshot keeps the mirrored tree correct between full syncs.
+    const registry = new ComponentRegistry({
+      onReparented: (ids) => {
+        for (const id of ids) {
+          const snap = registry.snapshotOf(id);
+          if (snap) emit(componentInit(Date.now(), snap));
+        }
+      },
+    });
 
     function announce(): void {
       // Lazy re-detection catches legacy pages (no `livewire:init`) when the
@@ -73,14 +88,18 @@ export default defineContentScript({
           announce();
         } else if (frame.kind === 'sync:request') {
           // Force-flush BEFORE snapshotting so throughSeq covers every event
-          // the snapshot reflects (spec §6 — the pending-batch race).
+          // the snapshot reflects (spec §6 — the pending-batch race); the
+          // registry serialized after that is the authoritative current
+          // snapshot (M2 §1).
           const throughSeq = batcher.forceFlush();
-          post(syncFull(sessionId, throughSeq, buffer.toArray(), []));
+          post(syncFull(sessionId, throughSeq, buffer.toArray(), registry.snapshots()));
         }
       }
     });
 
-    // One-shot: installs nothing until Livewire announces itself.
+    // One-shot: installs nothing until Livewire announces itself. Repeated
+    // bridge readiness / hello / sync:request frames never reach install —
+    // the adapter guards against reinstallation regardless (M2 §4).
     document.addEventListener(
       'livewire:init',
       () => {
@@ -88,6 +107,15 @@ export default defineContentScript({
         if (version === 3 || version === 4 || version === 'legacy') {
           emit({ type: 'livewire:detected', version, ts: Date.now() });
           announce();
+        }
+        // v3 only in M2: legacy stays detection-only forever; the v4
+        // adapter remains a stub until M4 (M2 §3).
+        if (version === 3) {
+          createV3Adapter().install({
+            emit,
+            registry,
+            livewire: (window as { Livewire?: unknown }).Livewire,
+          });
         }
       },
       { once: true },

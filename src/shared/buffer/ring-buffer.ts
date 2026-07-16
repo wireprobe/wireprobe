@@ -2,6 +2,12 @@
  * Fixed-capacity ring buffer (spec §1.1): holds the last N normalized events
  * so activity before the panel opens is not lost; replayed via `sync:full`.
  */
+
+/** The agent's replay-buffer capacity. The panel bounds its mirrored event
+ * history to the SAME number — it must not grow a larger second history
+ * (M2 §5). */
+export const EVENT_BUFFER_CAPACITY = 500;
+
 export class RingBuffer<T> {
   private items: T[] = [];
   private head = 0;
