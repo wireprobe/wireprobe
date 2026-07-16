@@ -31,6 +31,13 @@ export const MAX_JSON_VALIDATION_DEPTH = 32;
  * functions/symbols/bigints/undefined, and any object whose prototype is not
  * plain — an `Error` or DOM node survives structured clone as its host type
  * and must never validate as protocol state.
+ *
+ * Plainness is REALM-AGNOSTIC: a plain object's prototype chain is exactly
+ * one level deep (proto → null), whatever realm the object came from. Never
+ * compare against `Object.prototype` by identity here — in Firefox the
+ * bridge reads page-posted frames through Xray vision, where a plain object
+ * keeps the PAGE compartment's `Object.prototype`; an identity check drops
+ * every state-bearing frame on Firefox while passing on Chrome.
  */
 export function isJsonValue(value: unknown, depth = 0): value is JsonValue {
   if (depth > MAX_JSON_VALIDATION_DEPTH) return false;
@@ -50,7 +57,7 @@ export function isJsonValue(value: unknown, depth = 0): value is JsonValue {
     return value.every((item) => isJsonValue(item, depth + 1));
   }
   const proto: unknown = Object.getPrototypeOf(value);
-  if (proto !== Object.prototype && proto !== null) return false;
+  if (proto !== null && Object.getPrototypeOf(proto) !== null) return false;
   return Object.values(value).every((item) => isJsonValue(item, depth + 1));
 }
 

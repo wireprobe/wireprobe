@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import {
   commitError,
@@ -80,6 +81,24 @@ describe('event validation rejections (M2 §1, §7)', () => {
     expect(
       isNormalizedEvent({ ...commitError(1, 'k', 'c', 1, 'x'), error: new Error('x') }),
     ).toBe(false);
+  });
+
+  it('accepts plain values from a FOREIGN realm while still rejecting its host objects', () => {
+    // Firefox's bridge reads page frames through Xray vision: plain objects
+    // keep the page compartment's Object.prototype. A vm context reproduces
+    // the shape — different realm, different prototype identities.
+    const foreignPlain: unknown = runInNewContext('({ count: 1, items: [1, { deep: true }] })');
+    expect(Object.getPrototypeOf(foreignPlain) === Object.prototype).toBe(false); // the trap
+    expect(isJsonValue(foreignPlain)).toBe(true);
+    expect(
+      isComponentSnapshot({
+        ...snapshot(),
+        state: foreignPlain,
+        badges: runInNewContext('({ items: "Collection" })'),
+      }),
+    ).toBe(true);
+    expect(isJsonValue(runInNewContext('new Date()'))).toBe(false);
+    expect(isJsonValue(runInNewContext('new Error("boom")'))).toBe(false);
   });
 
   it('accepts null-prototype records but bounds validation recursion', () => {
