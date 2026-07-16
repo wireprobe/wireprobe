@@ -1,0 +1,195 @@
+/**
+ * Component registry (spec §2.1, M2 §3) — version-agnostic bookkeeping the
+ * adapters feed through injected calls. Owns:
+ *
+ * - parent/child derivation from DOM containment of `[wire:id]` roots
+ *   (never `memo.children` — internal data, off-limits);
+ * - document order (roots and children alike);
+ * - live-state capture from the component object / `$wire` — NEVER from the
+ *   `wire:snapshot` attribute (hard constraint #4), which is parsed exactly
+ *   once per initialization for metadata (names + badges) only;
+ * - serialization to protocol `ComponentSnapshot`s.
+ *
+ * The registry emits nothing itself; adapters emit normalized events around
+ * these calls (M2 §4).
+ */
+
+import type { ComponentSnapshot, JsonRecord } from '../../protocol';
+import { serializeState } from '../../shared/serialization';
+import { parseSnapshotAttribute, type SnapshotMetadata } from './metadata';
+
+/** The documented surface of a live Livewire component object. */
+export interface LiveComponent {
+  id: string;
+  name?: unknown;
+  el?: Element | null;
+  $wire?: unknown;
+}
+
+interface Entry {
+  id: string;
+  name: string;
+  live: LiveComponent;
+  /** Metadata-derived top-level property names keying the `$wire` reads. */
+  propertyNames: string[];
+  badges: Record<string, string>;
+  state: JsonRecord;
+  parentId: string | null;
+  order: number;
+}
+
+const WIRE_ID_SELECTOR = '[wire\\:id]';
+
+export class ComponentRegistry {
+  private entries = new Map<string, Entry>();
+
+  /**
+   * Register a component, or update the existing entry on a duplicate
+   * observation — never a duplicate node (M2 §3). Returns true when the id
+   * is new (the caller emits `component:init` exactly then). Re-scans.
+   */
+  observe(live: LiveComponent): boolean {
+    if (typeof live.id !== 'string' || live.id.length === 0) return false;
+    const existing = this.entries.get(live.id);
+
+    if (existing) {
+      existing.live = live;
+      if (typeof live.name === 'string' && live.name.length > 0) existing.name = live.name;
+      existing.state = captureState(live, existing.propertyNames);
+      this.rescan();
+      return false;
+    }
+
+    // One-time metadata parse, at initialization only (spec §2.2).
+    const meta = parseSnapshotAttribute(live.el?.getAttribute('wire:snapshot'));
+    const name =
+      typeof live.name === 'string' && live.name.length > 0 ? live.name : (meta?.name ?? live.id);
+    const propertyNames = meta?.propertyNames ?? [];
+    this.entries.set(live.id, {
+      id: live.id,
+      name,
+      live,
+      propertyNames,
+      badges: meta?.badges ?? {},
+      state: captureState(live, propertyNames),
+      parentId: null,
+      order: Number.MAX_SAFE_INTEGER,
+    });
+    this.rescan();
+    return true;
+  }
+
+  /** Cleanup-driven removal (M2 §3). Returns false when unknown. Re-scans. */
+  remove(id: string): boolean {
+    const removed = this.entries.delete(id);
+    if (removed) this.rescan();
+    return removed;
+  }
+
+  /** Navigation: the replacement DOM re-enumerates from scratch (M2 §3). */
+  clear(): void {
+    this.entries.clear();
+  }
+
+  has(id: string): boolean {
+    return this.entries.has(id);
+  }
+
+  /** Denormalized display name for commit rows; null when unknown. */
+  nameOf(id: string): string | null {
+    return this.entries.get(id)?.name ?? null;
+  }
+
+  /**
+   * Per-commit metadata refresh from a response snapshot observed via the
+   * documented hook (spec §2.2). Names/badges replace wholesale — badges may
+   * lag between commits; they are hints, not state.
+   */
+  applyResponseMetadata(id: string, meta: SnapshotMetadata): void {
+    const entry = this.entries.get(id);
+    if (!entry) return;
+    entry.propertyNames = meta.propertyNames;
+    entry.badges = meta.badges;
+    if (meta.name !== null && !(typeof entry.live.name === 'string' && entry.live.name)) {
+      entry.name = meta.name;
+    }
+  }
+
+  /**
+   * Re-read live values from `$wire` (after a successful commit, M2 §3) and
+   * return the refreshed snapshot — null when the component disappeared
+   * during the commit (the caller then omits it; cleanup owns removal).
+   */
+  refreshState(id: string): ComponentSnapshot | null {
+    const entry = this.entries.get(id);
+    if (!entry) return null;
+    entry.state = captureState(entry.live, entry.propertyNames);
+    return this.snapshotOf(id);
+  }
+
+  snapshotOf(id: string): ComponentSnapshot | null {
+    const entry = this.entries.get(id);
+    if (!entry) return null;
+    return {
+      id: entry.id,
+      name: entry.name,
+      parentId: entry.parentId,
+      state: entry.state,
+      badges: entry.badges,
+    };
+  }
+
+  /** Current registry in document order — the `sync:full` components array. */
+  snapshots(): ComponentSnapshot[] {
+    return [...this.entries.values()]
+      .sort((a, b) => a.order - b.order)
+      .map((entry) => this.snapshotOf(entry.id)!);
+  }
+
+  /**
+   * Recompute parentage and document order from the live DOM. Runs after
+   * every registration/removal so both stay correct through re-renders
+   * (M2 §3). `parentId` only ever references a CURRENT registry member —
+   * a containing `[wire:id]` root that is not (yet) registered reads as
+   * null until its own observation triggers the next rescan.
+   */
+  rescan(): void {
+    const order = new Map<string, number>();
+    document.querySelectorAll(WIRE_ID_SELECTOR).forEach((el, index) => {
+      const id = el.getAttribute('wire:id');
+      if (id !== null && !order.has(id)) order.set(id, index);
+    });
+
+    for (const entry of this.entries.values()) {
+      entry.order = order.get(entry.id) ?? Number.MAX_SAFE_INTEGER;
+      entry.parentId = this.findParentId(entry.live.el ?? null, entry.id);
+    }
+  }
+
+  /** Nearest containing ancestor root with a different wire:id (M2 §3). */
+  private findParentId(el: Element | null, ownId: string): string | null {
+    let ancestor = el?.parentElement?.closest(WIRE_ID_SELECTOR) ?? null;
+    while (ancestor) {
+      const id = ancestor.getAttribute('wire:id');
+      if (id !== null && id !== ownId && this.entries.has(id)) return id;
+      ancestor = ancestor.parentElement?.closest(WIRE_ID_SELECTOR) ?? null;
+    }
+    return null;
+  }
+}
+
+/** Live values come from the component object / `$wire` only. A property
+ * whose read throws is omitted — never an error, never a blocked capture. */
+function captureState(live: LiveComponent, propertyNames: string[]): JsonRecord {
+  const wire = live.$wire;
+  if (typeof wire !== 'object' || wire === null) return {};
+  const raw: Record<string, unknown> = {};
+  for (const name of propertyNames) {
+    try {
+      raw[name] = (wire as Record<string, unknown>)[name];
+    } catch {
+      // hostile/broken proxy read — omit this property
+    }
+  }
+  return serializeState(raw);
+}
