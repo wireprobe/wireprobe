@@ -7,6 +7,7 @@
  */
 
 import { PV, type Frame } from './frames';
+import { isComponentSnapshot } from './component';
 import { isNormalizedEvent } from './events';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -38,7 +39,9 @@ export function isFrame(value: unknown): value is Frame {
       return (
         typeof data['sessionId'] === 'string' &&
         typeof data['throughSeq'] === 'number' &&
-        isEventArray(data['events'])
+        isEventArray(data['events']) &&
+        Array.isArray(data['components']) &&
+        data['components'].every(isComponentSnapshot)
       );
     case 'evt':
       return (

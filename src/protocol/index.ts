@@ -7,6 +7,8 @@
  * ever needs the contract (spec §5.1).
  */
 
+export * from './json';
+export * from './component';
 export * from './events';
 export * from './frames';
 export * from './ctl';

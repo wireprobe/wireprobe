@@ -17,7 +17,14 @@ describe('frame validation (spec §6 envelope + §1.2 schema-validate everything
     expect(isFrame(agentAnnounce('s1', 'legacy'))).toBe(true);
     expect(isFrame(agentAnnounce('s1', null))).toBe(true);
     expect(isFrame(syncRequest())).toBe(true);
-    expect(isFrame(syncFull('s1', 0, []))).toBe(true);
+    expect(isFrame(syncFull('s1', 0, [], []))).toBe(true);
+    expect(
+      isFrame(
+        syncFull('s1', 2, [], [
+          { id: 'c1', name: 'counter', parentId: null, state: { count: 1 }, badges: {} },
+        ]),
+      ),
+    ).toBe(true);
     expect(
       isFrame(evt('s1', 1, [{ type: 'livewire:detected', version: 3, ts: 123 }])),
     ).toBe(true);
@@ -49,6 +56,22 @@ describe('frame validation (spec §6 envelope + §1.2 schema-validate everything
       isFrame({ pv: PV, kind: 'evt', data: { sessionId: 's', seq: 1, events: [{ type: 'bogus' }] } }),
     ).toBe(false);
     expect(isFrame({ pv: PV, kind: 'sync:full', data: { sessionId: 's', events: [] } })).toBe(false);
+    // components array is required and structurally validated (M2 §1)
+    expect(
+      isFrame({ pv: PV, kind: 'sync:full', data: { sessionId: 's', throughSeq: 0, events: [] } }),
+    ).toBe(false);
+    expect(
+      isFrame({
+        pv: PV,
+        kind: 'sync:full',
+        data: {
+          sessionId: 's',
+          throughSeq: 0,
+          events: [],
+          components: [{ id: 'c1', name: 'x', parentId: null, state: { fn: () => {} }, badges: {} }],
+        },
+      }),
+    ).toBe(false);
   });
 
   it('rejects non-objects', () => {

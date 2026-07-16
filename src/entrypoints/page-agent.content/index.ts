@@ -75,7 +75,7 @@ export default defineContentScript({
           // Force-flush BEFORE snapshotting so throughSeq covers every event
           // the snapshot reflects (spec §6 — the pending-batch race).
           const throughSeq = batcher.forceFlush();
-          post(syncFull(sessionId, throughSeq, buffer.toArray()));
+          post(syncFull(sessionId, throughSeq, buffer.toArray(), []));
         }
       }
     });
