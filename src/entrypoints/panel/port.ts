@@ -16,6 +16,7 @@ import { PanelHandshakePolicy } from '../../shared/messaging/panel-policy';
 import { ReplayGate } from '../../shared/messaging/replay-gate';
 import { useConnectionStore } from './stores/connection';
 import { useMirrorStore } from './stores/mirror';
+import { useUiStore } from './stores/ui';
 
 type Port = ReturnType<typeof browser.runtime.connect>;
 
@@ -41,6 +42,7 @@ export const panel: PanelConnection = { retry: () => {} };
 export function startPanelConnection(): PanelConnection {
   const connection = useConnectionStore();
   const mirror = useMirrorStore();
+  const ui = useUiStore();
   const gate = new ReplayGate();
   const latch = new PanelHandshakePolicy();
   const tabId = browser.devtools.inspectedWindow.tabId;
@@ -102,6 +104,9 @@ export function startPanelConnection(): PanelConnection {
           frame.data.throughSeq,
         );
         mirror.replaceFromSync(frame.data);
+        // Panel-local state survives the replacement; only references that
+        // no longer resolve are pruned (M2 §5).
+        ui.pruneAgainst(mirror.components);
         syncRequested = false;
         if (sessionChanged) {
           connection.log('session replaced — page fully reloaded');
