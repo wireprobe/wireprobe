@@ -40,8 +40,21 @@ interface Entry {
 
 const WIRE_ID_SELECTOR = '[wire\\:id]';
 
+export interface RegistryHooks {
+  /**
+   * Existing entries whose parentId changed during a rescan (a child
+   * observed before its parent, a keyed re-render moving roots). The owner
+   * re-emits their init snapshots so the mirrored tree stays correct —
+   * without this, a panel that saw the child first would keep it rootless
+   * until the next full sync.
+   */
+  onReparented?: (ids: string[]) => void;
+}
+
 export class ComponentRegistry {
   private entries = new Map<string, Entry>();
+
+  constructor(private readonly hooks: RegistryHooks = {}) {}
 
   /**
    * Register a component, or update the existing entry on a duplicate
@@ -56,7 +69,7 @@ export class ComponentRegistry {
       existing.live = live;
       if (typeof live.name === 'string' && live.name.length > 0) existing.name = live.name;
       existing.state = captureState(live, existing.propertyNames);
-      this.rescan();
+      this.rescan(live.id);
       return false;
     }
 
@@ -75,7 +88,7 @@ export class ComponentRegistry {
       parentId: null,
       order: Number.MAX_SAFE_INTEGER,
     });
-    this.rescan();
+    this.rescan(live.id);
     return true;
   }
 
@@ -152,18 +165,27 @@ export class ComponentRegistry {
    * (M2 §3). `parentId` only ever references a CURRENT registry member —
    * a containing `[wire:id]` root that is not (yet) registered reads as
    * null until its own observation triggers the next rescan.
+   *
+   * `excludeFromReparented` suppresses the notification for the entry whose
+   * own observation caused the rescan — its snapshot is emitted fresh anyway.
    */
-  rescan(): void {
+  rescan(excludeFromReparented?: string): void {
     const order = new Map<string, number>();
     document.querySelectorAll(WIRE_ID_SELECTOR).forEach((el, index) => {
       const id = el.getAttribute('wire:id');
       if (id !== null && !order.has(id)) order.set(id, index);
     });
 
+    const reparented: string[] = [];
     for (const entry of this.entries.values()) {
       entry.order = order.get(entry.id) ?? Number.MAX_SAFE_INTEGER;
-      entry.parentId = this.findParentId(entry.live.el ?? null, entry.id);
+      const parentId = this.findParentId(entry.live.el ?? null, entry.id);
+      if (parentId !== entry.parentId) {
+        entry.parentId = parentId;
+        if (entry.id !== excludeFromReparented) reparented.push(entry.id);
+      }
     }
+    if (reparented.length > 0) this.hooks.onReparented?.(reparented);
   }
 
   /** Nearest containing ancestor root with a different wire:id (M2 §3). */

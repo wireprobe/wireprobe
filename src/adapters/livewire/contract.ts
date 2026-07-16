@@ -1,15 +1,34 @@
 /**
- * Adapter contract (spec §2) — the normalized event schema both version
- * adapters emit. The panel is version-agnostic: it never branches on Livewire
- * version, only on event availability.
+ * Adapter contract (spec §2, M2 §4) — the normalized event schema both
+ * version adapters emit. The panel is version-agnostic: it never branches on
+ * Livewire version, only on event availability.
  *
- * Detection only for now; the full commit/action/morph event surface
- * arrives with the v3 and v4 adapters.
+ * Adapters emit and update their registry through these injected services
+ * only; they must not import Vue, Pinia, browser-extension APIs, or
+ * transport code (M2 §4).
  */
 
 import type { NormalizedEvent } from '../../protocol';
+import type { ComponentRegistry } from './registry';
+
+export interface AdapterServices {
+  emit: (event: NormalizedEvent) => void;
+  registry: ComponentRegistry;
+  /** The page's Livewire global — documented APIs only (hard constraint #3). */
+  livewire: unknown;
+  /** Injectable for deterministic tests; production defaults inside the adapter. */
+  newCorrelationId?: () => string;
+  /** Epoch ms for event `ts`. */
+  epochNow?: () => number;
+  /** Monotonic ms for span durations (M2 §4). */
+  monotonicNow?: () => number;
+  /** Current page URL — discriminates real navigations from the navigate
+   * plugin's initial-load `livewire:navigated`. */
+  getHref?: () => string;
+}
 
 export interface LivewireAdapter {
-  /** Install hooks/interceptors and start emitting normalized events. */
-  install(emit: (event: NormalizedEvent) => void): void;
+  /** Install hooks/interceptors and start emitting normalized events.
+   * Idempotent: hooks install exactly once per page-agent lifetime. */
+  install(services: AdapterServices): void;
 }
