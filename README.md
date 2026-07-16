@@ -11,7 +11,7 @@ live state editing, commit/request timeline, payload inspector.
 ```bash
 scripts/bootstrap.sh   # .env files, pnpm install, demo image + composer install
 pnpm dev               # WXT dev mode (Chrome), HMR for the panel
-scripts/demo up        # demo Laravel + Livewire v3 app on DEMO_PORT (Docker)
+scripts/demo up        # demo Laravel 13 + Livewire 3 app on DEMO_PORT (Docker)
 ```
 
 The host needs Node ≥ 20.19 + pnpm 9 + Docker — no PHP: everything PHP runs

@@ -1,7 +1,7 @@
 # Demo fixture apps
 
 Test harness for the extension — not a product (spec §5.1). `livewire-v3/`
-is a Laravel 11 + Livewire 3 app with four fixture components:
+is a Laravel 13 + Livewire 3 app with four fixture components:
 
 - **Counter** — simple state
 - **ContactForm** — `wire:model` binding
