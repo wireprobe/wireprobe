@@ -6,7 +6,7 @@
  */
 
 import type { JsonRecord } from './json';
-import { isJsonRecord } from './json';
+import { isJsonRecord, isPlainRecord } from './json';
 
 export interface ComponentSnapshot {
   id: string;
@@ -14,9 +14,15 @@ export interface ComponentSnapshot {
   name: string;
   /** Nearest containing `[wire:id]` ancestor's id; null at a root (M2 §3). */
   parentId: string | null;
+  /**
+   * Document-order index at emit time (MAX_SAFE_INTEGER when the root is
+   * not currently in the DOM). The panel sorts siblings by it so
+   * incremental upserts land in DOM order between full syncs.
+   */
+  order: number;
   /** Serialized top-level state, keyed by property name. */
   state: JsonRecord;
-  /** Type-badge labels keyed by canonical property path (spec §2.2). */
+  /** Type-badge labels keyed by canonical path (spec §2.2). */
   badges: Record<string, string>;
 }
 
@@ -29,8 +35,12 @@ export function isComponentSnapshot(value: unknown): value is ComponentSnapshot 
   if (!isNonEmptyString(snap['id'])) return false;
   if (typeof snap['name'] !== 'string') return false;
   if (snap['parentId'] !== null && !isNonEmptyString(snap['parentId'])) return false;
+  const order = snap['order'];
+  if (typeof order !== 'number' || !Number.isFinite(order) || order < 0) return false;
   if (!isJsonRecord(snap['state'])) return false;
   const badges = snap['badges'];
-  if (typeof badges !== 'object' || badges === null || Array.isArray(badges)) return false;
+  // Shape-checked like state: a host object with no enumerable props must
+  // not slip through an every() over empty values.
+  if (!isPlainRecord(badges)) return false;
   return Object.values(badges).every((label) => typeof label === 'string');
 }

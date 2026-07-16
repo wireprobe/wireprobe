@@ -368,6 +368,22 @@ describe('livewire:navigated (M2 §3)', () => {
     expect(ofType(h.events, 'page:navigated')).toHaveLength(0);
   });
 
+  it('treats a later same-URL wire:navigate as a real navigation', () => {
+    const h = harness();
+    h.lw.components = [h.component('p1', { threshold: 5 })];
+    h.install();
+    document.dispatchEvent(new Event('livewire:navigated')); // initial-load echo
+    expect(ofType(h.events, 'page:navigated')).toHaveLength(0);
+
+    // A wire:navigate link reloading the CURRENT url still replaces the DOM.
+    document.body.innerHTML = `<div wire:id="s1" wire:snapshot="${attr({ v: [1, { s: 'int' }] }, 'same-url')}"></div>`;
+    h.lw.components = [h.component('s1', { v: 1 })];
+    document.dispatchEvent(new Event('livewire:navigated'));
+
+    expect(ofType(h.events, 'page:navigated')).toHaveLength(1);
+    expect(h.registry.snapshots().map((s) => s.id)).toEqual(['s1']);
+  });
+
   it('emits page:navigated, clears, and re-enumerates on a real navigation', () => {
     const h = harness();
     h.lw.components = [h.component('p1', { threshold: 5 }), h.component('c1', { label: 'x' })];

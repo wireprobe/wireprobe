@@ -1,9 +1,11 @@
 /**
- * Component tree flattening (M2 §5): mirrored registry array order is the
- * agent's document order; nesting comes from parentId. Defensive against
- * transiently dangling parents (an init observed before its parent's) —
- * those render at root instead of vanishing, and self-heal when the
- * parent's snapshot arrives.
+ * Component tree flattening (M2 §5): nesting comes from parentId, sibling
+ * order from each snapshot's document-order index — incremental upserts
+ * land in DOM order between full syncs (array position alone would leave a
+ * later-initialized sibling appended at the end). Ties fall back to array
+ * position. Defensive against transiently dangling parents (an init
+ * observed before its parent's) — those render at root instead of
+ * vanishing, and self-heal when the parent's snapshot arrives.
  */
 
 import type { ComponentSnapshot } from '../../../protocol';
@@ -22,6 +24,9 @@ export function flattenTree(components: readonly ComponentSnapshot[]): TreeRow[]
     const siblings = childrenOf.get(key) ?? [];
     siblings.push(component);
     childrenOf.set(key, siblings);
+  }
+  for (const siblings of childrenOf.values()) {
+    siblings.sort((a, b) => a.order - b.order); // stable: ties keep array position
   }
 
   const rows: TreeRow[] = [];

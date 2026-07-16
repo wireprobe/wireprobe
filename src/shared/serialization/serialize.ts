@@ -234,7 +234,10 @@ function serializeInner(
         return serializeInner(item, joinPath(path, index), depth + 1, ancestors, maxDepth);
       });
     }
-    const out: JsonRecord = {};
+    // Null prototype: a key literally named `__proto__` (valid decoded
+    // JSON) must become an own property, not a prototype assignment that
+    // silently vanishes from the encoded output.
+    const out: JsonRecord = Object.create(null) as JsonRecord;
     for (const key of keys!) {
       const childPath = joinPath(path, key);
       let item: unknown;
@@ -277,7 +280,7 @@ export function serializeState(
   state: Record<string, unknown>,
   opts: SerializeOptions = {},
 ): JsonRecord {
-  const out: JsonRecord = {};
+  const out: JsonRecord = Object.create(null) as JsonRecord; // own `__proto__` keys stay own
   for (const key of Object.keys(state)) {
     let value: unknown;
     try {

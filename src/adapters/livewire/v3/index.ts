@@ -53,6 +53,7 @@ function asLiveComponent(value: unknown): LiveComponent | null {
     name: value['name'],
     el: typeof Element !== 'undefined' && el instanceof Element ? el : null,
     $wire: value['$wire'],
+    ephemeral: value['ephemeral'],
   };
 }
 
@@ -204,11 +205,18 @@ export function createV3Adapter(): LivewireAdapter {
       });
 
       // --- wire:navigate soft reload (M2 §3): same sessionId and history.
+      // The navigate plugin also fires `livewire:navigated` once at initial
+      // page load. Only the FIRST firing with an unchanged URL is that echo
+      // — a later same-URL event is a real navigation (a wire:navigate link
+      // can reload the current URL while still replacing the DOM) and gets
+      // the full clear/re-enumerate treatment.
       let lastHref = getHref();
+      let sawNavigated = false;
       document.addEventListener('livewire:navigated', () => {
         const href = getHref();
-        if (href === lastHref) {
-          // Initial-load firing of the navigate plugin — nothing replaced.
+        const isInitialLoadEcho = !sawNavigated && href === lastHref;
+        sawNavigated = true;
+        if (isInitialLoadEcho) {
           registry.rescan();
           return;
         }

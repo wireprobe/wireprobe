@@ -62,6 +62,54 @@ describe('component registry (spec §2.1, M2 §3)', () => {
     expect(registry.snapshotOf('r2')!.state).toEqual({ count: 42 });
   });
 
+  it('prefers $wire.$get so alias-shadowed property names capture values, not helpers', () => {
+    // Public properties named after $wire aliases: direct $wire.id / $wire.get
+    // would resolve Livewire's helpers before reactive state.
+    const state: Record<string, unknown> = { count: 3, id: 'user-7', get: 'shadowed-value' };
+    const wire = {
+      id: 'HELPER-NOT-STATE',
+      get: () => 'HELPER-NOT-STATE',
+      $get: function (name: string) {
+        return state[name];
+      },
+    };
+    document.body.innerHTML = `<div wire:id="w1" wire:snapshot="${attr(
+      { count: [3, { s: 'int' }], id: ['user-7', { s: 'str' }], get: ['shadowed-value', { s: 'str' }] },
+      'aliased',
+    )}"></div>`;
+    registry.observe(live('w1', wire as never));
+    expect(registry.snapshotOf('w1')!.state).toEqual({
+      count: 3,
+      id: 'user-7',
+      get: 'shadowed-value',
+    });
+  });
+
+  it('captures a property literally named __proto__ as an own key', () => {
+    const state = JSON.parse('{"__proto__": {"polluted": true}, "ok": 1}') as Record<string, unknown>;
+    const wire = { $get: (name: string) => state[name] };
+    document.body.innerHTML = `<div wire:id="w2" wire:snapshot="${attr(
+      JSON.parse('{"__proto__": [1, {"s": "arr"}], "ok": [1, {"s": "int"}]}') as Record<string, unknown>,
+      'proto-prop',
+    )}"></div>`;
+    registry.observe(live('w2', wire as never));
+    const encoded = JSON.stringify(registry.snapshotOf('w2')!.state);
+    expect(encoded).toContain('"__proto__"');
+    expect(encoded).toContain('"polluted"');
+  });
+
+  it('falls back to ephemeral KEYS when the metadata parse fails — state capture is never blocked', () => {
+    document.body.innerHTML = `<div wire:id="m2" wire:snapshot="not json {"></div>`;
+    const component = {
+      ...live('m2', { count: 5, label: 'x' }),
+      ephemeral: { count: 0, label: '' }, // names only; values still come from $wire
+    };
+    registry.observe(component);
+    const snap = registry.snapshotOf('m2')!;
+    expect(snap.state).toEqual({ count: 5, label: 'x' });
+    expect(snap.badges).toEqual({}); // badges still degrade to none
+  });
+
   it('overlays attribute-derived badges onto $wire-derived values', () => {
     registry.observe(live('c1', { label: 'live-label', status: 'a' }));
     const snap = registry.snapshotOf('c1')!;

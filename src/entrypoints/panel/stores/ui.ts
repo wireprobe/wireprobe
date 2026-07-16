@@ -15,8 +15,10 @@ export const useUiStore = defineStore('ui', {
   state: () => ({
     activeTab: 'components' as PanelTab,
     selectedComponentId: null as string | null,
-    /** Expanded state-tree paths per component id. */
-    expanded: {} as Record<string, string[]>,
+    /** Expanded state-tree paths per component id. Null prototype: ids are
+     * page-controlled, and a `wire:id="__proto__"` must not reach the
+     * Object.prototype setter through the reactive proxy. */
+    expanded: Object.create(null) as Record<string, string[]>,
   }),
   actions: {
     setTab(tab: PanelTab) {
@@ -40,7 +42,7 @@ export const useUiStore = defineStore('ui', {
       if (this.selectedComponentId !== null && !byId.has(this.selectedComponentId)) {
         this.selectedComponentId = null;
       }
-      const next: Record<string, string[]> = {};
+      const next: Record<string, string[]> = Object.create(null) as Record<string, string[]>;
       for (const [componentId, paths] of Object.entries(this.expanded)) {
         const snapshot = byId.get(componentId);
         if (snapshot === undefined) continue;

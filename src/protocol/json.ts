@@ -56,9 +56,20 @@ export function isJsonValue(value: unknown, depth = 0): value is JsonValue {
   if (Array.isArray(value)) {
     return value.every((item) => isJsonValue(item, depth + 1));
   }
-  const proto: unknown = Object.getPrototypeOf(value);
-  if (proto !== null && Object.getPrototypeOf(proto) !== null) return false;
+  if (!isPlainRecord(value)) return false;
   return Object.values(value).every((item) => isJsonValue(item, depth + 1));
+}
+
+/**
+ * Realm-agnostic plain-record SHAPE check (no recursion into values): a
+ * prototype chain exactly one level deep. Rejects Date/Error/Map/DOM
+ * instances from any realm — including ones with no enumerable own
+ * properties, which `Object.values(...).every(...)` alone lets through.
+ */
+export function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const proto: unknown = Object.getPrototypeOf(value);
+  return proto === null || Object.getPrototypeOf(proto) === null;
 }
 
 export function isJsonRecord(value: unknown, depth = 0): value is JsonRecord {

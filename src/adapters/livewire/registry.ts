@@ -18,12 +18,15 @@ import type { ComponentSnapshot, JsonRecord } from '../../protocol';
 import { serializeState } from '../../shared/serialization';
 import { parseSnapshotAttribute, type SnapshotMetadata } from './metadata';
 
-/** The documented surface of a live Livewire component object. */
+/** The documented surface of a live Livewire component object, plus the
+ * `ephemeral` state bag used ONLY as a property-name fallback (see
+ * `discoverPropertyNames`). */
 export interface LiveComponent {
   id: string;
   name?: unknown;
   el?: Element | null;
   $wire?: unknown;
+  ephemeral?: unknown;
 }
 
 interface Entry {
@@ -77,7 +80,7 @@ export class ComponentRegistry {
     const meta = parseSnapshotAttribute(live.el?.getAttribute('wire:snapshot'));
     const name =
       typeof live.name === 'string' && live.name.length > 0 ? live.name : (meta?.name ?? live.id);
-    const propertyNames = meta?.propertyNames ?? [];
+    const propertyNames = meta?.propertyNames ?? discoverPropertyNames(live);
     this.entries.set(live.id, {
       id: live.id,
       name,
@@ -147,6 +150,7 @@ export class ComponentRegistry {
       id: entry.id,
       name: entry.name,
       parentId: entry.parentId,
+      order: entry.order,
       state: entry.state,
       badges: entry.badges,
     };
@@ -201,17 +205,56 @@ export class ComponentRegistry {
 }
 
 /** Live values come from the component object / `$wire` only. A property
- * whose read throws is omitted — never an error, never a blocked capture. */
+ * whose read throws is omitted — never an error, never a blocked capture.
+ *
+ * Reads go through `$wire.$get(name)` (a documented, local reactive read):
+ * the $wire proxy resolves its ALIASES before state, so direct `$wire[name]`
+ * access on a property named `id`, `get`, `set`, `call`, `el`, `on`, … would
+ * capture Livewire's helper instead of the value. Direct access remains only
+ * as the fallback when `$get` is absent. */
 function captureState(live: LiveComponent, propertyNames: string[]): JsonRecord {
   const wire = live.$wire;
   if (typeof wire !== 'object' || wire === null) return {};
-  const raw: Record<string, unknown> = {};
+  const record = wire as Record<string, unknown>;
+  let getter: unknown;
+  try {
+    getter = record['$get'];
+  } catch {
+    getter = undefined;
+  }
+  // Null prototype: a property literally named `__proto__` must become an
+  // own key, not a prototype assignment that vanishes from the JSON.
+  const raw: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
   for (const name of propertyNames) {
     try {
-      raw[name] = (wire as Record<string, unknown>)[name];
+      raw[name] =
+        typeof getter === 'function'
+          ? (getter as (property: string) => unknown).call(wire, name)
+          : record[name];
     } catch {
       // hostile/broken proxy read — omit this property
     }
   }
   return serializeState(raw);
 }
+
+/**
+ * Property-name fallback when the one-time metadata parse failed (M2 §2:
+ * malformed metadata degrades to no badges but must never block state
+ * capture). `$wire` is a non-enumerable proxy, so the only name source left
+ * is the component's `ephemeral` state bag — an internal surface, read
+ * defensively for KEYS only (values still flow through `$get`); if it ever
+ * disappears the component simply stays stateless until its first commit
+ * response supplies names.
+ */
+function discoverPropertyNames(live: LiveComponent): string[] {
+  try {
+    if (isRecordLike(live.ephemeral)) return Object.keys(live.ephemeral);
+  } catch {
+    // hostile getter — fall through
+  }
+  return [];
+}
+
+const isRecordLike = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);

@@ -20,6 +20,7 @@ const snapshot = (over: Partial<ComponentSnapshot> = {}): ComponentSnapshot => (
   id: 'c1',
   name: 'counter',
   parentId: null,
+  order: 0,
   state: { count: 1, items: ['a', 'b'], meta: { nested: true } },
   badges: { 'items': 'Collection' },
   ...over,
@@ -111,12 +112,24 @@ describe('event validation rejections (M2 §1, §7)', () => {
     expect(isJsonValue(deep)).toBe(false); // page-origin input must not exhaust the stack
   });
 
-  it('rejects malformed snapshots (id, parentId, badges)', () => {
+  it('rejects malformed snapshots (id, parentId, order, badges)', () => {
     expect(isComponentSnapshot(snapshot({ id: '' }))).toBe(false);
     expect(isComponentSnapshot(snapshot({ parentId: '' }))).toBe(false);
+    expect(isComponentSnapshot(snapshot({ order: -1 }))).toBe(false);
+    expect(isComponentSnapshot(snapshot({ order: NaN }))).toBe(false);
+    expect(isComponentSnapshot(snapshot({ order: '3' as never }))).toBe(false);
+    const { order: _order, ...withoutOrder } = snapshot();
+    expect(isComponentSnapshot(withoutOrder)).toBe(false);
+    expect(isComponentSnapshot(snapshot({ order: Number.MAX_SAFE_INTEGER }))).toBe(true); // detached root
     expect(isComponentSnapshot(snapshot({ badges: { p: 7 } as never }))).toBe(false);
     expect(isComponentSnapshot(snapshot({ badges: ['x'] as never }))).toBe(false);
     expect(isComponentSnapshot({ ...snapshot(), state: [] })).toBe(false);
+  });
+
+  it('rejects host objects posing as badge records — even with no enumerable props', () => {
+    expect(isComponentSnapshot(snapshot({ badges: new Date() as never }))).toBe(false);
+    expect(isComponentSnapshot(snapshot({ badges: new Error('x') as never }))).toBe(false);
+    expect(isComponentSnapshot(snapshot({ badges: new Map() as never }))).toBe(false);
   });
 
   it('rejects malformed dispatch params', () => {

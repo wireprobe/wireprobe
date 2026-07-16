@@ -103,7 +103,8 @@ function extract(parsed: unknown): SnapshotMetadata | null {
   const data = parsed['data'];
   if (!isRecord(data)) return null;
 
-  const badges: Record<string, string> = {};
+  // Null prototype: a property named `__proto__` must key an own badge.
+  const badges: Record<string, string> = Object.create(null) as Record<string, string>;
   for (const prop of Object.keys(data)) {
     collectBadges(data[prop], joinPath('', prop), 1, badges);
   }

@@ -21,7 +21,7 @@ describe('frame validation (spec §6 envelope + §1.2 schema-validate everything
     expect(
       isFrame(
         syncFull('s1', 2, [], [
-          { id: 'c1', name: 'counter', parentId: null, state: { count: 1 }, badges: {} },
+          { id: 'c1', name: 'counter', parentId: null, order: 0, state: { count: 1 }, badges: {} },
         ]),
       ),
     ).toBe(true);
@@ -68,7 +68,9 @@ describe('frame validation (spec §6 envelope + §1.2 schema-validate everything
           sessionId: 's',
           throughSeq: 0,
           events: [],
-          components: [{ id: 'c1', name: 'x', parentId: null, state: { fn: () => {} }, badges: {} }],
+          components: [
+            { id: 'c1', name: 'x', parentId: null, order: 0, state: { fn: () => {} }, badges: {} },
+          ],
         },
       }),
     ).toBe(false);

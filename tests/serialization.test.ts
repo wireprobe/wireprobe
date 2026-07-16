@@ -175,6 +175,19 @@ describe('unsupported values never break serialization (M2 §2)', () => {
     expect(asStub(out['boom']).reason).toBe('unsupported');
   });
 
+  it('preserves keys literally named __proto__ as own properties', () => {
+    // Valid decoded JSON: JSON.parse creates an OWN __proto__ data property.
+    const state = JSON.parse('{"__proto__": {"x": 1}, "nested": {"__proto__": "s"}}') as Record<
+      string,
+      unknown
+    >;
+    const out = serializeState(state);
+    const encoded = JSON.stringify(out);
+    expect(encoded).toContain('"__proto__":{"x":1}');
+    expect(encoded).toContain('"__proto__":"s"');
+    expect(Object.getPrototypeOf(out)).toBeNull(); // no prototype was assigned
+  });
+
   it('everything it emits validates and JSON-round-trips', () => {
     const out = serializeState({
       cycle: (() => {
