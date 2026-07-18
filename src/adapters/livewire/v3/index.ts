@@ -7,7 +7,7 @@
  * - `commit` opens a span synchronously; `succeed`/`fail` close it — exactly
  *   one terminal event per lifecycle. The response is observed once for
  *   state refresh, type metadata, and `effects.dispatches`; HTTP-level
- *   bounded capture is added separately through the documented `request` hook.
+ *   bounded capture is handled separately by the documented `request` hook.
  * - component-level `morph`/`morphed` pair into `morph:done` durations
  *   (`morph.updated` fires per element — unusable as a span boundary).
  * - `livewire:navigated` is a soft reload: same session, cleared registry,
@@ -34,6 +34,7 @@ import type { AdapterServices, LivewireAdapter } from '../contract';
 import { createV3CommandExecutor, unsupportedCommand } from '../commands';
 import { metadataFromResponseSnapshot } from '../metadata';
 import type { LiveComponent } from '../registry';
+import { installV3RequestCapture } from './request-capture';
 
 interface V3Livewire {
   hook: (name: string, callback: (payload: never) => void) => void;
@@ -84,6 +85,13 @@ export function createV3Adapter(): LivewireAdapter {
         services.monotonicNow ??
         (typeof performance !== 'undefined' ? () => performance.now() : () => Date.now());
       const getHref = services.getHref ?? (() => location.href);
+
+      installV3RequestCapture(lw.hook.bind(lw), {
+        emit,
+        newCorrelationId: newId,
+        epochNow,
+        monotonicNow,
+      });
 
       function register(raw: unknown): void {
         const live = asLiveComponent(raw);
