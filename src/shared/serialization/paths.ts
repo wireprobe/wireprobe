@@ -37,3 +37,18 @@ export function splitPath(path: string): string[] {
   segments.push(current);
   return segments;
 }
+
+/**
+ * Convert the canonical escaped notation to Livewire's dot notation.
+ * Livewire has no escape syntax for a literal dot inside a property segment,
+ * so those paths (and empty segments) must fail locally rather than writing a
+ * different property. A round-trip check also rejects non-canonical escapes.
+ */
+export function canonicalPathToLivewireDot(path: string): string | null {
+  if (path.length === 0) return null;
+  const segments = splitPath(path);
+  if (segments.some((segment) => segment.length === 0 || segment.includes('.'))) return null;
+  const canonical = segments.map(escapePathSegment).join('.');
+  if (canonical !== path) return null;
+  return segments.join('.');
+}

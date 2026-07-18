@@ -14,6 +14,8 @@ import type { ComponentSnapshot } from './component';
 import { isComponentSnapshot } from './component';
 import type { JsonValue } from './json';
 import { isJsonValue } from './json';
+import type { RequestEvent } from './requests';
+import { isRequestEvent } from './requests';
 
 export type LivewireVersion = 3 | 4 | 'legacy' | null;
 
@@ -113,7 +115,8 @@ export type NormalizedEvent =
   | CommitSuccessEvent
   | CommitErrorEvent
   | MorphDoneEvent
-  | EventDispatchedEvent;
+  | EventDispatchedEvent
+  | RequestEvent;
 
 // ---------------------------------------------------------------------------
 // Builders
@@ -191,6 +194,14 @@ export function isNormalizedEvent(value: unknown): value is NormalizedEvent {
   if (typeof value !== 'object' || value === null) return false;
   const ev = value as Record<string, unknown>;
   if (!isTs(ev['ts'])) return false;
+
+  if (
+    ev['type'] === 'request:start' ||
+    ev['type'] === 'request:success' ||
+    ev['type'] === 'request:error'
+  ) {
+    return isRequestEvent(value);
+  }
 
   switch (ev['type']) {
     case 'livewire:detected':

@@ -8,28 +8,86 @@
  * (M2 §5). */
 export const EVENT_BUFFER_CAPACITY = 500;
 
+/** Approximate JSON-byte ceiling shared by the agent replay buffer and the
+ * panel's mirrored history (M3). */
+export const EVENT_BUFFER_BYTE_BUDGET = 4 * 1024 * 1024;
+
+const utf8 = new TextEncoder();
+
+export function approximateJsonBytes(value: unknown): number {
+  try {
+    return utf8.encode(JSON.stringify(value)).length;
+  } catch {
+    // Protocol values are JSON-safe. A defensive infinity makes a malformed
+    // local value self-evict instead of defeating the byte budget.
+    return Number.POSITIVE_INFINITY;
+  }
+}
+
+/** Shared panel/agent bounding rule: retain the newest values that fit both
+ * limits. */
+export function boundByCountAndBytes<T>(
+  values: readonly T[],
+  capacity = EVENT_BUFFER_CAPACITY,
+  byteBudget = EVENT_BUFFER_BYTE_BUDGET,
+  measure: (value: T) => number = approximateJsonBytes,
+): T[] {
+  const countBounded = values.slice(-capacity);
+  // Fast path for the overwhelmingly common case. The two array delimiters
+  // and commas make this estimate slightly conservative, which is safe.
+  if (measure === approximateJsonBytes && approximateJsonBytes(countBounded) <= byteBudget) {
+    return [...countBounded];
+  }
+  const kept: T[] = [];
+  let bytes = 0;
+  for (let index = countBounded.length - 1; index >= 0; index -= 1) {
+    const value = countBounded[index]!;
+    const size = measure(value);
+    if (bytes + size > byteBudget) break;
+    kept.push(value);
+    bytes += size;
+  }
+  return kept.reverse();
+}
+
 export class RingBuffer<T> {
   private items: T[] = [];
-  private head = 0;
+  private sizes: number[] = [];
+  private bytes = 0;
 
-  constructor(readonly capacity: number) {
+  constructor(
+    readonly capacity: number,
+    readonly byteBudget = Number.POSITIVE_INFINITY,
+    private readonly measure: (item: T) => number = approximateJsonBytes,
+  ) {
     if (!Number.isInteger(capacity) || capacity <= 0) {
       throw new Error(`RingBuffer capacity must be a positive integer, got ${capacity}`);
+    }
+    if (!(byteBudget > 0)) {
+      throw new Error(`RingBuffer byte budget must be positive, got ${byteBudget}`);
     }
   }
 
   push(item: T): void {
-    if (this.items.length < this.capacity) {
-      this.items.push(item);
-    } else {
-      this.items[this.head] = item;
-      this.head = (this.head + 1) % this.capacity;
+    // Measure exactly once at insertion. Eviction never serializes an older
+    // item again (M3 byte-budget contract).
+    const size = this.measure(item);
+    this.items.push(item);
+    this.sizes.push(size);
+    this.bytes += size;
+    while (this.items.length > this.capacity || this.bytes > this.byteBudget) {
+      this.items.shift();
+      const removed = this.sizes.shift()!;
+      this.bytes -= removed;
+      if (!Number.isFinite(this.bytes)) {
+        this.bytes = this.sizes.reduce((total, itemSize) => total + itemSize, 0);
+      }
     }
   }
 
   /** Oldest → newest. */
   toArray(): T[] {
-    return [...this.items.slice(this.head), ...this.items.slice(0, this.head)];
+    return [...this.items];
   }
 
   get size(): number {
@@ -38,6 +96,11 @@ export class RingBuffer<T> {
 
   clear(): void {
     this.items = [];
-    this.head = 0;
+    this.sizes = [];
+    this.bytes = 0;
+  }
+
+  get byteSize(): number {
+    return this.bytes;
   }
 }

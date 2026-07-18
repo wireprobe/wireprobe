@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RingBuffer } from '../src/shared/buffer/ring-buffer';
+import { boundByCountAndBytes, RingBuffer } from '../src/shared/buffer/ring-buffer';
 
 describe('RingBuffer', () => {
   it('holds up to capacity and reports oldest → newest', () => {
@@ -35,5 +35,32 @@ describe('RingBuffer', () => {
     expect(() => new RingBuffer(0)).toThrow();
     expect(() => new RingBuffer(-1)).toThrow();
     expect(() => new RingBuffer(1.5)).toThrow();
+  });
+
+  it('evicts whole oldest entries when the byte budget is exceeded and measures once', () => {
+    let measurements = 0;
+    const buf = new RingBuffer<string>(10, 7, (value) => {
+      measurements += 1;
+      return value.length;
+    });
+    buf.push('aaa');
+    buf.push('bbbb');
+    buf.push('cc');
+    expect(buf.toArray()).toEqual(['bbbb', 'cc']);
+    expect(buf.byteSize).toBe(6);
+    expect(measurements).toBe(3);
+  });
+
+  it('uses the same count + byte bounding rule for panel history', () => {
+    expect(boundByCountAndBytes(['aaa', 'bbbb', 'cc'], 10, 7, (v) => v.length)).toEqual(['bbbb', 'cc']);
+    expect(boundByCountAndBytes([1, 2, 3], 2, 100)).toEqual([2, 3]);
+  });
+
+  it('self-evicts an unmeasurable entry without poisoning later accounting', () => {
+    const buf = new RingBuffer<string>(3, 10, (value) => value === 'bad' ? Infinity : value.length);
+    buf.push('bad');
+    buf.push('ok');
+    expect(buf.toArray()).toEqual(['ok']);
+    expect(buf.byteSize).toBe(2);
   });
 });

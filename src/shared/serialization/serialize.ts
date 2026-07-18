@@ -47,12 +47,18 @@ export interface SerializeOptions {
   maxPropertyBytes?: number;
 }
 
+export const INSPECT_RESULT_MAX_BYTES = 256 * 1024;
+
 export function isSerializedStub(value: unknown): value is SerializedStub {
   return (
     typeof value === 'object' &&
     value !== null &&
     (value as Record<string, unknown>)['__lw_stub'] === true
   );
+}
+
+export function isInspectableStub(value: unknown): value is SerializedStub {
+  return isSerializedStub(value) && (value.reason === 'depth' || value.reason === 'size');
 }
 
 const utf8 = new TextEncoder();
@@ -272,6 +278,21 @@ export function serializeProperty(
   if (size > maxBytes) {
     return stub(typeLabel(value), size, path, 'size');
   }
+  return serialized;
+}
+
+/** Serialize a freshly inspected value while preserving its existing
+ * canonical root path. The depth budget restarts at that root. */
+export function serializeValueAtPath(
+  path: string,
+  value: unknown,
+  opts: SerializeOptions = {},
+): JsonValue {
+  const maxDepth = opts.maxDepth ?? SERIALIZATION_DEFAULTS.maxDepth;
+  const maxBytes = opts.maxPropertyBytes ?? INSPECT_RESULT_MAX_BYTES;
+  const serialized = serializeInner(value, path, 1, new Set(), maxDepth);
+  const size = byteLength(JSON.stringify(serialized));
+  if (size > maxBytes) return stub(typeLabel(value), size, path, 'size');
   return serialized;
 }
 

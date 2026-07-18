@@ -9,6 +9,7 @@
 import { PV, type Frame } from './frames';
 import { isComponentSnapshot } from './component';
 import { isNormalizedEvent } from './events';
+import { isJsonValue } from './json';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -49,6 +50,36 @@ export function isFrame(value: unknown): value is Frame {
         typeof data['seq'] === 'number' &&
         isEventArray(data['events'])
       );
+    case 'cmd:set':
+      return (
+        typeof data['id'] === 'string' && data['id'].length > 0 &&
+        typeof data['componentId'] === 'string' && data['componentId'].length > 0 &&
+        typeof data['path'] === 'string' && data['path'].length > 0 &&
+        isJsonValue(data['value'])
+      );
+    case 'cmd:call':
+      return (
+        typeof data['id'] === 'string' && data['id'].length > 0 &&
+        typeof data['componentId'] === 'string' && data['componentId'].length > 0 &&
+        typeof data['method'] === 'string' && data['method'].length > 0 &&
+        Array.isArray(data['params']) && data['params'].every(isJsonValue)
+      );
+    case 'cmd:inspect':
+      return (
+        typeof data['id'] === 'string' && data['id'].length > 0 &&
+        typeof data['componentId'] === 'string' && data['componentId'].length > 0 &&
+        typeof data['path'] === 'string' && data['path'].length > 0
+      );
+    case 'cmd:result': {
+      if (typeof data['id'] !== 'string' || data['id'].length === 0) return false;
+      if (typeof data['ok'] !== 'boolean') return false;
+      if (data['value'] !== undefined && !isJsonValue(data['value'])) return false;
+      if (data['error'] !== undefined && typeof data['error'] !== 'string') return false;
+      if (!data['ok'] && (typeof data['error'] !== 'string' || data['value'] !== undefined)) {
+        return false;
+      }
+      return true;
+    }
     default:
       return false;
   }

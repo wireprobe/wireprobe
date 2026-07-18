@@ -1,6 +1,11 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import {
   agentAnnounce,
+  cmdCall,
+  cmdInspect,
+  cmdResult,
+  cmdSet,
   evt,
   hello,
   isCtlMessage,
@@ -25,6 +30,11 @@ describe('frame validation (spec §6 envelope + §1.2 schema-validate everything
         ]),
       ),
     ).toBe(true);
+    expect(isFrame(cmdSet('x1', 'c1', 'count', 2))).toBe(true);
+    expect(isFrame(cmdCall('x2', 'c1', 'increment', [1, { safe: true }]))).toBe(true);
+    expect(isFrame(cmdInspect('x3', 'c1', 'deep.value'))).toBe(true);
+    expect(isFrame(cmdResult('x4', true, { nested: ['large', 1] }))).toBe(true);
+    expect(isFrame(cmdResult('x5', false, undefined, 'nope'))).toBe(true);
     expect(
       isFrame(evt('s1', 1, [{ type: 'livewire:detected', version: 3, ts: 123 }])),
     ).toBe(true);
@@ -37,7 +47,7 @@ describe('frame validation (spec §6 envelope + §1.2 schema-validate everything
 
   it('rejects unknown kinds — including the removed page:reset frame', () => {
     expect(isFrame({ pv: PV, kind: 'page:reset', data: {} })).toBe(false);
-    expect(isFrame({ pv: PV, kind: 'cmd:set', data: {} })).toBe(false); // command frames are not typed yet
+    expect(isFrame({ pv: PV, kind: 'cmd:unknown', data: {} })).toBe(false);
   });
 
   it('rejects tabId smuggling in hello (frames carry no tabId — spec §6)', () => {
@@ -74,12 +84,26 @@ describe('frame validation (spec §6 envelope + §1.2 schema-validate everything
         },
       }),
     ).toBe(false);
+    expect(isFrame({ ...cmdSet('x', 'c', 'p', 1), data: { id: '', componentId: 'c', path: 'p', value: 1 } })).toBe(false);
+    expect(isFrame({ ...cmdSet('x', 'c', 'p', 1), data: { id: 'x', componentId: 'c', path: 'p', value: () => {} } })).toBe(false);
+    expect(isFrame({ ...cmdCall('x', 'c', 'go', []), data: { id: 'x', componentId: 'c', method: 'go', params: [1n] } })).toBe(false);
+    expect(isFrame({ pv: PV, kind: 'cmd:result', data: { id: 'x', ok: false } })).toBe(false);
+    expect(isFrame({ pv: PV, kind: 'cmd:result', data: { id: 'x', ok: false, error: 'x', value: 1 } })).toBe(false);
   });
 
   it('rejects non-objects', () => {
     expect(isFrame(null)).toBe(false);
     expect(isFrame('hello')).toBe(false);
     expect(isFrame(42)).toBe(false);
+  });
+
+  it('accepts state-bearing command frames from a foreign realm (Firefox Xray smoke)', () => {
+    const set = runInNewContext('({ pv: 1, kind: "cmd:set", data: { id: "s", componentId: "c", path: "count", value: 7 } })');
+    const call = runInNewContext('({ pv: 1, kind: "cmd:call", data: { id: "c", componentId: "c", method: "increment", params: [2, { nested: true }] } })');
+    const result = runInNewContext(`({ pv: 1, kind: "cmd:result", data: { id: "i", ok: true, value: { rows: Array.from({ length: 40 }, (_, i) => ({ i, values: [i, i + 1] })) } } })`);
+    expect(isFrame(set)).toBe(true);
+    expect(isFrame(call)).toBe(true);
+    expect(isFrame(result)).toBe(true);
   });
 });
 

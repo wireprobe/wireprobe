@@ -13,6 +13,9 @@ import {
   MAX_JSON_VALIDATION_DEPTH,
   morphDone,
   pageNavigated,
+  requestError,
+  requestStart,
+  requestSuccess,
   type ComponentSnapshot,
 } from '../src/protocol';
 
@@ -37,6 +40,9 @@ describe('M2 event builders produce valid events (M2 §1)', () => {
     expect(isNormalizedEvent(morphDone(3, 'c1', 1.25))).toBe(true);
     expect(isNormalizedEvent(eventDispatched(2, 'k1', 'c1', 'beacon-pinged', { n: 1 }))).toBe(true);
     expect(isNormalizedEvent(pageNavigated(4))).toBe(true);
+    expect(isNormalizedEvent(requestStart(5, 'r1', '/livewire/update', 'POST', 12, [{ name: 'Cookie', value: '[redacted]' }], [{ componentId: 'c1', bytes: 10, data: { count: 1 }, updates: {}, calls: [] }]))).toBe(true);
+    expect(isNormalizedEvent(requestSuccess(6, 'r1', 200, 4, 20, [{ componentId: 'c1', bytes: 18, data: { count: 2 }, effects: { htmlBytes: 9 } }]))).toBe(true);
+    expect(isNormalizedEvent(requestError(6, 'r2', 4, 'request failed', 500, 99))).toBe(true);
   });
 
   it('commitSuccess omits the component key entirely when not provided', () => {
@@ -137,5 +143,12 @@ describe('event validation rejections (M2 §1, §7)', () => {
       isNormalizedEvent({ ...eventDispatched(1, 'k', 'c', 'evt', null), params: () => {} }),
     ).toBe(false);
     expect(isNormalizedEvent(eventDispatched(1, 'k', 'c', '', null))).toBe(false);
+  });
+
+  it('rejects malformed request events recursively', () => {
+    expect(isNormalizedEvent({ ...requestStart(1, 'r', '/', 'POST', 1, [], [], false), requestId: '' })).toBe(false);
+    expect(isNormalizedEvent({ ...requestSuccess(1, 'r', 200, 1, 1, []), responseBytes: -1 })).toBe(false);
+    expect(isNormalizedEvent({ ...requestError(1, 'r', 1, 'x'), status: '500' })).toBe(false);
+    expect(isNormalizedEvent({ ...requestStart(1, 'r', '/', 'POST', 1, [], [], false), entries: [{ bytes: 1, data: { fn: () => {} } }] })).toBe(false);
   });
 });

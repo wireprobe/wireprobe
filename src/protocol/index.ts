@@ -10,6 +10,7 @@
 export * from './json';
 export * from './component';
 export * from './events';
+export * from './requests';
 export * from './frames';
 export * from './ctl';
 export * from './validate';

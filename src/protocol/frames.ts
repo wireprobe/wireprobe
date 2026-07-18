@@ -9,6 +9,7 @@
 
 import type { ComponentSnapshot } from './component';
 import type { LivewireVersion, NormalizedEvent } from './events';
+import type { JsonValue } from './json';
 
 export const PV = 1 as const;
 
@@ -65,12 +66,40 @@ export interface EvtFrame {
   };
 }
 
+export interface CmdSetFrame {
+  pv: typeof PV;
+  kind: 'cmd:set';
+  data: { id: string; componentId: string; path: string; value: JsonValue };
+}
+
+export interface CmdCallFrame {
+  pv: typeof PV;
+  kind: 'cmd:call';
+  data: { id: string; componentId: string; method: string; params: JsonValue[] };
+}
+
+export interface CmdInspectFrame {
+  pv: typeof PV;
+  kind: 'cmd:inspect';
+  data: { id: string; componentId: string; path: string };
+}
+
+export interface CmdResultFrame {
+  pv: typeof PV;
+  kind: 'cmd:result';
+  data: { id: string; ok: boolean; value?: JsonValue; error?: string };
+}
+
+export type CommandFrame = CmdSetFrame | CmdCallFrame | CmdInspectFrame;
+
 export type Frame =
   | HelloFrame
   | AgentAnnounceFrame
   | SyncRequestFrame
   | SyncFullFrame
-  | EvtFrame;
+  | EvtFrame
+  | CommandFrame
+  | CmdResultFrame;
 
 export type FrameKind = Frame['kind'];
 
@@ -103,3 +132,52 @@ export const evt = (sessionId: string, seq: number, events: NormalizedEvent[]): 
   kind: 'evt',
   data: { sessionId, seq, events },
 });
+
+export const cmdSet = (
+  id: string,
+  componentId: string,
+  path: string,
+  value: JsonValue,
+): CmdSetFrame => ({ pv: PV, kind: 'cmd:set', data: { id, componentId, path, value } });
+
+export const cmdCall = (
+  id: string,
+  componentId: string,
+  method: string,
+  params: JsonValue[],
+): CmdCallFrame => ({ pv: PV, kind: 'cmd:call', data: { id, componentId, method, params } });
+
+export const cmdInspect = (id: string, componentId: string, path: string): CmdInspectFrame => ({
+  pv: PV,
+  kind: 'cmd:inspect',
+  data: { id, componentId, path },
+});
+
+export const cmdResult = (
+  id: string,
+  ok: boolean,
+  value?: JsonValue,
+  error?: string,
+): CmdResultFrame => ({
+  pv: PV,
+  kind: 'cmd:result',
+  data: {
+    id,
+    ok,
+    ...(value !== undefined ? { value } : {}),
+    ...(error !== undefined ? { error } : {}),
+  },
+});
+
+export const isCommandFrame = (frame: Frame): frame is CommandFrame =>
+  frame.kind === 'cmd:set' || frame.kind === 'cmd:call' || frame.kind === 'cmd:inspect';
+
+/** Direction predicates are shared by bridge/background boundary checks. */
+export const isPanelToAgentFrame = (frame: Frame): boolean =>
+  frame.kind === 'hello' || frame.kind === 'sync:request' || isCommandFrame(frame);
+
+export const isAgentToPanelFrame = (frame: Frame): boolean =>
+  frame.kind === 'agent:announce' ||
+  frame.kind === 'sync:full' ||
+  frame.kind === 'evt' ||
+  frame.kind === 'cmd:result';
