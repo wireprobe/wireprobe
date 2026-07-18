@@ -15,10 +15,17 @@
 
 import { detectVersion } from '../../adapters/livewire/detect';
 import { ComponentRegistry } from '../../adapters/livewire/registry';
+import { unsupportedCommand } from '../../adapters/livewire/commands';
+import type { LivewireAdapter } from '../../adapters/livewire/contract';
 import { createV3Adapter } from '../../adapters/livewire/v3';
+import { v4Adapter } from '../../adapters/livewire/v4';
 import type { Frame, LivewireVersion, NormalizedEvent } from '../../protocol';
-import { agentAnnounce, componentInit, syncFull } from '../../protocol';
-import { EVENT_BUFFER_CAPACITY, RingBuffer } from '../../shared/buffer/ring-buffer';
+import { agentAnnounce, cmdResult, componentInit, isCommandFrame, syncFull } from '../../protocol';
+import {
+  EVENT_BUFFER_BYTE_BUDGET,
+  EVENT_BUFFER_CAPACITY,
+  RingBuffer,
+} from '../../shared/buffer/ring-buffer';
 import { AgentBatcher } from '../../shared/messaging/agent-batcher';
 import { isPageMessage, PAGE_SOURCE } from '../../shared/messaging/page-transport';
 import { randomId } from '../../shared/messaging/random-id';
@@ -31,8 +38,12 @@ export default defineContentScript({
     // randomId(), not crypto.randomUUID(): the latter is secure-context-only
     // and Livewire dev sites commonly run on plain HTTP (http://app.test).
     const sessionId = randomId();
-    const buffer = new RingBuffer<NormalizedEvent>(EVENT_BUFFER_CAPACITY);
+    const buffer = new RingBuffer<NormalizedEvent>(
+      EVENT_BUFFER_CAPACITY,
+      EVENT_BUFFER_BYTE_BUDGET,
+    );
     let version: LivewireVersion = null;
+    let adapter: LivewireAdapter | null = null;
     let token: string | null = null;
     const preTokenQueue: Frame[] = [];
 
@@ -93,6 +104,12 @@ export default defineContentScript({
           // snapshot (M2 §1).
           const throughSeq = batcher.forceFlush();
           post(syncFull(sessionId, throughSeq, buffer.toArray(), registry.snapshots()));
+        } else if (isCommandFrame(frame)) {
+          // Connection-scoped commands bypass batching/replay entirely.
+          const execute = adapter?.execute ?? unsupportedCommand;
+          void execute(frame)
+            .then(post)
+            .catch(() => post(cmdResult(frame.data.id, false, undefined, 'command failed locally')));
         }
       }
     });
@@ -108,10 +125,18 @@ export default defineContentScript({
           emit({ type: 'livewire:detected', version, ts: Date.now() });
           announce();
         }
-        // v3 only in M2: legacy stays detection-only forever; the v4
-        // adapter remains a stub until M4 (M2 §3).
+        // Legacy stays detection-only forever; the v4 adapter remains an
+        // explicit unsupported-command/interceptor stub until M4.
         if (version === 3) {
-          createV3Adapter().install({
+          adapter = createV3Adapter();
+          adapter.install({
+            emit,
+            registry,
+            livewire: (window as { Livewire?: unknown }).Livewire,
+          });
+        } else if (version === 4) {
+          adapter = v4Adapter;
+          adapter.install({
             emit,
             registry,
             livewire: (window as { Livewire?: unknown }).Livewire,

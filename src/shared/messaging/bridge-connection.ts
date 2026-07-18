@@ -27,7 +27,12 @@
  */
 
 import type { CtlMessage, Frame } from '../../protocol';
-import { isCtlMessage, isFrame } from '../../protocol';
+import {
+  isAgentToPanelFrame,
+  isCtlMessage,
+  isFrame,
+  isPanelToAgentFrame,
+} from '../../protocol';
 
 export interface PortLike {
   postMessage(message: unknown): void;
@@ -102,6 +107,7 @@ export class BridgeConnection {
 
   /** Frame from the page agent. Opens the Port on demand. */
   send(frame: Frame): void {
+    if (!isAgentToPanelFrame(frame)) return;
     // Undelivered `evt` data lives in the agent's ring buffer and is replayed
     // by sync — it must not wake the background of an idle, unwatched tab.
     if (frame.kind === 'evt' && !this.attached) return;
@@ -173,7 +179,7 @@ export class BridgeConnection {
       return;
     }
     // Schema-validate every inbound frame; drop nonconforming ones (§1.2).
-    if (isFrame(message)) this.deliverToPage(message);
+    if (isFrame(message) && isPanelToAgentFrame(message)) this.deliverToPage(message);
   }
 
   private onCtl(message: CtlMessage): void {

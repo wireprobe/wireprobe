@@ -10,7 +10,7 @@
  */
 
 import type { Frame } from '../../protocol';
-import { ctl, isFrame } from '../../protocol';
+import { ctl, isAgentToPanelFrame, isFrame, isPanelToAgentFrame } from '../../protocol';
 import { WakeController } from '../../shared/messaging/wake';
 
 type Port = ReturnType<typeof browser.runtime.connect>;
@@ -79,7 +79,7 @@ export default defineBackground(() => {
     if (pair.panel) port.postMessage(ctl('panel-attached'));
 
     port.onMessage.addListener((msg: unknown) => {
-      if (!isFrame(msg)) return;
+      if (!isFrame(msg) || !isAgentToPanelFrame(msg)) return;
       maybeBadge(tabId, msg);
       try {
         pair.panel?.postMessage(msg);
@@ -110,7 +110,7 @@ export default defineBackground(() => {
     }
 
     port.onMessage.addListener((msg: unknown) => {
-      if (!isFrame(msg)) return;
+      if (!isFrame(msg) || !isPanelToAgentFrame(msg)) return;
       if (pair.content) {
         try {
           pair.content.postMessage(msg);

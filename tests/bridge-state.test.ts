@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentAnnounce, ctl, evt, hello } from '../src/protocol';
+import { agentAnnounce, cmdCall, cmdInspect, cmdResult, cmdSet, ctl, evt } from '../src/protocol';
 import type { PortLike } from '../src/shared/messaging/bridge-connection';
 import { BridgeConnection } from '../src/shared/messaging/bridge-connection';
 
@@ -65,6 +65,7 @@ interface Harness {
   failNextConnects: (n: number) => void;
   timer: ReturnType<typeof manualScheduler>;
   readySignals: () => number;
+  delivered: unknown[];
 }
 
 function makeHarness(): Harness {
@@ -72,6 +73,7 @@ function makeHarness(): Harness {
   let attempts = 0;
   let failing = 0;
   let ready = 0;
+  const delivered: unknown[] = [];
   const timer = manualScheduler();
   const conn = new BridgeConnection({
     connectPort: () => {
@@ -84,7 +86,7 @@ function makeHarness(): Harness {
       ports.push(port);
       return port;
     },
-    deliverToPage: () => {},
+    deliverToPage: (frame) => delivered.push(frame),
     onConnected: () => {
       ready += 1;
     },
@@ -99,6 +101,7 @@ function makeHarness(): Harness {
     },
     timer,
     readySignals: () => ready,
+    delivered,
   };
 }
 
@@ -253,9 +256,35 @@ describe('bridge connection state machine (spec §6 — on-demand policy)', () =
     h.conn.send(agentAnnounce('s', 3));
     expect(h.conn.state).toBe('dormant'); // connect failed, queue retained
     expect(h.conn.queuedCount).toBe(1);
-    h.conn.send(hello() as never); // any queue-worthy frame retries
+    h.conn.send(agentAnnounce('s', 3)); // any valid agent frame retries
     h.ports[0]!.ack();
     expect(h.conn.state).toBe('connected');
     expect(h.ports[0]!.posted).toHaveLength(2); // both frames delivered in order
+  });
+
+  it('enforces command directions at the bridge boundary', () => {
+    const h = makeHarness();
+    // Page-originated downward commands never open a Port or relay upward.
+    h.conn.send(cmdSet('s', 'c', 'count', 1));
+    h.conn.send(cmdCall('c', 'c', 'increment', []));
+    h.conn.send(cmdInspect('i', 'c', 'deep'));
+    expect(h.connectAttempts()).toBe(0);
+
+    // Establish a Port with a valid upward frame, then drive panel messages.
+    h.conn.send(agentAnnounce('session', 3));
+    h.ports[0]!.ack();
+    h.ports[0]!.receive(cmdSet('s', 'c', 'count', 2));
+    h.ports[0]!.receive(cmdCall('c', 'c', 'increment', [1]));
+    h.ports[0]!.receive(cmdInspect('i', 'c', 'deep'));
+    h.ports[0]!.receive(cmdResult('forged-result', true));
+    expect(h.delivered.map((frame) => (frame as { kind: string }).kind)).toEqual([
+      'cmd:set',
+      'cmd:call',
+      'cmd:inspect',
+    ]);
+
+    // cmd:result is the only command-family frame allowed upward.
+    h.conn.send(cmdResult('result', true));
+    expect(h.ports[0]!.posted.at(-1)).toEqual(cmdResult('result', true));
   });
 });

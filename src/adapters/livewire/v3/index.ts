@@ -6,8 +6,8 @@
  *   the ONLY destroy signal (no standalone destroy hook exists).
  * - `commit` opens a span synchronously; `succeed`/`fail` close it — exactly
  *   one terminal event per lifecycle. The response is observed once for
- *   state refresh, type metadata, and `effects.dispatches`; the raw payload
- *   is never retained or forwarded (raw capture is M3).
+ *   state refresh, type metadata, and `effects.dispatches`; HTTP-level
+ *   bounded capture is added separately through the documented `request` hook.
  * - component-level `morph`/`morphed` pair into `morph:done` durations
  *   (`morph.updated` fires per element — unusable as a span boundary).
  * - `livewire:navigated` is a soft reload: same session, cleared registry,
@@ -31,12 +31,14 @@ import {
 import { randomId } from '../../../shared/messaging/random-id';
 import { serializeParams } from '../../../shared/serialization';
 import type { AdapterServices, LivewireAdapter } from '../contract';
+import { createV3CommandExecutor, unsupportedCommand } from '../commands';
 import { metadataFromResponseSnapshot } from '../metadata';
 import type { LiveComponent } from '../registry';
 
 interface V3Livewire {
   hook: (name: string, callback: (payload: never) => void) => void;
   all?: () => unknown[];
+  find?: (componentId: string) => unknown;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -59,8 +61,12 @@ function asLiveComponent(value: unknown): LiveComponent | null {
 
 export function createV3Adapter(): LivewireAdapter {
   let installed = false;
+  let execute = unsupportedCommand;
 
   return {
+    execute(command) {
+      return execute(command);
+    },
     install(services: AdapterServices): void {
       // Exactly once per page-agent lifetime (M2 §4): repeated bridge
       // readiness / hello / sync:request never reach this, and a second
@@ -69,6 +75,7 @@ export function createV3Adapter(): LivewireAdapter {
       const lw = services.livewire as V3Livewire | null;
       if (typeof lw?.hook !== 'function') return;
       installed = true;
+      execute = createV3CommandExecutor(lw);
 
       const { emit, registry } = services;
       const newId = services.newCorrelationId ?? randomId;

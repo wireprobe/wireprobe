@@ -8,7 +8,7 @@
  * transport code (M2 §4).
  */
 
-import type { NormalizedEvent } from '../../protocol';
+import type { CmdResultFrame, CommandFrame, NormalizedEvent } from '../../protocol';
 import type { ComponentRegistry } from './registry';
 
 export interface AdapterServices {
@@ -31,4 +31,7 @@ export interface LivewireAdapter {
   /** Install hooks/interceptors and start emitting normalized events.
    * Idempotent: hooks install exactly once per page-agent lifetime. */
   install(services: AdapterServices): void;
+  /** Execute one connection-scoped panel command. Every invocation resolves
+   * to a correlated local result; implementations never throw outward. */
+  execute(command: CommandFrame): Promise<CmdResultFrame>;
 }

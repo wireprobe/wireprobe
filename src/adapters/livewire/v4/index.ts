@@ -5,9 +5,11 @@
  */
 
 import type { LivewireAdapter } from '../contract';
+import { unsupportedCommand } from '../commands';
 
 export const v4Adapter: LivewireAdapter = {
   install() {
     // Later: interceptMessage → onSend/onSuccess/onError/onFailure/onSkipped/onMorph
   },
+  execute: unsupportedCommand,
 };
