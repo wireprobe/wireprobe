@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",
+    "@vitejs/plugin-vue": "^6.0.8",
     "@wxt-dev/module-vue": "^1.0.2",
     "happy-dom": "^20.10.6",
     "tailwindcss": "^4.1.0",

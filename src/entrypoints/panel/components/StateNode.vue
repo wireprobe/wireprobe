@@ -21,7 +21,8 @@ const props = withDefaults(defineProps<{
   depth: number;
   editable?: boolean;
   allowInspect?: boolean;
-}>(), { editable: true, allowInspect: true });
+  readInspectionCache?: boolean;
+}>(), { editable: true, allowInspect: true, readInspectionCache: true });
 
 const ui = useUiStore();
 const commands = useCommandsStore();
@@ -100,7 +101,11 @@ const isEditableScalar = computed(
 );
 const setCommand = computed(() => commands.latestFor(props.componentId, 'set', props.path));
 const inspectCommand = computed(() => commands.latestFor(props.componentId, 'inspect', props.path));
-const cached = computed(() => commands.inspectedValue(props.componentId, props.path));
+const cached = computed(() =>
+  props.readInspectionCache
+    ? commands.inspectedValue(props.componentId, props.path)
+    : undefined,
+);
 const inspectable = computed(() => props.allowInspect && isInspectableStub(props.value));
 const cachedTooLarge = computed(
   () => cached.value !== undefined && isSerializedStub(cached.value) && cached.value.reason === 'size',
@@ -205,6 +210,7 @@ function toggleBoolean(): void {
       :depth="depth + 1"
       :editable="false"
       :allow-inspect="true"
+      :read-inspection-cache="false"
     />
     <template v-if="isContainer && expanded">
       <StateNode
