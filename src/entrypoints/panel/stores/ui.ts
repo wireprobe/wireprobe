@@ -9,12 +9,13 @@ import { defineStore } from 'pinia';
 import type { ComponentSnapshot } from '../../../protocol';
 import { statePathExists } from '../viewmodel/state-paths';
 
-export type PanelTab = 'components' | 'timeline' | 'diagnostics';
+export type PanelTab = 'components' | 'timeline' | 'requests' | 'diagnostics';
 
 export const useUiStore = defineStore('ui', {
   state: () => ({
     activeTab: 'components' as PanelTab,
     selectedComponentId: null as string | null,
+    selectedRequestId: null as string | null,
     /** Expanded state-tree paths per component id. Null prototype: ids are
      * page-controlled, and a `wire:id="__proto__"` must not reach the
      * Object.prototype setter through the reactive proxy. */
@@ -26,6 +27,9 @@ export const useUiStore = defineStore('ui', {
     },
     select(componentId: string | null) {
       this.selectedComponentId = componentId;
+    },
+    selectRequest(requestId: string | null) {
+      this.selectedRequestId = requestId;
     },
     isExpanded(componentId: string, path: string): boolean {
       return this.expanded[componentId]?.includes(path) ?? false;

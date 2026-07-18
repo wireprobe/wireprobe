@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Panel shell (M2 §5): connection status header + Components / Timeline
+ * Panel shell (M3): connection status header + Components / Timeline / Requests
  * primary views with a compact Diagnostics view. Version-agnostic — it
  * renders whatever normalized data is available and never branches on the
  * Livewire version for behavior (the header label is display only).
@@ -12,6 +12,7 @@ import { useMirrorStore } from './stores/mirror';
 import { useUiStore, type PanelTab } from './stores/ui';
 import ComponentsView from './views/ComponentsView.vue';
 import DiagnosticsView from './views/DiagnosticsView.vue';
+import RequestsView from './views/RequestsView.vue';
 import TimelineView from './views/TimelineView.vue';
 
 const connection = useConnectionStore();
@@ -53,6 +54,7 @@ const statusTone = computed(() => {
 const tabs: { id: PanelTab; label: string }[] = [
   { id: 'components', label: 'Components' },
   { id: 'timeline', label: 'Timeline' },
+  { id: 'requests', label: 'Requests' },
   { id: 'diagnostics', label: 'Diagnostics' },
 ];
 </script>
@@ -85,6 +87,7 @@ const tabs: { id: PanelTab; label: string }[] = [
 
     <ComponentsView v-if="ui.activeTab === 'components'" />
     <TimelineView v-else-if="ui.activeTab === 'timeline'" />
+    <RequestsView v-else-if="ui.activeTab === 'requests'" />
     <DiagnosticsView v-else />
   </div>
 </template>
