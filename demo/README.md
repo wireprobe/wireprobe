@@ -1,12 +1,13 @@
 # Demo fixture apps
 
 Test harness for the extension — not a product (spec §5.1). `livewire-v3/`
-is a Laravel 13 + Livewire 3 app with four fixture components:
+is a Laravel 13 + Livewire 3 app with six fixture components:
 
 - **Counter** — simple state
 - **ContactForm** — `wire:model` binding
 - **ParentPanel / ChildBadge** — nested parent/child pair
 - **EventBeacon** — dispatches a Livewire event
+- **CargoHold** — deep/oversized state, size-warning flows, and a deterministic failure
 
 `livewire-v4/` is added alongside the v4 adapter (per-version directory layout, spec §5.2).
 

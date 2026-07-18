@@ -19,5 +19,6 @@
     <livewire:contact-form />
     <livewire:parent-panel />
     <livewire:event-beacon />
+    <livewire:cargo-hold />
 </body>
 </html>
