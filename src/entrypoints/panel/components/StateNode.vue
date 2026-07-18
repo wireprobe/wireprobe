@@ -1,25 +1,34 @@
 <script setup lang="ts">
 /**
- * Recursive read-only state row (M2 §5): scalars inline, arrays/records
- * expandable within the serialized depth, badges from metadata, and
- * NON-expandable placeholders for capped/depth/cycle/unsupported stubs
- * (lazy inspection is M3). No editing controls exist in M2.
+ * Recursive state row (M3): mirrored scalar leaves are explicitly editable;
+ * depth/size stubs can be fetched into a panel-local in-place cache.
  */
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import type { JsonValue } from '../../../protocol';
-import { isSerializedStub, joinPath } from '../../../shared/serialization';
+import { isInspectableStub, isSerializedStub, joinPath } from '../../../shared/serialization';
+import { panel } from '../port';
+import { useCommandsStore } from '../stores/commands';
+import { useConnectionStore } from '../stores/connection';
 import { useUiStore } from '../stores/ui';
+import { canDispatchCommands, isEditableLeaf, parseScalarEdit } from '../viewmodel/editing';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   componentId: string;
   name: string;
   path: string;
   value: JsonValue;
   badges: Record<string, string>;
   depth: number;
-}>();
+  editable?: boolean;
+  allowInspect?: boolean;
+}>(), { editable: true, allowInspect: true });
 
 const ui = useUiStore();
+const commands = useCommandsStore();
+const connection = useConnectionStore();
+const editing = ref(false);
+const draft = ref('');
+const validationError = ref<string | null>(null);
 
 const stub = computed(() => (isSerializedStub(props.value) ? props.value : null));
 
@@ -82,6 +91,49 @@ const scalarClass = computed(() => {
 const scalarDisplay = computed(() =>
   typeof props.value === 'string' ? JSON.stringify(props.value) : String(props.value),
 );
+
+const canDispatch = computed(
+  () => canDispatchCommands(connection.status, connection.syncing),
+);
+const isEditableScalar = computed(
+  () => props.editable && isEditableLeaf(props.value),
+);
+const setCommand = computed(() => commands.latestFor(props.componentId, 'set', props.path));
+const inspectCommand = computed(() => commands.latestFor(props.componentId, 'inspect', props.path));
+const cached = computed(() => commands.inspectedValue(props.componentId, props.path));
+const inspectable = computed(() => props.allowInspect && isInspectableStub(props.value));
+const cachedTooLarge = computed(
+  () => cached.value !== undefined && isSerializedStub(cached.value) && cached.value.reason === 'size',
+);
+const cachedSize = computed(() =>
+  cachedTooLarge.value && isSerializedStub(cached.value) ? cached.value.size : 0,
+);
+
+function beginEdit(): void {
+  if (!isEditableScalar.value || typeof props.value === 'boolean') return;
+  draft.value = String(props.value);
+  validationError.value = null;
+  editing.value = true;
+}
+
+function confirmEdit(): void {
+  if (typeof props.value !== 'string' && typeof props.value !== 'number') return;
+  const parsed = parseScalarEdit(props.value, draft.value);
+  if (!parsed.ok) {
+    validationError.value = parsed.error;
+    return;
+  }
+  if (panel.set(props.componentId, props.path, parsed.value)) {
+    editing.value = false;
+    validationError.value = null;
+  }
+}
+
+function toggleBoolean(): void {
+  if (typeof props.value === 'boolean') {
+    panel.set(props.componentId, props.path, !props.value);
+  }
+}
 </script>
 
 <template>
@@ -106,7 +158,54 @@ const scalarDisplay = computed(() =>
       <span v-if="stub" class="italic text-zinc-500" :title="stub.path">{{ stubLabel }}</span>
       <span v-else-if="isContainer" class="text-zinc-400">{{ containerLabel }}</span>
       <span v-else :class="scalarClass">{{ scalarDisplay }}</span>
+      <button
+        v-if="inspectable"
+        class="rounded bg-zinc-800 px-1.5 text-[10px] text-violet-300 disabled:opacity-40"
+        :disabled="!canDispatch || inspectCommand?.status === 'pending'"
+        @click="panel.inspect(componentId, path)"
+      >
+        {{ inspectCommand?.status === 'pending' ? 'inspecting…' : 'inspect' }}
+      </button>
+      <button
+        v-if="isEditableScalar && typeof value !== 'boolean' && !editing"
+        class="text-[10px] text-zinc-500 hover:text-violet-300 disabled:opacity-40"
+        :disabled="!canDispatch || setCommand?.status === 'pending'"
+        @click="beginEdit"
+      >edit</button>
+      <button
+        v-if="isEditableScalar && typeof value === 'boolean'"
+        class="text-[10px] text-zinc-500 hover:text-violet-300 disabled:opacity-40"
+        :disabled="!canDispatch || setCommand?.status === 'pending'"
+        @click="toggleBoolean"
+      >toggle</button>
+      <span v-if="setCommand?.status === 'pending'" class="text-[10px] text-sky-400">pending</span>
+      <span v-else-if="setCommand?.status === 'indeterminate'" class="text-[10px] text-amber-400">indeterminate</span>
     </div>
+    <div v-if="editing" class="flex gap-1 py-1" :style="{ paddingLeft: `${(depth + 1) * 1.25}rem` }">
+      <input
+        v-model="draft"
+        class="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 text-zinc-200"
+        :disabled="!canDispatch"
+        @keyup.enter="confirmEdit"
+        @keyup.esc="editing = false"
+      />
+      <button class="rounded bg-violet-700 px-2 text-xs text-white" :disabled="!canDispatch" @click="confirmEdit">set</button>
+    </div>
+    <p v-if="validationError" class="text-xs text-rose-400" :style="{ paddingLeft: `${(depth + 1) * 1.25}rem` }">{{ validationError }}</p>
+    <p v-if="setCommand?.status === 'error'" class="text-xs text-rose-400" :style="{ paddingLeft: `${(depth + 1) * 1.25}rem` }">{{ setCommand.error }}</p>
+    <p v-if="inspectCommand?.status === 'error'" class="text-xs text-rose-400" :style="{ paddingLeft: `${(depth + 1) * 1.25}rem` }">{{ inspectCommand.error }}</p>
+    <p v-if="cachedTooLarge" class="text-xs text-amber-400" :style="{ paddingLeft: `${(depth + 1) * 1.25}rem` }">too large to inspect — {{ cachedSize }} bytes</p>
+    <StateNode
+      v-else-if="cached !== undefined"
+      :component-id="componentId"
+      name="inspected"
+      :path="path"
+      :value="cached"
+      :badges="badges"
+      :depth="depth + 1"
+      :editable="false"
+      :allow-inspect="true"
+    />
     <template v-if="isContainer && expanded">
       <StateNode
         v-for="entry in entries"
@@ -117,6 +216,8 @@ const scalarDisplay = computed(() =>
         :value="entry.child"
         :badges="badges"
         :depth="depth + 1"
+        :editable="editable"
+        :allow-inspect="allowInspect"
       />
     </template>
   </div>

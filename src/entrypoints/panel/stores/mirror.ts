@@ -16,7 +16,12 @@ import type {
   NormalizedEvent,
   SyncFullFrame,
 } from '../../../protocol';
-import { EVENT_BUFFER_CAPACITY } from '../../../shared/buffer/ring-buffer';
+import {
+  boundByCountAndBytes,
+  EVENT_BUFFER_BYTE_BUDGET,
+  EVENT_BUFFER_CAPACITY,
+} from '../../../shared/buffer/ring-buffer';
+import { useCommandsStore } from './commands';
 
 export const useMirrorStore = defineStore('mirror', {
   state: () => ({
@@ -33,31 +38,41 @@ export const useMirrorStore = defineStore('mirror', {
     },
     /** Replacement semantics — clear and rebuild, never merge (spec §6). */
     replaceFromSync(data: SyncFullFrame['data']) {
+      useCommandsStore().invalidateAllInspection();
       this.sessionId = data.sessionId;
-      this.events = data.events.slice(-EVENT_BUFFER_CAPACITY);
+      this.events = boundByCountAndBytes(
+        data.events,
+        EVENT_BUFFER_CAPACITY,
+        EVENT_BUFFER_BYTE_BUDGET,
+      );
       this.components = [...data.components];
     },
     /** Post-gate batches: append to history AND reduce into the registry. */
     appendEvents(events: NormalizedEvent[]) {
       for (const event of events) this.reduce(event);
-      this.events.push(...events);
-      if (this.events.length > EVENT_BUFFER_CAPACITY) {
-        this.events.splice(0, this.events.length - EVENT_BUFFER_CAPACITY);
-      }
+      this.events = boundByCountAndBytes(
+        [...this.events, ...events],
+        EVENT_BUFFER_CAPACITY,
+        EVENT_BUFFER_BYTE_BUDGET,
+      );
     },
     /** Incremental registry reduction (M2 §5). */
     reduce(event: NormalizedEvent) {
       switch (event.type) {
         case 'component:init':
+          useCommandsStore().invalidateComponent(event.component.id);
           this.upsert(event.component);
           break;
         case 'component:destroy':
+          useCommandsStore().invalidateComponent(event.componentId);
           this.components = this.components.filter((c) => c.id !== event.componentId);
           break;
         case 'commit:success':
+          useCommandsStore().invalidateComponent(event.componentId);
           if (event.component !== undefined) this.upsert(event.component);
           break;
         case 'page:navigated':
+          useCommandsStore().invalidateAllInspection();
           // Soft reload: the agent cleared and re-enumerates; mirroring the
           // clear here keeps the tree correct whether or not cleanup-driven
           // destroys arrived first. Timeline history is untouched.

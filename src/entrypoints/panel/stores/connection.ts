@@ -24,12 +24,19 @@ export interface LifecycleEntry {
 export const useConnectionStore = defineStore('connection', {
   state: () => ({
     status: 'connecting' as ConnectionStatus,
+    syncing: false,
     latched: false,
     lifecycle: [] as LifecycleEntry[],
   }),
   actions: {
     setStatus(status: ConnectionStatus) {
       this.status = status;
+    },
+    beginSync() {
+      this.syncing = true;
+    },
+    endSync() {
+      this.syncing = false;
     },
     log(text: string) {
       this.lifecycle.push({ ts: Date.now(), text });

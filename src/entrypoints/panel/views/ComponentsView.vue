@@ -1,20 +1,29 @@
 <script setup lang="ts">
 /**
- * Components view (M2 §5): registry tree in document order on the left,
- * read-only recursive state of the selected component on the right.
+ * Components view (M3): registry tree in document order on the left,
+ * recursive editable state of the selected component on the right.
  * Selection and expansion are panel-local (survive re-sync, pruned when
- * their references disappear). No editing, no method calls, no refresh
- * buttons — M3 territory.
+ * their references disappear). Edits and calls dispatch explicit commands;
+ * mirrored values remain agent-authoritative.
  */
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { joinPath } from '../../../shared/serialization';
 import StateNode from '../components/StateNode.vue';
+import { panel } from '../port';
+import { useCommandsStore } from '../stores/commands';
+import { useConnectionStore } from '../stores/connection';
 import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
 import { flattenTree } from '../viewmodel/tree';
+import { canDispatchCommands, parseCallParams } from '../viewmodel/editing';
 
 const mirror = useMirrorStore();
 const ui = useUiStore();
+const commands = useCommandsStore();
+const connection = useConnectionStore();
+const method = ref('');
+const paramsText = ref('[]');
+const callError = ref<string | null>(null);
 
 const rows = computed(() => flattenTree(mirror.components));
 const selected = computed(
@@ -23,6 +32,27 @@ const selected = computed(
 const stateEntries = computed(() =>
   selected.value === null ? [] : Object.entries(selected.value.state),
 );
+const canDispatch = computed(
+  () => canDispatchCommands(connection.status, connection.syncing),
+);
+const latestCall = computed(() =>
+  selected.value ? commands.latestFor(selected.value.id, 'call') : undefined,
+);
+
+function callMethod(): void {
+  if (!selected.value || method.value.trim() === '') {
+    callError.value = 'enter a method name';
+    return;
+  }
+  const parsed = parseCallParams(paramsText.value);
+  if (!parsed.ok) {
+    callError.value = parsed.error;
+    return;
+  }
+  if (panel.call(selected.value.id, method.value.trim(), parsed.value)) {
+    callError.value = null;
+  }
+}
 </script>
 
 <template>
@@ -48,6 +78,20 @@ const stateEntries = computed(() =>
         <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
           {{ selected.name }} <span class="text-zinc-600">#{{ selected.id }}</span>
         </h2>
+        <div class="mb-3 grid grid-cols-[auto_1fr_1fr_auto] gap-1 border-b border-zinc-800 pb-3">
+          <button
+            class="rounded bg-zinc-800 px-2 py-1 text-xs text-violet-300 disabled:opacity-40"
+            :disabled="!canDispatch"
+            @click="panel.call(selected.id, '$refresh', [])"
+          >refresh</button>
+          <input v-model="method" class="rounded border border-zinc-700 bg-zinc-950 px-2 py-1" placeholder="method" :disabled="!canDispatch" />
+          <input v-model="paramsText" class="rounded border border-zinc-700 bg-zinc-950 px-2 py-1" placeholder="JSON params array" :disabled="!canDispatch" @keyup.enter="callMethod" />
+          <button class="rounded bg-violet-700 px-2 py-1 text-xs text-white disabled:opacity-40" :disabled="!canDispatch" @click="callMethod">call</button>
+          <p v-if="callError" class="col-span-4 text-xs text-rose-400">{{ callError }}</p>
+          <p v-else-if="latestCall?.status === 'pending'" class="col-span-4 text-xs text-sky-400">command pending</p>
+          <p v-else-if="latestCall?.status === 'error'" class="col-span-4 text-xs text-rose-400">{{ latestCall.error }}</p>
+          <p v-else-if="latestCall?.status === 'indeterminate'" class="col-span-4 text-xs text-amber-400">command outcome indeterminate</p>
+        </div>
         <p v-if="stateEntries.length === 0" class="text-zinc-600">no captured state</p>
         <StateNode
           v-for="[key, value] in stateEntries"

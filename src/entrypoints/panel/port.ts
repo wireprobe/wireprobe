@@ -10,13 +10,16 @@
  * navigation (`devtools.network.onNavigated`) or an explicit user retry.
  */
 
-import type { Frame } from '../../protocol';
-import { hello, isCtlMessage, isFrame, syncRequest } from '../../protocol';
+import type { CommandFrame, Frame, JsonValue } from '../../protocol';
+import { cmdCall, cmdInspect, cmdSet, hello, isCtlMessage, isFrame, syncRequest } from '../../protocol';
 import { PanelHandshakePolicy } from '../../shared/messaging/panel-policy';
 import { ReplayGate } from '../../shared/messaging/replay-gate';
+import { randomId } from '../../shared/messaging/random-id';
+import { useCommandsStore } from './stores/commands';
 import { useConnectionStore } from './stores/connection';
 import { useMirrorStore } from './stores/mirror';
 import { useUiStore } from './stores/ui';
+import { canDispatchCommands } from './viewmodel/editing';
 
 type Port = ReturnType<typeof browser.runtime.connect>;
 
@@ -34,15 +37,24 @@ const LIVENESS_TIMEOUT_MS = 2000;
 export interface PanelConnection {
   /** Explicit user retry: clears the latch and re-runs the handshake. */
   retry: () => void;
+  set: (componentId: string, path: string, value: JsonValue) => boolean;
+  call: (componentId: string, method: string, params: JsonValue[]) => boolean;
+  inspect: (componentId: string, path: string) => boolean;
 }
 
 /** Module handle so the UI can trigger the explicit retry (latch clear). */
-export const panel: PanelConnection = { retry: () => {} };
+export const panel: PanelConnection = {
+  retry: () => {},
+  set: () => false,
+  call: () => false,
+  inspect: () => false,
+};
 
 export function startPanelConnection(): PanelConnection {
   const connection = useConnectionStore();
   const mirror = useMirrorStore();
   const ui = useUiStore();
+  const commands = useCommandsStore();
   const gate = new ReplayGate();
   const latch = new PanelHandshakePolicy();
   const tabId = browser.devtools.inspectedWindow.tabId;
@@ -79,7 +91,26 @@ export function startPanelConnection(): PanelConnection {
   function requestSync(): void {
     if (!latch.canSendFrames || syncRequested) return;
     syncRequested = true;
+    connection.beginSync();
     send(syncRequest());
+  }
+
+  function armTimeout(id: string): void {
+    setTimeout(() => commands.timeout(id), 10_000);
+  }
+
+  function dispatch(command: CommandFrame): boolean {
+    if (
+      port === null ||
+      !canDispatchCommands(connection.status, connection.syncing) ||
+      !latch.canSendFrames
+    ) {
+      return false;
+    }
+    commands.register(command);
+    send(command);
+    armTimeout(command.data.id);
+    return true;
   }
 
   function onFrame(frame: Frame): void {
@@ -99,6 +130,7 @@ export function startPanelConnection(): PanelConnection {
         break;
       }
       case 'sync:full': {
+        const previousSessionId = gate.currentSessionId;
         const { sessionChanged } = gate.acceptSyncFull(
           frame.data.sessionId,
           frame.data.throughSeq,
@@ -107,7 +139,18 @@ export function startPanelConnection(): PanelConnection {
         // Panel-local state survives the replacement; only references that
         // no longer resolve are pruned (M2 §5).
         ui.pruneAgainst(mirror.components);
+        const reissues = commands.prepareAfterSync(
+          previousSessionId,
+          frame.data.sessionId,
+          mirror.components,
+          randomId,
+        );
         syncRequested = false;
+        connection.endSync();
+        for (const command of reissues) {
+          send(command);
+          armTimeout(command.data.id);
+        }
         if (sessionChanged) {
           connection.log('session replaced — page fully reloaded');
         } else {
@@ -121,6 +164,9 @@ export function startPanelConnection(): PanelConnection {
         }
         break;
       }
+      case 'cmd:result':
+        commands.resolve(frame.data);
+        break;
       case 'evt': {
         const decision = gate.decideBatch(frame.data.sessionId, frame.data.seq);
         if (decision === 'apply') {
@@ -204,5 +250,9 @@ export function startPanelConnection(): PanelConnection {
     connection.log('manual retry');
     handshake();
   };
+  panel.set = (componentId, path, value) => dispatch(cmdSet(randomId(), componentId, path, value));
+  panel.call = (componentId, method, params) =>
+    dispatch(cmdCall(randomId(), componentId, method, params));
+  panel.inspect = (componentId, path) => dispatch(cmdInspect(randomId(), componentId, path));
   return panel;
 }
