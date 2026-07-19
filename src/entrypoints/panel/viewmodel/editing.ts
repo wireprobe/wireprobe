@@ -10,12 +10,17 @@ export const isEditableLeaf = (value: JsonValue): value is string | number | boo
   value !== null &&
   (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean');
 
+/** Decimal literals only — `Number('')` is 0 and `Number('0x1A')` is 26,
+ * neither of which is an edit a user typed as a plain number. */
+const DECIMAL_LITERAL = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+
 export function parseScalarEdit(
   mirrored: string | number,
   draft: string,
 ): { ok: true; value: string | number } | { ok: false; error: string } {
   if (typeof mirrored === 'string') return { ok: true, value: draft };
-  const parsed = Number(draft);
+  const trimmed = draft.trim();
+  const parsed = DECIMAL_LITERAL.test(trimmed) ? Number(trimmed) : Number.NaN;
   return Number.isFinite(parsed)
     ? { ok: true, value: parsed }
     : { ok: false, error: 'enter a finite number' };

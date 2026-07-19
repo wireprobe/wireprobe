@@ -134,6 +134,11 @@ function confirmEdit(): void {
   }
 }
 
+function cancelEdit(): void {
+  editing.value = false;
+  validationError.value = null;
+}
+
 function toggleBoolean(): void {
   if (typeof props.value === 'boolean') {
     panel.set(props.componentId, props.path, !props.value);
@@ -192,7 +197,7 @@ function toggleBoolean(): void {
         class="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 text-zinc-200"
         :disabled="!canDispatch"
         @keyup.enter="confirmEdit"
-        @keyup.esc="editing = false"
+        @keyup.esc="cancelEdit"
       />
       <button class="rounded bg-violet-700 px-2 text-xs text-white" :disabled="!canDispatch" @click="confirmEdit">set</button>
     </div>

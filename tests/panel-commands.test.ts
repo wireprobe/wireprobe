@@ -104,8 +104,22 @@ describe('panel editing gates', () => {
     expect(isEditableLeaf({ nested: 1 })).toBe(false);
     expect(isEditableLeaf({ __lw_stub: true, type: 'x', size: 1, path: 'x', reason: 'size' })).toBe(false);
     expect(parseScalarEdit(1, '2.5')).toEqual({ ok: true, value: 2.5 });
+    expect(parseScalarEdit(1, ' 2.5 ')).toEqual({ ok: true, value: 2.5 });
+    expect(parseScalarEdit(1, '-1e3')).toEqual({ ok: true, value: -1000 });
     expect(parseScalarEdit(1, 'Infinity').ok).toBe(false);
     expect(parseScalarEdit('old', 'new')).toEqual({ ok: true, value: 'new' });
+  });
+
+  it('rejects empty, whitespace-only, and non-decimal numeric drafts', () => {
+    // Number('') === 0 — a cleared input must never silently write 0.
+    expect(parseScalarEdit(5, '').ok).toBe(false);
+    expect(parseScalarEdit(5, '   ').ok).toBe(false);
+    expect(parseScalarEdit(5, '0x1A').ok).toBe(false);
+    expect(parseScalarEdit(5, '0b11').ok).toBe(false);
+    expect(parseScalarEdit(5, '1,5').ok).toBe(false);
+    expect(parseScalarEdit(5, 'NaN').ok).toBe(false);
+    expect(parseScalarEdit(5, '0')).toEqual({ ok: true, value: 0 });
+    expect(parseScalarEdit(5, '.5')).toEqual({ ok: true, value: 0.5 });
   });
 
   it('validates call params and gates dispatch for the full synchronization window', () => {
