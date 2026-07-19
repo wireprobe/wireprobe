@@ -23,6 +23,11 @@ const status = (row: (typeof rows.value)[number]) => {
   if (row.terminal.type === 'request:error') return row.terminal.status ?? 'error';
   return row.terminal.status;
 };
+
+const time = (ts: number) => {
+  const date = new Date(ts);
+  return `${date.toLocaleTimeString(undefined, { hour12: false })}.${String(date.getMilliseconds()).padStart(3, '0')}`;
+};
 </script>
 
 <template>
@@ -38,7 +43,7 @@ const status = (row: (typeof rows.value)[number]) => {
       >
         <span class="truncate text-zinc-300">{{ row.start?.method ?? '?' }} {{ row.start?.uri ?? '(start evicted)' }}</span>
         <span class="text-xs" :class="row.terminal?.type === 'request:error' ? 'text-rose-400' : 'text-zinc-400'">{{ status(row) }}</span>
-        <span class="text-xs text-zinc-600">↑ {{ bytes(row.start?.payloadBytes) }} · ↓ {{ bytes(row.terminal?.responseBytes) }}</span>
+        <span class="text-xs text-zinc-600">{{ time(row.ts) }} · ↑ {{ bytes(row.start?.payloadBytes) }} · ↓ {{ bytes(row.terminal?.responseBytes) }}</span>
         <span class="text-right text-xs text-zinc-600">{{ row.terminal ? `${row.terminal.durationMs.toFixed(1)} ms` : '' }}</span>
         <span v-if="row.warned" class="col-span-2 mt-1 text-[10px] uppercase text-amber-400">large payload</span>
       </button>
@@ -48,18 +53,20 @@ const status = (row: (typeof rows.value)[number]) => {
       <p v-if="!selected" class="text-zinc-600">select a request</p>
       <template v-else>
         <h2 class="text-sm text-zinc-200">{{ selected.start?.method ?? '?' }} {{ selected.start?.uri ?? '(request start unavailable)' }}</h2>
-        <p class="mt-1 text-xs text-zinc-500">status {{ status(selected) }} · ↑ {{ bytes(selected.start?.payloadBytes) }} · ↓ {{ bytes(selected.terminal?.responseBytes) }}</p>
+        <p class="mt-1 text-xs text-zinc-500">{{ time(selected.ts) }} · status {{ status(selected) }} · ↑ {{ bytes(selected.start?.payloadBytes) }} · ↓ {{ bytes(selected.terminal?.responseBytes) }}</p>
         <p v-if="selected.warned" class="mt-2 rounded border border-amber-800 bg-amber-950/40 p-2 text-xs text-amber-300">One direction meets the 100 KB warning threshold. Sizes reflect the full body even if detail capture was degraded.</p>
         <p v-if="selected.start?.degraded || (selected.terminal?.type === 'request:success' && selected.terminal.degraded)" class="mt-2 rounded bg-zinc-800 p-2 text-xs text-zinc-400">Captured content exceeded the retention cap; only sizes and component identities were kept.</p>
         <p v-if="selected.terminal?.type === 'request:error'" class="mt-2 text-rose-400">{{ selected.terminal.error }}</p>
 
         <h3 class="mt-4 text-xs font-semibold uppercase tracking-wide text-zinc-500">Components</h3>
-        <div v-for="entry in selected.start?.entries ?? []" :key="`${entry.componentId}-${entry.bytes}`" class="mt-2 rounded border border-zinc-800 p-2">
+        <!-- Positional keys: entry lists are immutable snapshots per selected
+             request (componentId can be missing or repeat; bytes can tie). -->
+        <div v-for="(entry, entryIndex) in selected.start?.entries ?? []" :key="`${selected.requestId}-${entryIndex}`" class="mt-2 rounded border border-zinc-800 p-2">
           <p class="text-xs text-violet-300">{{ entry.name ?? 'component' }} #{{ entry.componentId ?? '?' }} · {{ bytes(entry.bytes) }}</p>
           <pre v-if="entry.updates !== undefined" class="mt-2 overflow-auto text-xs text-zinc-400">updates {{ JSON.stringify(entry.updates, null, 2) }}</pre>
           <pre v-if="entry.calls !== undefined" class="mt-2 overflow-auto text-xs text-zinc-400">calls {{ JSON.stringify(entry.calls, null, 2) }}</pre>
           <pre v-if="entry.data !== undefined" class="mt-2 max-h-48 overflow-auto text-xs text-zinc-500">sent {{ JSON.stringify(entry.data, null, 2) }}</pre>
-          <template v-for="returned in selected.terminal?.type === 'request:success' ? selected.terminal.entries.filter((item) => item.componentId === entry.componentId) : []" :key="`response-${returned.componentId}`">
+          <template v-for="(returned, returnedIndex) in selected.terminal?.type === 'request:success' ? selected.terminal.entries.filter((item) => item.componentId === entry.componentId) : []" :key="`${selected.requestId}-response-${returnedIndex}`">
             <pre v-if="returned.effects !== undefined" class="mt-2 overflow-auto text-xs text-zinc-400">effects {{ JSON.stringify(returned.effects, null, 2) }}</pre>
             <pre v-if="returned.data !== undefined" class="mt-2 max-h-48 overflow-auto text-xs text-zinc-500">returned {{ JSON.stringify(returned.data, null, 2) }}</pre>
           </template>
@@ -76,7 +83,7 @@ const status = (row: (typeof rows.value)[number]) => {
         </div>
 
         <h3 class="mt-4 text-xs font-semibold uppercase tracking-wide text-zinc-500">Request headers</h3>
-        <p v-for="header in selected.start?.headers ?? []" :key="header.name" class="text-xs text-zinc-400">{{ header.name }}: {{ header.value }}</p>
+        <p v-for="(header, headerIndex) in selected.start?.headers ?? []" :key="`${selected.requestId}-header-${headerIndex}`" class="text-xs text-zinc-400">{{ header.name }}: {{ header.value }}</p>
       </template>
     </section>
   </div>

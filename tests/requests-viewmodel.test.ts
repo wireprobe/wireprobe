@@ -56,4 +56,21 @@ describe('Requests viewmodel', () => {
       ['changed', 'stub'],
     ]);
   });
+
+  it('treats 0 and -0 as equal — a JSON round-trip must not show a phantom change', () => {
+    const start = requestStart(1, 'r', '/', 'POST', 1, [], [{
+      componentId: 'c',
+      bytes: 1,
+      data: { price: 0, real: 1 },
+    }], false);
+    const success = requestSuccess(2, 'r', 200, 1, 1, [{
+      componentId: 'c',
+      bytes: 1,
+      data: { price: -0, real: 2 },
+    }], false);
+    const row = deriveRequestRows([start, success])[0]!;
+    expect(diffRequestRow(row)[0]!.changes.map(({ kind, path }) => [kind, path])).toEqual([
+      ['changed', 'real'],
+    ]);
+  });
 });

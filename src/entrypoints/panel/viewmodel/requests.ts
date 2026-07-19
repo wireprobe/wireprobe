@@ -131,7 +131,11 @@ function compare(before: JsonValue, after: JsonValue, path: string, out: Request
     return;
   }
 
-  if (!Object.is(before, after)) out.push({ path, kind: 'changed', before, after });
+  // Strict equality, not Object.is: JSON round-trips can turn 0.0 into -0
+  // (PHP json_encode(-0.0) emits -0.0), and Object.is would report a phantom
+  // change between two values that both render as "0". NaN cannot occur in
+  // protocol values — validators reject non-finite numbers.
+  if (before !== after) out.push({ path, kind: 'changed', before, after });
 }
 
 export function diffRequestRow(row: RequestRow): ComponentRequestDiff[] {
