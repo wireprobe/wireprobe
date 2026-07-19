@@ -133,6 +133,16 @@ function responseEntries(json: unknown): RequestSuccessEntry[] {
   });
 }
 
+/** Realm-agnostic Headers detection: `instanceof Headers` fails for
+ * cross-realm instances (the M2 Firefox Xray regression class). Anything
+ * exposing the Headers/Map iteration surface is read the same way. */
+const isHeadersLike = (
+  value: unknown,
+): value is { forEach: (callback: (value: unknown, name: unknown) => void) => void } => {
+  const candidate = value as { forEach?: unknown; get?: unknown } | null | undefined;
+  return typeof candidate?.forEach === 'function' && typeof candidate?.get === 'function';
+};
+
 const REDACT = new Set([
   'cookie',
   'set-cookie',
@@ -149,10 +159,10 @@ function headersFrom(value: unknown): RequestHeader[] {
     headers.push({ name, value: REDACT.has(name.toLowerCase()) ? REDACTED_HEADER_VALUE : text });
   };
   try {
-    if (typeof Headers !== 'undefined' && value instanceof Headers) {
-      value.forEach((headerValue, name) => add(name, headerValue));
-    } else if (Array.isArray(value)) {
+    if (Array.isArray(value)) {
       for (const pair of value) if (Array.isArray(pair) && pair.length >= 2) add(pair[0], pair[1]);
+    } else if (isHeadersLike(value)) {
+      value.forEach((headerValue, name) => add(name, headerValue));
     } else if (isRecord(value)) {
       for (const [name, headerValue] of Object.entries(value)) add(name, headerValue);
     }
@@ -162,16 +172,32 @@ function headersFrom(value: unknown): RequestHeader[] {
   return headers.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** Identity strings come from page-controlled snapshot memos — bound them. */
+const IDENTITY_MAX_CHARS = 256;
+
+const trimIdentity = (value: string): string =>
+  value.length > IDENTITY_MAX_CHARS ? value.slice(0, IDENTITY_MAX_CHARS) : value;
+
+function identityProjection(
+  entries: readonly { componentId?: string; name?: string; bytes: number }[],
+): { componentId?: string; name?: string; bytes: number }[] {
+  return entries.map(({ componentId, name, bytes }) => ({
+    ...(componentId !== undefined ? { componentId: trimIdentity(componentId) } : {}),
+    ...(name !== undefined ? { name: trimIdentity(name) } : {}),
+    bytes,
+  }));
+}
+
 function boundedStartCapture(entries: RequestStartEntry[], headers: RequestHeader[], cap: number) {
   if (byteLength(safeJson({ entries, headers })) <= cap) {
     return { entries, headers, degraded: false };
   }
+  // The degraded projection is page-controlled too (identity strings, entry
+  // count) — it must prove it fits or drop to sizes-only; the event's full
+  // payloadBytes survives either way.
+  const identities = identityProjection(entries);
   return {
-    entries: entries.map(({ componentId, name, bytes }) => ({
-      ...(componentId !== undefined ? { componentId } : {}),
-      ...(name !== undefined ? { name } : {}),
-      bytes,
-    })),
+    entries: byteLength(safeJson(identities)) <= cap ? identities : [],
     headers: [],
     degraded: true,
   };
@@ -179,18 +205,19 @@ function boundedStartCapture(entries: RequestStartEntry[], headers: RequestHeade
 
 function boundedSuccessEntries(entries: RequestSuccessEntry[], cap: number) {
   if (byteLength(safeJson(entries)) <= cap) return { entries, degraded: false };
+  const identities = identityProjection(entries);
   return {
-    entries: entries.map(({ componentId, name, bytes }) => ({
-      ...(componentId !== undefined ? { componentId } : {}),
-      ...(name !== undefined ? { name } : {}),
-      bytes,
-    })),
+    entries: byteLength(safeJson(identities)) <= cap ? identities : [],
     degraded: true,
   };
 }
 
+/** Protocol `isStatus` accepts 0..999 — a page-forgeable out-of-range status
+ * must degrade to undefined here, never poison frame validation downstream. */
 const numericStatus = (value: unknown): number | undefined =>
-  typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined;
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 999
+    ? value
+    : undefined;
 
 const boundedResponseText = (pending: Promise<string | null>): Promise<string | null> =>
   new Promise((resolve) => {
@@ -268,26 +295,53 @@ export function installV3RequestCapture(hook: Hook, services: RequestCaptureServ
         succeed((terminal: unknown) => {
           if (settled) return;
           settled = true;
-          void (async () => {
+          // Timing is captured synchronously — the bounded response read
+          // below must never bill its own latency (up to the 2 s watchdog)
+          // to the request. Terminal fields are read defensively up front:
+          // a hostile getter must neither escape into Livewire's dispatch
+          // nor leave a zero-terminal span.
+          const ts = services.epochNow();
+          const durationMs = Math.max(0, services.monotonicNow() - startedAt);
+          let json: unknown;
+          let status: number | undefined;
+          try {
             const record = isRecord(terminal) ? terminal : {};
-            const json = record['json'];
-            const responseText = await boundedResponseText(responseTextPromise);
-            const measuredText = responseText ?? safeJson(json);
-            const bounded = boundedSuccessEntries(
-              responseEntries(json),
-              services.captureMaxBytes ?? REQUEST_CAPTURE_MAX_BYTES,
-            );
-            services.emit(
-              requestSuccess(
-                services.epochNow(),
-                requestId,
-                numericStatus(record['status']) ?? 200,
-                Math.max(0, services.monotonicNow() - startedAt),
-                byteLength(measuredText),
-                bounded.entries,
-                bounded.degraded,
-              ),
-            );
+            json = record['json'];
+            status = numericStatus(record['status']);
+          } catch {
+            // fields stay undefined
+          }
+          void (async () => {
+            let emitted = false;
+            try {
+              const responseText = await boundedResponseText(responseTextPromise);
+              const measuredText = responseText ?? safeJson(json);
+              const bounded = boundedSuccessEntries(
+                responseEntries(json),
+                services.captureMaxBytes ?? REQUEST_CAPTURE_MAX_BYTES,
+              );
+              emitted = true;
+              services.emit(
+                requestSuccess(
+                  ts,
+                  requestId,
+                  status ?? 200,
+                  durationMs,
+                  byteLength(measuredText),
+                  bounded.entries,
+                  bounded.degraded,
+                ),
+              );
+            } catch {
+              // Exactly one terminal even when capture itself fails.
+              if (!emitted) {
+                try {
+                  services.emit(requestSuccess(ts, requestId, status ?? 200, durationMs, 0, [], true));
+                } catch {
+                  // capture stays silent
+                }
+              }
+            }
           })();
         });
       }
@@ -297,19 +351,34 @@ export function installV3RequestCapture(hook: Hook, services: RequestCaptureServ
         fail((terminal: unknown) => {
           if (settled) return;
           settled = true;
-          const record = isRecord(terminal) ? terminal : {};
-          const status = numericStatus(record['status']);
-          const content = typeof record['content'] === 'string' ? record['content'] : null;
-          services.emit(
-            requestError(
-              services.epochNow(),
-              requestId,
-              Math.max(0, services.monotonicNow() - startedAt),
-              status === undefined ? 'request failed' : `request failed (HTTP ${status})`,
-              status,
-              content === null ? undefined : byteLength(content),
-            ),
-          );
+          // Same discipline as succeed: defensive reads, then an emit that
+          // cannot throw into Livewire's request-failure dispatch.
+          const ts = services.epochNow();
+          const durationMs = Math.max(0, services.monotonicNow() - startedAt);
+          let status: number | undefined;
+          let contentBytes: number | undefined;
+          try {
+            const record = isRecord(terminal) ? terminal : {};
+            status = numericStatus(record['status']);
+            const content = record['content'];
+            if (typeof content === 'string') contentBytes = byteLength(content);
+          } catch {
+            // fields stay undefined
+          }
+          try {
+            services.emit(
+              requestError(
+                ts,
+                requestId,
+                durationMs,
+                status === undefined ? 'request failed' : `request failed (HTTP ${status})`,
+                status,
+                contentBytes,
+              ),
+            );
+          } catch {
+            // capture stays silent
+          }
         });
       }
     } catch {
