@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { boundByCountAndBytes, RingBuffer } from '../src/shared/buffer/ring-buffer';
+import {
+  appendBoundedInPlace,
+  boundByCountAndBytes,
+  RingBuffer,
+} from '../src/shared/buffer/ring-buffer';
 
 describe('RingBuffer', () => {
   it('holds up to capacity and reports oldest → newest', () => {
@@ -56,11 +60,46 @@ describe('RingBuffer', () => {
     expect(boundByCountAndBytes([1, 2, 3], 2, 100)).toEqual([2, 3]);
   });
 
-  it('self-evicts an unmeasurable entry without poisoning later accounting', () => {
+  it('drops an unmeasurable entry alone without poisoning later accounting', () => {
     const buf = new RingBuffer<string>(3, 10, (value) => value === 'bad' ? Infinity : value.length);
     buf.push('bad');
     buf.push('ok');
     expect(buf.toArray()).toEqual(['ok']);
     expect(buf.byteSize).toBe(2);
+  });
+
+  it('never evicts retained history for an item over the whole budget', () => {
+    const buf = new RingBuffer<string>(
+      5,
+      10,
+      (value) => (value === 'huge' ? 4096 : value === 'bad' ? Infinity : value.length),
+    );
+    buf.push('aaa');
+    buf.push('bbb');
+    buf.push('huge'); // over the whole budget — dropped alone
+    buf.push('bad'); // unmeasurable — dropped alone
+    expect(buf.toArray()).toEqual(['aaa', 'bbb']);
+    expect(buf.byteSize).toBe(6);
+  });
+
+  it('boundByCountAndBytes skips an oversized newest value instead of wiping the rest', () => {
+    expect(
+      boundByCountAndBytes(['aa', 'bb', 'huge'], 10, 5, (v) => (v === 'huge' ? 4096 : v.length)),
+    ).toEqual(['aa', 'bb']);
+  });
+
+  it('appendBoundedInPlace measures only incoming items and evicts oldest-first', () => {
+    const items: string[] = ['aaa', 'bbb'];
+    const sizes: number[] = [3, 3];
+    let measured = 0;
+    const measure = (value: string): number => {
+      measured += 1;
+      return value === 'huge' ? 4096 : value.length;
+    };
+    const bytes = appendBoundedInPlace(items, sizes, 6, ['cccc', 'huge', 'dd'], 10, 9, measure);
+    expect(measured).toBe(3); // never re-measures retained history
+    expect(items).toEqual(['bbb', 'cccc', 'dd']); // 'aaa' evicted, 'huge' dropped alone
+    expect(sizes).toEqual([3, 4, 2]);
+    expect(bytes).toBe(9);
   });
 });

@@ -25,7 +25,9 @@ export function approximateJsonBytes(value: unknown): number {
 }
 
 /** Shared panel/agent bounding rule: retain the newest values that fit both
- * limits. */
+ * limits. A value that alone exceeds the whole budget can never be retained
+ * under any eviction order — it is dropped by itself and must not take the
+ * rest of the history with it. */
 export function boundByCountAndBytes<T>(
   values: readonly T[],
   capacity = EVENT_BUFFER_CAPACITY,
@@ -43,11 +45,43 @@ export function boundByCountAndBytes<T>(
   for (let index = countBounded.length - 1; index >= 0; index -= 1) {
     const value = countBounded[index]!;
     const size = measure(value);
+    if (size > byteBudget) continue; // unretainable alone — drop it, keep scanning
     if (bytes + size > byteBudget) break;
     kept.push(value);
     bytes += size;
   }
   return kept.reverse();
+}
+
+/**
+ * Incremental variant for a live history: appends `incoming` to
+ * `items`/`sizes` in place under both bounds and returns the updated byte
+ * total. Only the incoming values are measured — retained history was
+ * measured at its own insertion (M3 byte-budget contract), so per-batch cost
+ * is O(batch), never O(history).
+ */
+export function appendBoundedInPlace<T>(
+  items: T[],
+  sizes: number[],
+  totalBytes: number,
+  incoming: readonly T[],
+  capacity = EVENT_BUFFER_CAPACITY,
+  byteBudget = EVENT_BUFFER_BYTE_BUDGET,
+  measure: (value: T) => number = approximateJsonBytes,
+): number {
+  let bytes = totalBytes;
+  for (const item of incoming) {
+    const size = measure(item);
+    if (size > byteBudget) continue; // unretainable alone — never evicts history
+    items.push(item);
+    sizes.push(size);
+    bytes += size;
+    while (items.length > capacity || bytes > byteBudget) {
+      items.shift();
+      bytes -= sizes.shift()!;
+    }
+  }
+  return bytes;
 }
 
 export class RingBuffer<T> {
@@ -69,19 +103,21 @@ export class RingBuffer<T> {
   }
 
   push(item: T): void {
-    // Measure exactly once at insertion. Eviction never serializes an older
-    // item again (M3 byte-budget contract).
-    const size = this.measure(item);
+    // Measure exactly once at insertion (count-only buffers skip the walk).
+    // Eviction never serializes an older item again (M3 byte-budget
+    // contract).
+    const size =
+      this.byteBudget === Number.POSITIVE_INFINITY ? 0 : this.measure(item);
+    // An item over the whole budget (Infinity for unmeasurable values) can
+    // never be retained — drop it alone instead of evicting the entire
+    // buffered history before it.
+    if (size > this.byteBudget) return;
     this.items.push(item);
     this.sizes.push(size);
     this.bytes += size;
     while (this.items.length > this.capacity || this.bytes > this.byteBudget) {
       this.items.shift();
-      const removed = this.sizes.shift()!;
-      this.bytes -= removed;
-      if (!Number.isFinite(this.bytes)) {
-        this.bytes = this.sizes.reduce((total, itemSize) => total + itemSize, 0);
-      }
+      this.bytes -= this.sizes.shift()!;
     }
   }
 

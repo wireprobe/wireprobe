@@ -16,11 +16,7 @@ import type {
   NormalizedEvent,
   SyncFullFrame,
 } from '../../../protocol';
-import {
-  boundByCountAndBytes,
-  EVENT_BUFFER_BYTE_BUDGET,
-  EVENT_BUFFER_CAPACITY,
-} from '../../../shared/buffer/ring-buffer';
+import { appendBoundedInPlace } from '../../../shared/buffer/ring-buffer';
 import { useCommandsStore } from './commands';
 
 export const useMirrorStore = defineStore('mirror', {
@@ -28,6 +24,10 @@ export const useMirrorStore = defineStore('mirror', {
     sessionId: null as string | null,
     livewireVersion: null as LivewireVersion,
     events: [] as NormalizedEvent[],
+    /** Byte size of each retained event, measured once at insertion —
+     * appending a batch never re-measures the retained history. */
+    eventSizes: [] as number[],
+    eventBytes: 0,
     components: [] as ComponentSnapshot[],
     queuedBatches: [] as EvtFrame[],
   }),
@@ -40,20 +40,22 @@ export const useMirrorStore = defineStore('mirror', {
     replaceFromSync(data: SyncFullFrame['data']) {
       useCommandsStore().invalidateAllInspection();
       this.sessionId = data.sessionId;
-      this.events = boundByCountAndBytes(
-        data.events,
-        EVENT_BUFFER_CAPACITY,
-        EVENT_BUFFER_BYTE_BUDGET,
-      );
+      // Measure the raw frame data before it becomes reactive state.
+      const events: NormalizedEvent[] = [];
+      const sizes: number[] = [];
+      this.eventBytes = appendBoundedInPlace(events, sizes, 0, data.events);
+      this.events = events;
+      this.eventSizes = sizes;
       this.components = [...data.components];
     },
     /** Post-gate batches: append to history AND reduce into the registry. */
     appendEvents(events: NormalizedEvent[]) {
       for (const event of events) this.reduce(event);
-      this.events = boundByCountAndBytes(
-        [...this.events, ...events],
-        EVENT_BUFFER_CAPACITY,
-        EVENT_BUFFER_BYTE_BUDGET,
+      this.eventBytes = appendBoundedInPlace(
+        this.events,
+        this.eventSizes,
+        this.eventBytes,
+        events,
       );
     },
     /** Incremental registry reduction (M2 §5). */
