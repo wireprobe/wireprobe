@@ -73,6 +73,19 @@ export const useMirrorStore = defineStore('mirror', {
           useCommandsStore().invalidateComponent(event.componentId);
           if (event.component !== undefined) this.upsert(event.component);
           break;
+        case 'alpine:scopes': {
+          const index = this.components.findIndex((component) => component.id === event.componentId);
+          if (index !== -1) {
+            const component = this.components[index]!;
+            this.components[index] = event.scopes.count > 0
+              ? { ...component, alpine: event.scopes }
+              : (() => {
+                  const { alpine: _alpine, ...withoutAlpine } = component;
+                  return withoutAlpine;
+                })();
+          }
+          break;
+        }
         case 'page:navigated':
           useCommandsStore().invalidateAllInspection();
           // Soft reload: the agent cleared and re-enumerates; mirroring the

@@ -4,7 +4,7 @@
  * depth/size stubs can be fetched into a panel-local in-place cache.
  */
 import { computed, ref } from 'vue';
-import type { JsonValue } from '../../../protocol';
+import { ALPINE_WIRE_MARKER, type JsonValue } from '../../../protocol';
 import { isInspectableStub, isSerializedStub, joinPath } from '../../../shared/serialization';
 import { panel } from '../port';
 import { useCommandsStore } from '../stores/commands';
@@ -32,6 +32,15 @@ const draft = ref('');
 const validationError = ref<string | null>(null);
 
 const stub = computed(() => (isSerializedStub(props.value) ? props.value : null));
+const alpineWire = computed(() => {
+  if (typeof props.value !== 'object' || props.value === null || Array.isArray(props.value)) {
+    return null;
+  }
+  const record = props.value as Record<string, JsonValue>;
+  return record[ALPINE_WIRE_MARKER] === 'wire' && typeof record['componentId'] === 'string'
+    ? record['componentId']
+    : null;
+});
 
 const stubLabel = computed(() => {
   const s = stub.value;
@@ -51,6 +60,7 @@ const stubLabel = computed(() => {
 const isContainer = computed(
   () =>
     stub.value === null &&
+    alpineWire.value === null &&
     typeof props.value === 'object' &&
     props.value !== null,
 );
@@ -165,7 +175,8 @@ function toggleBoolean(): void {
         {{ badge }}
       </span>
       <span class="text-zinc-600">:</span>
-      <span v-if="stub" class="italic text-zinc-500" :title="stub.path">{{ stubLabel }}</span>
+      <span v-if="alpineWire" class="text-violet-400">bound to Livewire #{{ alpineWire }}</span>
+      <span v-else-if="stub" class="italic text-zinc-500" :title="stub.path">{{ stubLabel }}</span>
       <span v-else-if="isContainer" class="text-zinc-400">{{ containerLabel }}</span>
       <span v-else :class="scalarClass">{{ scalarDisplay }}</span>
       <button

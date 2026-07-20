@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { buildTimeline, type CommitRow } from '../src/entrypoints/panel/viewmodel/timeline';
+import { buildTimeline, type ActionRow, type CommitRow } from '../src/entrypoints/panel/viewmodel/timeline';
 import {
+  actionCancelled,
+  actionStart,
+  actionSuccess,
+  commitSkipped,
   commitError,
   commitStart,
   commitSuccess,
   eventDispatched,
+  domEvent,
   morphDone,
   pageNavigated,
 } from '../src/protocol';
@@ -55,6 +60,44 @@ describe('timeline derivation (M2 §5)', () => {
     expect(orphanTerminal).toMatchObject({ status: 'success', startTs: null, durationMs: 8 });
   });
 
+  it('nests linked actions strictly by commitId, including a terminal whose start was evicted', () => {
+    const rows = commitRows(buildTimeline([
+      actionStart(90, 'a1', 'c1', 'increment', 'k1', [2]),
+      commitStart(100, 'k1', 'c1', 'counter'),
+      actionSuccess(110, 'a1', 'c1', 'increment', 20, 'k1'),
+      actionSuccess(111, 'a2', 'c1', 'save', 3, 'k1'),
+      commitSuccess(120, 'k1', 'c1', 20),
+    ]));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.actions.map((action) => [action.actionId, action.status])).toEqual([
+      ['a1', 'success'], ['a2', 'success'],
+    ]);
+    expect(rows[0]!.actions[1]).toMatchObject({
+      startTs: null, method: 'save', durationMs: 3, commitId: 'k1',
+    });
+  });
+
+  it('renders unlinked cancellations standalone and never adjacency-attaches them', () => {
+    const rows = buildTimeline([
+      commitStart(100, 'k1', 'c1', 'counter'),
+      actionStart(101, 'a1', 'c1', 'slow'),
+      actionCancelled(102, 'a1', 'c1', 'slow', 'cancelled', undefined, 1),
+      commitSuccess(110, 'k1', 'c1', 10),
+    ]);
+    const action = rows.find((row): row is ActionRow => row.kind === 'action')!;
+    expect(action).toMatchObject({ status: 'cancelled', commitId: null, method: 'slow' });
+    expect(commitRows(rows)[0]!.actions).toEqual([]);
+  });
+
+  it('renders skipped as a complete third terminal, including terminal-only replay', () => {
+    const started = commitRows(buildTimeline([
+      commitStart(100, 'k1', 'c1', 'counter'), commitSkipped(104, 'k1', 'c1'),
+    ]))[0]!;
+    expect(started).toMatchObject({ status: 'skipped', durationMs: 4 });
+    const terminalOnly = commitRows(buildTimeline([commitSkipped(200, 'k2', 'c1')]))[0]!;
+    expect(terminalOnly).toMatchObject({ status: 'skipped', startTs: null, durationMs: 0 });
+  });
+
   it('attaches dispatches to their commit by explicit correlation ID', () => {
     const rows = commitRows(
       buildTimeline([
@@ -96,5 +139,17 @@ describe('timeline derivation (M2 §5)', () => {
       pageNavigated(50),
     ]);
     expect(rows).toEqual([{ kind: 'navigated', ts: 50 }]);
+  });
+
+  it('interleaves observed DOM CustomEvents as independent timestamp rows', () => {
+    const rows = buildTimeline([
+      domEvent(99, 'c1', 'saved', 'button#save', { id: 1 }),
+      commitStart(100, 'k1', 'c1', 'counter'),
+    ], () => 'counter');
+    expect(rows.map((row) => row.kind)).toEqual(['dom-event', 'commit']);
+    expect(rows[0]).toMatchObject({
+      kind: 'dom-event', componentName: 'counter', name: 'saved', detail: { id: 1 },
+    });
+    expect(rows[0]).not.toHaveProperty('commitId');
   });
 });

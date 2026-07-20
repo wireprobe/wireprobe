@@ -25,11 +25,27 @@ export interface CommitRow {
   componentName: string;
   /** Null when the start event was lost (e.g. evicted from the buffer). */
   startTs: number | null;
-  status: 'pending' | 'success' | 'error';
+  status: 'pending' | 'success' | 'error' | 'skipped';
   /** Null until a terminal event arrives. */
   durationMs: number | null;
   error: string | null;
   dispatches: DispatchSummary[];
+  actions: ActionRow[];
+}
+
+export interface ActionRow {
+  kind: 'action';
+  actionId: string;
+  commitId: string | null;
+  componentId: string;
+  componentName: string;
+  method: string;
+  startTs: number | null;
+  terminalTs: number | null;
+  status: 'pending' | 'success' | 'error' | 'cancelled';
+  durationMs: number | null;
+  error: string | null;
+  params?: JsonValue;
 }
 
 export interface MorphRow {
@@ -45,7 +61,18 @@ export interface NavigationRow {
   ts: number;
 }
 
-export type TimelineRow = CommitRow | MorphRow | NavigationRow;
+export interface DomEventRow {
+  kind: 'dom-event';
+  componentId: string;
+  componentName: string;
+  ts: number;
+  name: string;
+  target: string;
+  detail: JsonValue;
+  dropped: number;
+}
+
+export type TimelineRow = CommitRow | ActionRow | MorphRow | NavigationRow | DomEventRow;
 
 /**
  * `nameOf` resolves a display name from the current registry; commit rows
@@ -58,6 +85,7 @@ export function buildTimeline(
 ): TimelineRow[] {
   const rows: TimelineRow[] = [];
   const commits = new Map<string, CommitRow>();
+  const actions = new Map<string, ActionRow>();
 
   const commitRow = (commitId: string, componentId: string, name?: string): CommitRow => {
     let row = commits.get(commitId);
@@ -72,10 +100,35 @@ export function buildTimeline(
         durationMs: null,
         error: null,
         dispatches: [],
+        actions: [],
       };
       commits.set(commitId, row);
       rows.push(row);
     }
+    if (name !== undefined && name.length > 0) row.componentName = name;
+    return row;
+  };
+
+  const actionRow = (event: Extract<NormalizedEvent, { type: `action:${string}` }>): ActionRow => {
+    let row = actions.get(event.actionId);
+    if (row !== undefined) return row;
+    const commitId = event.commitId ?? null;
+    row = {
+      kind: 'action',
+      actionId: event.actionId,
+      commitId,
+      componentId: event.componentId,
+      componentName: nameOf(event.componentId) ?? event.componentId,
+      method: event.method,
+      startTs: null,
+      terminalTs: null,
+      status: 'pending',
+      durationMs: null,
+      error: null,
+    };
+    actions.set(event.actionId, row);
+    if (commitId === null) rows.push(row);
+    else commitRow(commitId, event.componentId).actions.push(row);
     return row;
   };
 
@@ -107,6 +160,50 @@ export function buildTimeline(
         }
         break;
       }
+      case 'commit:skipped': {
+        const row = commitRow(event.commitId, event.componentId);
+        if (row.status === 'pending') {
+          row.status = 'skipped';
+          row.durationMs = row.startTs === null ? 0 : Math.max(0, event.ts - row.startTs);
+        }
+        break;
+      }
+      case 'action:start': {
+        const row = actionRow(event);
+        row.startTs = event.ts;
+        row.method = event.method;
+        if (event.params !== undefined) row.params = event.params;
+        break;
+      }
+      case 'action:success': {
+        const row = actionRow(event);
+        if (row.status === 'pending') {
+          row.status = 'success';
+          row.terminalTs = event.ts;
+          row.durationMs = event.durationMs;
+        }
+        break;
+      }
+      case 'action:error': {
+        const row = actionRow(event);
+        if (row.status === 'pending') {
+          row.status = 'error';
+          row.terminalTs = event.ts;
+          row.durationMs = event.durationMs;
+          row.error = event.error;
+        }
+        break;
+      }
+      case 'action:cancelled': {
+        const row = actionRow(event);
+        if (row.status === 'pending') {
+          row.status = 'cancelled';
+          row.terminalTs = event.ts;
+          row.durationMs = event.durationMs ?? null;
+          row.error = event.reason;
+        }
+        break;
+      }
       case 'event:dispatched':
         commitRow(event.commitId, event.componentId).dispatches.push({
           ts: event.ts,
@@ -121,6 +218,18 @@ export function buildTimeline(
           componentName: nameOf(event.componentId) ?? event.componentId,
           ts: event.ts,
           durationMs: event.durationMs,
+        });
+        break;
+      case 'dom:event':
+        rows.push({
+          kind: 'dom-event',
+          componentId: event.componentId,
+          componentName: nameOf(event.componentId) ?? event.componentId,
+          ts: event.ts,
+          name: event.name,
+          target: event.target,
+          detail: event.detail,
+          dropped: event.dropped ?? 0,
         });
         break;
       case 'page:navigated':

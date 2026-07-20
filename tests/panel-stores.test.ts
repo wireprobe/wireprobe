@@ -5,6 +5,7 @@ import { useUiStore } from '../src/entrypoints/panel/stores/ui';
 import { flattenTree } from '../src/entrypoints/panel/viewmodel/tree';
 import { EVENT_BUFFER_CAPACITY } from '../src/shared/buffer/ring-buffer';
 import {
+  alpineScopes,
   commitSuccess,
   componentDestroy,
   componentInit,
@@ -96,6 +97,19 @@ describe('mirror store — incremental reduction (M2 §5)', () => {
     // A success without a snapshot (component vanished) changes nothing.
     mirror.appendEvents([commitSuccess(3, 'k2', 'a', 5)]);
     expect(mirror.components[0]!.state).toEqual({ count: 7 });
+  });
+
+  it('replaces Alpine scopes independently and removes the optional field on count zero', () => {
+    const mirror = useMirrorStore();
+    mirror.appendEvents([componentInit(1, snap('a'))]);
+    mirror.appendEvents([alpineScopes(2, 'a', {
+      count: 1,
+      degraded: 'none',
+      scopes: [{ componentId: 'a', index: 0, parentScope: null, label: 'div', size: 5, data: { value: 'new' } }],
+    })]);
+    expect(mirror.components[0]!.alpine?.scopes[0]!.data).toEqual({ value: 'new' });
+    mirror.appendEvents([alpineScopes(3, 'a', { count: 0, scopes: [], degraded: 'none' })]);
+    expect(mirror.components[0]).not.toHaveProperty('alpine');
   });
 
   it('renders an incrementally upserted component in DOM order, not append order', () => {

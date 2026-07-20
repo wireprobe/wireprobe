@@ -32,6 +32,7 @@ const selected = computed(
 const stateEntries = computed(() =>
   selected.value === null ? [] : Object.entries(selected.value.state),
 );
+const alpineScopes = computed(() => selected.value?.alpine?.scopes ?? []);
 const canDispatch = computed(
   () => canDispatchCommands(connection.status, connection.syncing),
 );
@@ -52,6 +53,23 @@ function callMethod(): void {
   if (panel.call(selected.value.id, method.value.trim(), parsed.value)) {
     callError.value = null;
   }
+}
+
+function alpineScopeDepth(index: number): number {
+  const scopes = alpineScopes.value;
+  let depth = 0;
+  let parent = scopes[index]?.parentScope ?? null;
+  const seen = new Set<number>();
+  while (parent !== null && !seen.has(parent) && scopes[parent]) {
+    seen.add(parent);
+    depth += 1;
+    parent = scopes[parent]!.parentScope;
+  }
+  return depth;
+}
+
+function alpinePath(scopeIndex: number, key: string): string {
+  return joinPath(joinPath('__alpine', scopeIndex), key);
 }
 </script>
 
@@ -103,6 +121,49 @@ function callMethod(): void {
           :badges="selected.badges"
           :depth="0"
         />
+
+        <section v-if="selected.alpine && selected.alpine.count > 0" class="mt-5 border-t border-zinc-800 pt-3">
+          <h3 class="text-xs font-semibold uppercase tracking-wide text-violet-400">
+            Alpine scopes <span class="text-zinc-600">({{ selected.alpine.count }})</span>
+          </h3>
+          <p class="mt-1 max-w-3xl text-[11px] leading-4 text-zinc-500">
+            Read-only values are captured through property access, so x-data getters run during capture.
+            Freshness follows Livewire lifecycle and observed interactions; purely programmatic changes appear at the next trigger.
+          </p>
+          <p v-if="selected.alpine.degraded === 'count'" class="mt-2 text-xs text-amber-400">
+            Scope data and labels were omitted to stay within the capture budget.
+          </p>
+          <article
+            v-for="scope in alpineScopes"
+            :key="scope.index"
+            class="mt-2 rounded border border-zinc-800 p-2"
+            :style="{ marginLeft: `${alpineScopeDepth(scope.index) * 1.25}rem` }"
+          >
+            <p class="text-xs text-violet-300">
+              {{ scope.parentScope === null ? '' : '└ ' }}{{ scope.label }}
+              <span class="text-zinc-600">scope {{ scope.index }} · {{ scope.size }} bytes</span>
+            </p>
+            <p v-if="scope.data === undefined" class="mt-1 text-xs text-amber-400">
+              data omitted to stay within the component capture budget
+            </p>
+            <StateNode
+              v-for="[key, value] in Object.entries(scope.data ?? {})"
+              :key="key"
+              :component-id="selected.id"
+              :name="key"
+              :path="alpinePath(scope.index, key)"
+              :value="value"
+              :badges="{}"
+              :depth="0"
+              :editable="false"
+              :allow-inspect="false"
+              :read-inspection-cache="false"
+            />
+            <p v-if="scope.unreadKeys" class="mt-1 text-xs text-amber-400">
+              {{ scope.unreadKeys }} properties not captured (time budget)
+            </p>
+          </article>
+        </section>
       </template>
     </section>
   </div>

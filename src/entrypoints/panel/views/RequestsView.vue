@@ -63,10 +63,16 @@ const time = (ts: number) => {
              request (componentId can be missing or repeat; bytes can tie). -->
         <div v-for="(entry, entryIndex) in selected.start?.entries ?? []" :key="`${selected.requestId}-${entryIndex}`" class="mt-2 rounded border border-zinc-800 p-2">
           <p class="text-xs text-violet-300">{{ entry.name ?? 'component' }} #{{ entry.componentId ?? '?' }} · {{ bytes(entry.bytes) }}</p>
+          <p v-if="entry.commitIds?.length" class="mt-1 text-[11px] text-sky-400">
+            commits {{ entry.commitIds.map((id) => id.slice(0, 8)).join(', ') }}
+          </p>
           <pre v-if="entry.updates !== undefined" class="mt-2 overflow-auto text-xs text-zinc-400">updates {{ JSON.stringify(entry.updates, null, 2) }}</pre>
           <pre v-if="entry.calls !== undefined" class="mt-2 overflow-auto text-xs text-zinc-400">calls {{ JSON.stringify(entry.calls, null, 2) }}</pre>
           <pre v-if="entry.data !== undefined" class="mt-2 max-h-48 overflow-auto text-xs text-zinc-500">sent {{ JSON.stringify(entry.data, null, 2) }}</pre>
           <template v-for="(returned, returnedIndex) in selected.terminal?.type === 'request:success' ? selected.terminal.entries.filter((item) => item.componentId === entry.componentId) : []" :key="`${selected.requestId}-response-${returnedIndex}`">
+            <p v-if="returned.commitIds?.length" class="mt-1 text-[11px] text-sky-400">
+              returned for commits {{ returned.commitIds.map((id) => id.slice(0, 8)).join(', ') }}
+            </p>
             <pre v-if="returned.effects !== undefined" class="mt-2 overflow-auto text-xs text-zinc-400">effects {{ JSON.stringify(returned.effects, null, 2) }}</pre>
             <pre v-if="returned.data !== undefined" class="mt-2 max-h-48 overflow-auto text-xs text-zinc-500">returned {{ JSON.stringify(returned.data, null, 2) }}</pre>
           </template>
