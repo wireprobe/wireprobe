@@ -19,6 +19,7 @@ in the demo container via `scripts/php` / `scripts/composer`.
 
 ```bash
 pnpm build             # production build: chrome + firefox (both MV3) + manifest verification
+pnpm run:chrome        # launch Chromium (throwaway profile) with the built .output/chrome-mv3
 pnpm run:firefox       # launch Firefox (throwaway profile) with the built .output/firefox-mv3
 pnpm test              # Vitest unit tests
 pnpm typecheck         # vue-tsc
