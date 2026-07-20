@@ -27,7 +27,7 @@ component, a short commit identifier, status, and duration when available.
 | `pending` | Wireprobe observed the commit starting but has not received its terminal event. |
 | `success` | Livewire completed the commit and synchronized component state. |
 | `error` | The commit or its transport failed. Wireprobe shows a short error summary. |
-| `skipped` | Livewire v4 decided that the message required no processing. |
+| `skipped` (v4 only) | Livewire v4 decided that the message required no processing. |
 
 Server-dispatched Livewire events appear beneath the commit that produced
 them. Their event name and serialized parameters are shown separately from
@@ -103,7 +103,7 @@ nearby. Doing so would imply a relationship that Livewire never reported.
 ### Skipped commits
 
 Livewire v4 can start a message and later decide that it has nothing to
-process—for example, an unchanged reactive child. The corresponding commit
+process — for example, an unchanged reactive child. The corresponding commit
 finishes with the distinct `skipped` status rather than `success` or `error`.
 
 ## DOM CustomEvent rows

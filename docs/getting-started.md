@@ -16,14 +16,14 @@ Open your browser DevTools (`F12`) on a Livewire page and select the
 **Wireprobe** tab:
 
 - **Status bar** — connection state and the detected Livewire version.
-- **Connection log** — the panel's own lifecycle: syncs, page navigations,
-  and full page reloads (shown as "session replaced").
 - **Components** — component hierarchy, live state, editing controls, and
   Alpine state captured inside Livewire components.
 - **Timeline** — commits, morphs, dispatched events, and Livewire v4 action
   spans. See [Timeline](timeline.md) for the differences between v3 and v4.
 - **Requests** — Livewire HTTP requests, payload and response sizes, captured
   data, and per-request state changes.
+- **Diagnostics** — connection state and the connection log: syncs, page
+  navigations, and full page reloads (shown as "session replaced").
 
 Events that fired *before* you opened the panel are not lost: Wireprobe
 buffers the most recent activity and replays it when the panel connects.
