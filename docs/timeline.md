@@ -1,0 +1,149 @@
+# Timeline
+
+The **Timeline** tab shows recent Livewire activity for the inspected page,
+newest first. It groups related events by identifiers supplied by Livewire and
+Wireprobe; it never guesses relationships from timing.
+
+Use the Timeline to answer questions such as:
+
+- Did this interaction produce a Livewire commit?
+- Did the commit finish, fail, or get skipped?
+- Which Livewire v4 actions ran inside the commit?
+- How long did the commit, action, or morph phase take?
+- Which events did the server dispatch?
+
+The Timeline is a lifecycle view. For HTTP payloads, headers, response sizes,
+and state diffs, use the **Requests** tab instead.
+
+## Rows shared by Livewire v3 and v4
+
+### Commits
+
+A commit is one component synchronization with Livewire. Its row shows the
+component, a short commit identifier, status, and duration when available.
+
+| Status | Meaning |
+|---|---|
+| `pending` | Wireprobe observed the commit starting but has not received its terminal event. |
+| `success` | Livewire completed the commit and synchronized component state. |
+| `error` | The commit or its transport failed. Wireprobe shows a short error summary. |
+| `skipped` | Livewire v4 decided that the message required no processing. |
+
+Server-dispatched Livewire events appear beneath the commit that produced
+them. Their event name and serialized parameters are shown separately from
+the commit status.
+
+### Morphs
+
+A `morph` row shows the component and the observed morph-phase duration. It is
+kept separate from commit rows because Wireprobe does not infer a commit
+relationship from nearby timestamps.
+
+### Navigation
+
+A `page navigated` divider marks a `wire:navigate` transition. Timeline
+history continues across this soft navigation. A full browser reload starts a
+new Wireprobe session and replaces the previous page's timeline.
+
+## Livewire v3 behavior
+
+Livewire v3 exposes commit-level lifecycle hooks, so its Timeline contains
+commit, morph, navigation, and dispatched-event information.
+
+Individual method calls are not shown as action sub-rows on v3. For example,
+calling `increment()` produces a commit row, but the Timeline cannot reliably
+name or time `increment()` separately from that commit. This is an expected
+difference in the public APIs exposed by Livewire v3, not missing activity.
+
+```text
+success  Counter  commit a1b2c3  42.0 ms
+```
+
+## Livewire v4 behavior
+
+Livewire v4 exposes individual actions as well as their containing messages.
+Wireprobe therefore adds action rows with the method, serialized parameters,
+status, and duration.
+
+An action is one method invocation. A commit can contain more than one action,
+and an HTTP request can contain more than one commit:
+
+```text
+HTTP request
+└── commit for a component
+    ├── action mark("one")
+    └── action mark("two")
+```
+
+### Actions linked to a commit
+
+When Livewire associates an action with a message, Wireprobe nests that action
+beneath the corresponding commit. Linked actions can have these statuses:
+
+| Status | Meaning |
+|---|---|
+| `pending` | The action started but no terminal event is currently available. |
+| `success` | The action completed successfully. |
+| `error` | The action or its transport failed. |
+| `cancelled` | Livewire cancelled the action before it completed. |
+
+Multiple action rows beneath one commit are normal. They mean Livewire bundled
+several method calls into the same component message; Wireprobe still gives
+each action its own identifier and duration.
+
+### Unlinked cancelled actions
+
+An action can be cancelled before Livewire adds it to any message. Such an
+action has no commit to nest beneath, so Wireprobe renders it as a standalone
+row labelled `unlinked`.
+
+Wireprobe does not attach an unlinked action to whichever commit happens to be
+nearby. Doing so would imply a relationship that Livewire never reported.
+
+### Skipped commits
+
+Livewire v4 can start a message and later decide that it has nothing to
+process—for example, an unchanged reactive child. The corresponding commit
+finishes with the distinct `skipped` status rather than `success` or `error`.
+
+## DOM CustomEvent rows
+
+The Timeline can also show `DOM CustomEvent` rows observed inside Livewire
+component subtrees. These commonly come from Alpine's `$dispatch`, but any
+page code can create them.
+
+Wireprobe observes only CustomEvent names declared by `x-on:`, `@`, or `wire:`
+attributes in the component subtree. Native browser events such as `click`,
+`input`, and `scroll` are omitted from the Timeline.
+
+A DOM CustomEvent followed by a commit may be useful debugging context, but
+their adjacency does not prove that the event caused the commit. Server-driven
+Livewire dispatches remain attached to their commit and are not merged with
+DOM CustomEvent rows.
+
+## Replay and incomplete rows
+
+Wireprobe keeps a bounded in-memory history, so recent activity can be replayed
+when you open the panel after interacting with the page. Older events are
+removed as the history reaches its count or byte limits.
+
+Span endpoints can be removed independently:
+
+- A start without its terminal remains `pending`; Wireprobe does not invent an
+  outcome.
+- A terminal without its older start still renders with the known status and
+  identifiers; its start time may be unavailable.
+
+This truthful partial rendering can also appear briefly during navigation or
+connection recovery.
+
+## Why action rows do not appear
+
+Check the detected Livewire version in the panel status bar:
+
+- On Livewire v3, action-level rows are unavailable by design; use the commit
+  and Requests views.
+- On Livewire v4, a state-only update may create a commit with no method action.
+- Very old activity may have left the bounded replay history.
+- A cancellation that occurred before Wireprobe could observe the action is
+  not reconstructed or guessed.
