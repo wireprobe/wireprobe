@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createV3CommandExecutor, V3_RESERVED_CALL_NAMES, unsupportedCommand } from '../src/adapters/livewire/commands';
-import { v4Adapter } from '../src/adapters/livewire/v4';
+import { createV3CommandExecutor, createV4CommandExecutor, V3_RESERVED_CALL_NAMES, V4_RESERVED_CALL_NAMES, unsupportedCommand } from '../src/adapters/livewire/commands';
 import { cmdCall, cmdInspect, cmdSet } from '../src/protocol';
 import { isInspectableStub, isSerializedStub } from '../src/shared/serialization';
 
@@ -62,6 +61,29 @@ describe('v3 command executor', () => {
     expect(isInspectableStub({ __lw_stub: true, type: 'x', size: 0, path: 'x', reason: 'cycle' })).toBe(false);
     expect(isInspectableStub({ __lw_stub: true, type: 'x', size: 0, path: 'x', reason: 'unsupported' })).toBe(false);
     expect((await unsupportedCommand(cmdInspect('i', 'c', 'x'))).data).toMatchObject({ ok: false, error: expect.stringContaining('unsupported') });
-    expect((await v4Adapter.execute(cmdSet('v4', 'c', 'count', 1))).data).toMatchObject({ ok: false, error: expect.stringContaining('unsupported') });
+    expect((await unsupportedCommand(cmdSet('v4', 'c', 'count', 1))).data).toMatchObject({ ok: false, error: expect.stringContaining('unsupported') });
+  });
+});
+
+describe('v4 command executor', () => {
+  it('uses the v4 proxy surface and rejects every pinned v4 alias locally', async () => {
+    const calls: unknown[][] = [];
+    const execute = createV4CommandExecutor({ find: () => ({
+      $set: (...args: unknown[]) => calls.push(['set', ...args]),
+      $call: (...args: unknown[]) => calls.push(['call', ...args]),
+      $refresh: () => calls.push(['refresh']),
+      $get: () => ({ current: true }),
+    }) });
+    expect((await execute(cmdSet('s4', 'c', 'count', 2))).data.ok).toBe(true);
+    expect((await execute(cmdCall('c4', 'c', 'increment', [2]))).data.ok).toBe(true);
+    expect((await execute(cmdCall('r4', 'c', '$refresh', []))).data.ok).toBe(true);
+    for (const name of V4_RESERVED_CALL_NAMES) {
+      expect((await execute(cmdCall(`deny-${name}`, 'c', name, []))).data.ok).toBe(false);
+    }
+    expect(calls).toEqual([
+      ['set', 'count', 2],
+      ['call', 'increment', 2],
+      ['refresh'],
+    ]);
   });
 });

@@ -14,6 +14,8 @@ interface V3CommandLivewire {
   find?: (componentId: string) => unknown;
 }
 
+type CommandLivewire = V3CommandLivewire;
+
 type WireProxy = Record<string, unknown>;
 
 /** Sourced from the pinned Livewire 3.8.2 `$wire` properties + alias map.
@@ -42,6 +44,44 @@ export const V3_RESERVED_CALL_NAMES = new Set([
   'removeUpload',
   'cancelUpload',
   'parent',
+]);
+
+/** Sourced independently from Livewire 4.3.3's `$wire` property/alias map.
+ * Dollar-prefixed properties are rejected generically below; this set owns
+ * the non-dollar aliases and reserved proxy properties. */
+export const V4_RESERVED_CALL_NAMES = new Set([
+  '__instance',
+  'then',
+  'toJSON',
+  'on',
+  'el',
+  'id',
+  'js',
+  'get',
+  'set',
+  'refs',
+  'call',
+  'hook',
+  'watch',
+  'dirty',
+  'effect',
+  'commit',
+  'errors',
+  'island',
+  'upload',
+  'entangle',
+  'dispatch',
+  'intercept',
+  'interceptAction',
+  'interceptMessage',
+  'interceptRequest',
+  'dispatchTo',
+  'dispatchSelf',
+  'dispatchEl',
+  'dispatchRef',
+  'removeUpload',
+  'cancelUpload',
+  'uploadMultiple',
 ]);
 
 const localError = (error: unknown, fallback: string): string => {
@@ -82,7 +122,7 @@ function swallowRejection(value: unknown): void {
   }
 }
 
-export function createV3CommandExecutor(livewire: V3CommandLivewire) {
+function createCommandExecutor(livewire: CommandLivewire, reservedNames: ReadonlySet<string>) {
   return async (command: CommandFrame): Promise<CmdResultFrame> => {
     const { id, componentId } = command.data;
     let wire: WireProxy | null = null;
@@ -112,7 +152,7 @@ export function createV3CommandExecutor(livewire: V3CommandLivewire) {
     if (command.kind === 'cmd:call') {
       const method = command.data.method.trim();
       if (method.length === 0) return cmdResult(id, false, undefined, 'method name is required');
-      if (method !== '$refresh' && (method.startsWith('$') || V3_RESERVED_CALL_NAMES.has(method))) {
+      if (method !== '$refresh' && (method.startsWith('$') || reservedNames.has(method))) {
         return cmdResult(id, false, undefined, 'reserved Livewire method name');
       }
       try {
@@ -144,4 +184,12 @@ export function createV3CommandExecutor(livewire: V3CommandLivewire) {
       return cmdResult(id, false, undefined, localError(error, 'inspect failed locally'));
     }
   };
+}
+
+export function createV3CommandExecutor(livewire: V3CommandLivewire) {
+  return createCommandExecutor(livewire, V3_RESERVED_CALL_NAMES);
+}
+
+export function createV4CommandExecutor(livewire: CommandLivewire) {
+  return createCommandExecutor(livewire, V4_RESERVED_CALL_NAMES);
 }

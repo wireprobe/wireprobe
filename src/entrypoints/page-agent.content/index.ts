@@ -18,7 +18,7 @@ import { ComponentRegistry } from '../../adapters/livewire/registry';
 import { unsupportedCommand } from '../../adapters/livewire/commands';
 import type { LivewireAdapter } from '../../adapters/livewire/contract';
 import { createV3Adapter } from '../../adapters/livewire/v3';
-import { v4Adapter } from '../../adapters/livewire/v4';
+import { createV4Adapter } from '../../adapters/livewire/v4';
 import type { Frame, LivewireVersion, NormalizedEvent } from '../../protocol';
 import { agentAnnounce, cmdResult, componentInit, isCommandFrame, syncFull } from '../../protocol';
 import {
@@ -29,6 +29,11 @@ import {
 import { AgentBatcher } from '../../shared/messaging/agent-batcher';
 import { isPageMessage, PAGE_SOURCE } from '../../shared/messaging/page-transport';
 import { randomId } from '../../shared/messaging/random-id';
+import {
+  AlpineInteractionObserver,
+  captureAlpineScopes,
+  projectEventForReplay,
+} from '../../shared/alpine';
 
 export default defineContentScript({
   matches: ['<all_urls>'],
@@ -44,6 +49,7 @@ export default defineContentScript({
     );
     let version: LivewireVersion = null;
     let adapter: LivewireAdapter | null = null;
+    let alpineObserver: AlpineInteractionObserver | null = null;
     let token: string | null = null;
     const preTokenQueue: Frame[] = [];
 
@@ -58,8 +64,10 @@ export default defineContentScript({
     const batcher = new AgentBatcher({ sessionId, send: post });
 
     function emit(event: NormalizedEvent): void {
-      buffer.push(event);
+      const replayEvent = projectEventForReplay(event, buffer.remainingByteBudget);
+      if (replayEvent) buffer.push(replayEvent);
       batcher.push(event);
+      alpineObserver?.observe(event);
     }
 
     // A later registration can reparent an earlier component (M2 §3); the
@@ -103,6 +111,7 @@ export default defineContentScript({
           // registry serialized after that is the authoritative current
           // snapshot (M2 §1).
           const throughSeq = batcher.forceFlush();
+          alpineObserver?.rescan();
           post(syncFull(sessionId, throughSeq, buffer.toArray(), registry.snapshots()));
         } else if (isCommandFrame(frame)) {
           // Connection-scoped commands bypass batching/replay entirely.
@@ -125,8 +134,18 @@ export default defineContentScript({
           emit({ type: 'livewire:detected', version, ts: Date.now() });
           announce();
         }
-        // Legacy stays detection-only forever; the v4 adapter remains an
-        // explicit unsupported-command/interceptor stub until M4.
+        if (version === 3 || version === 4) {
+          registry.setAlpineCapture((root, componentId) =>
+            captureAlpineScopes(
+              root,
+              componentId,
+              (window as { Alpine?: unknown }).Alpine as never,
+            ),
+          );
+          alpineObserver = new AlpineInteractionObserver(registry, emit);
+          alpineObserver.install();
+        }
+        // Legacy stays detection-only forever.
         if (version === 3) {
           adapter = createV3Adapter();
           adapter.install({
@@ -135,7 +154,7 @@ export default defineContentScript({
             livewire: (window as { Livewire?: unknown }).Livewire,
           });
         } else if (version === 4) {
-          adapter = v4Adapter;
+          adapter = createV4Adapter();
           adapter.install({
             emit,
             registry,
