@@ -10,6 +10,7 @@
   "scripts": {
     "postinstall": "wxt prepare",
     "dev": "wxt",
+    "dev:firefox": "wxt -b firefox",
     "build": "wxt build -b chrome && wxt build -b firefox && node scripts/verify-manifests.mjs",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
