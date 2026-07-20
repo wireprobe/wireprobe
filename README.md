@@ -19,8 +19,8 @@ in the demo container via `scripts/php` / `scripts/composer`.
 
 ```bash
 pnpm build             # production build: chrome + firefox (both MV3) + manifest verification
-pnpm run:chrome        # launch Chromium (throwaway profile) with the built .output/chrome-mv3
-pnpm run:firefox       # launch Firefox (throwaway profile) with the built .output/firefox-mv3
+pnpm run:chrome        # launch Chromium (throwaway profile) with .output/chrome-mv3, opens the demo
+pnpm run:firefox       # launch Firefox (throwaway profile) with .output/firefox-mv3, opens the demo
 pnpm test              # Vitest unit tests
 pnpm typecheck         # vue-tsc
 pnpm e2e               # Playwright, native on host, against the demo container
