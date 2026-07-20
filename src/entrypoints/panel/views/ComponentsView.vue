@@ -6,7 +6,7 @@
  * their references disappear). Edits and calls dispatch explicit commands;
  * mirrored values remain agent-authoritative.
  */
-import { computed, ref } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import { joinPath } from '../../../shared/serialization';
 import StateNode from '../components/StateNode.vue';
 import { panel } from '../port';
@@ -21,9 +21,14 @@ const mirror = useMirrorStore();
 const ui = useUiStore();
 const commands = useCommandsStore();
 const connection = useConnectionStore();
-const method = ref('');
-const paramsText = ref('[]');
-const callError = ref<string | null>(null);
+
+interface CallDraft {
+  method: string;
+  paramsText: string;
+  error: string | null;
+}
+
+const callDrafts = reactive(new Map<string, CallDraft>());
 
 const rows = computed(() => flattenTree(mirror.components));
 const selected = computed(
@@ -36,22 +41,74 @@ const alpineScopes = computed(() => selected.value?.alpine?.scopes ?? []);
 const canDispatch = computed(
   () => canDispatchCommands(connection.status, connection.syncing),
 );
-const latestCall = computed(() =>
-  selected.value ? commands.latestFor(selected.value.id, 'call') : undefined,
+
+const activeMethod = computed({
+  get: () => selected.value ? callDrafts.get(selected.value.id)?.method ?? '' : '',
+  set: (value: string) => {
+    if (selected.value) callDraftFor(selected.value.id).method = value;
+  },
+});
+
+const activeParamsText = computed({
+  get: () => selected.value ? callDrafts.get(selected.value.id)?.paramsText ?? '[]' : '[]',
+  set: (value: string) => {
+    if (selected.value) callDraftFor(selected.value.id).paramsText = value;
+  },
+});
+
+const activeCallError = computed(() =>
+  selected.value ? callDrafts.get(selected.value.id)?.error ?? null : null,
 );
 
+const latestRefresh = computed(() => latestCallFor(selected.value?.id, true));
+const latestCustomCall = computed(() => latestCallFor(selected.value?.id, false));
+
+watch(
+  () => mirror.components.map((component) => component.id),
+  (componentIds) => {
+    const liveIds = new Set(componentIds);
+    for (const componentId of callDrafts.keys()) {
+      if (!liveIds.has(componentId)) callDrafts.delete(componentId);
+    }
+  },
+);
+
+function callDraftFor(componentId: string): CallDraft {
+  if (!callDrafts.has(componentId)) {
+    callDrafts.set(componentId, { method: '', paramsText: '[]', error: null });
+  }
+  return callDrafts.get(componentId)!;
+}
+
+function latestCallFor(componentId: string | undefined, refresh: boolean) {
+  if (!componentId) return undefined;
+  return [...commands.entries].reverse().find(
+    (entry) =>
+      entry.componentId === componentId &&
+      entry.kind === 'call' &&
+      (refresh ? entry.method === '$refresh' : entry.method !== '$refresh'),
+  );
+}
+
+function refreshComponent(): void {
+  if (selected.value) panel.call(selected.value.id, '$refresh', []);
+}
+
 function callMethod(): void {
-  if (!selected.value || method.value.trim() === '') {
-    callError.value = 'enter a method name';
+  if (!selected.value) return;
+  const componentId = selected.value.id;
+  const draft = callDraftFor(componentId);
+  if (draft.method.trim() === '') {
+    draft.error = 'enter a method name';
     return;
   }
-  const parsed = parseCallParams(paramsText.value);
+  const parsed = parseCallParams(draft.paramsText);
   if (!parsed.ok) {
-    callError.value = parsed.error;
+    draft.error = parsed.error;
     return;
   }
-  if (panel.call(selected.value.id, method.value.trim(), parsed.value)) {
-    callError.value = null;
+  if (panel.call(componentId, draft.method.trim(), parsed.value)) {
+    draft.error = null;
   }
 }
 
@@ -96,19 +153,63 @@ function alpinePath(scopeIndex: number, key: string): string {
         <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
           {{ selected.name }} <span class="text-zinc-600">#{{ selected.id }}</span>
         </h2>
-        <div class="mb-3 grid grid-cols-[auto_1fr_1fr_auto] gap-1 border-b border-zinc-800 pb-3">
-          <button
-            class="rounded bg-zinc-800 px-2 py-1 text-xs text-violet-300 disabled:opacity-40"
-            :disabled="!canDispatch"
-            @click="panel.call(selected.id, '$refresh', [])"
-          >refresh</button>
-          <input v-model="method" class="rounded border border-zinc-700 bg-zinc-950 px-2 py-1" placeholder="method" :disabled="!canDispatch" />
-          <input v-model="paramsText" class="rounded border border-zinc-700 bg-zinc-950 px-2 py-1" placeholder="JSON params array" :disabled="!canDispatch" @keyup.enter="callMethod" />
-          <button class="rounded bg-violet-700 px-2 py-1 text-xs text-white disabled:opacity-40" :disabled="!canDispatch" @click="callMethod">call</button>
-          <p v-if="callError" class="col-span-4 text-xs text-rose-400">{{ callError }}</p>
-          <p v-else-if="latestCall?.status === 'pending'" class="col-span-4 text-xs text-sky-400">command pending</p>
-          <p v-else-if="latestCall?.status === 'error'" class="col-span-4 text-xs text-rose-400">{{ latestCall.error }}</p>
-          <p v-else-if="latestCall?.status === 'indeterminate'" class="col-span-4 text-xs text-amber-400">command outcome indeterminate</p>
+        <div class="mb-3 space-y-3 border-b border-zinc-800 pb-3">
+          <section
+            aria-label="Component refresh"
+            class="flex items-center justify-between gap-3 rounded border border-sky-900/70 bg-sky-950/30 p-3"
+          >
+            <div>
+              <h3 class="text-xs font-semibold text-sky-300">Refresh component</h3>
+              <p class="mt-0.5 text-[11px] text-zinc-500">Run <code>$refresh</code> without invoking a custom method.</p>
+              <p v-if="latestRefresh?.status === 'pending'" class="mt-1 text-xs text-sky-400">refresh pending</p>
+              <p v-else-if="latestRefresh?.status === 'error'" class="mt-1 text-xs text-rose-400">{{ latestRefresh.error }}</p>
+              <p v-else-if="latestRefresh?.status === 'indeterminate'" class="mt-1 text-xs text-amber-400">refresh outcome indeterminate</p>
+            </div>
+            <button
+              class="shrink-0 rounded border border-sky-700 bg-sky-900/60 px-3 py-1.5 text-xs font-semibold text-sky-100 hover:bg-sky-800/70 disabled:cursor-not-allowed disabled:opacity-40"
+              :disabled="!canDispatch"
+              @click="refreshComponent"
+            >Refresh</button>
+          </section>
+
+          <section aria-label="Custom method call" class="border-t border-zinc-800 pt-3">
+            <div class="flex items-baseline justify-between gap-2">
+              <h3 class="text-xs font-semibold text-violet-300">Call a custom method</h3>
+              <span class="text-[11px] text-zinc-600">{{ selected.name }} #{{ selected.id.slice(0, 6) }}</span>
+            </div>
+            <div class="mt-2 grid grid-cols-[minmax(8rem,1fr)_minmax(10rem,1fr)_auto] items-end gap-2">
+              <label class="grid gap-1 text-[11px] text-zinc-500">
+                <span>Method</span>
+                <input
+                  v-model="activeMethod"
+                  name="method"
+                  class="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-zinc-200"
+                  placeholder="method name"
+                  :disabled="!canDispatch"
+                />
+              </label>
+              <label class="grid gap-1 text-[11px] text-zinc-500">
+                <span>Parameters (JSON array)</span>
+                <input
+                  v-model="activeParamsText"
+                  name="params"
+                  class="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-zinc-200"
+                  placeholder="[]"
+                  :disabled="!canDispatch"
+                  @keyup.enter="callMethod"
+                />
+              </label>
+              <button
+                class="rounded bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-600 disabled:cursor-not-allowed disabled:opacity-40"
+                :disabled="!canDispatch"
+                @click="callMethod"
+              >Call</button>
+            </div>
+            <p v-if="activeCallError" class="mt-2 text-xs text-rose-400">{{ activeCallError }}</p>
+            <p v-else-if="latestCustomCall?.status === 'pending'" class="mt-2 text-xs text-sky-400">command pending</p>
+            <p v-else-if="latestCustomCall?.status === 'error'" class="mt-2 text-xs text-rose-400">{{ latestCustomCall.error }}</p>
+            <p v-else-if="latestCustomCall?.status === 'indeterminate'" class="mt-2 text-xs text-amber-400">command outcome indeterminate</p>
+          </section>
         </div>
         <p v-if="stateEntries.length === 0" class="text-zinc-600">no captured state</p>
         <StateNode
