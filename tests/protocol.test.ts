@@ -10,6 +10,7 @@ import {
   hello,
   isCtlMessage,
   isFrame,
+  type FrameKind,
   PV,
   syncFull,
   syncRequest,
@@ -48,6 +49,15 @@ describe('frame validation (spec §6 envelope + §1.2 schema-validate everything
   it('rejects unknown kinds — including the removed page:reset frame', () => {
     expect(isFrame({ pv: PV, kind: 'page:reset', data: {} })).toBe(false);
     expect(isFrame({ pv: PV, kind: 'cmd:unknown', data: {} })).toBe(false);
+  });
+
+  it('keeps the M3 frame-kind surface unchanged in M4', () => {
+    const kinds: FrameKind[] = [
+      'hello', 'agent:announce', 'sync:request', 'sync:full', 'evt',
+      'cmd:set', 'cmd:call', 'cmd:inspect', 'cmd:result',
+    ];
+    expect(kinds).toHaveLength(9);
+    expect(isFrame({ pv: PV, kind: 'cmd:alpine:get', data: {} })).toBe(false);
   });
 
   it('rejects tabId smuggling in hello (frames carry no tabId — spec §6)', () => {

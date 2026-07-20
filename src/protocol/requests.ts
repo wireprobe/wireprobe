@@ -19,6 +19,8 @@ export interface RequestCall {
 export interface RequestStartEntry {
   componentId?: string;
   name?: string;
+  /** Documented v4 message linkage only; absent on v3. */
+  commitIds?: string[];
   bytes: number;
   data?: JsonValue;
   updates?: JsonValue;
@@ -28,6 +30,8 @@ export interface RequestStartEntry {
 export interface RequestSuccessEntry {
   componentId?: string;
   name?: string;
+  /** Documented v4 message linkage only; absent on v3. */
+  commitIds?: string[];
   bytes: number;
   data?: JsonValue;
   /** JSON-safe summary. `htmlBytes` replaces the raw `html` effect. */
@@ -135,6 +139,13 @@ const isStatus = (value: unknown): value is number =>
 const isOptionalString = (record: Record<string, unknown>, key: string): boolean =>
   record[key] === undefined || typeof record[key] === 'string';
 
+const isOptionalIds = (record: Record<string, unknown>, key: string): boolean =>
+  record[key] === undefined ||
+  (Array.isArray(record[key]) &&
+    (record[key] as unknown[]).every(
+      (value) => typeof value === 'string' && value.length > 0,
+    ));
+
 function isHeader(value: unknown): value is RequestHeader {
   if (!isPlainRecord(value)) return false;
   return typeof value['name'] === 'string' && typeof value['value'] === 'string';
@@ -151,6 +162,7 @@ function isStartEntry(value: unknown): value is RequestStartEntry {
     isFiniteNonNegative(value['bytes']) &&
     isOptionalString(value, 'componentId') &&
     isOptionalString(value, 'name') &&
+    isOptionalIds(value, 'commitIds') &&
     (value['data'] === undefined || isJsonValue(value['data'])) &&
     (value['updates'] === undefined || isJsonValue(value['updates'])) &&
     (value['calls'] === undefined ||
@@ -164,6 +176,7 @@ function isSuccessEntry(value: unknown): value is RequestSuccessEntry {
     isFiniteNonNegative(value['bytes']) &&
     isOptionalString(value, 'componentId') &&
     isOptionalString(value, 'name') &&
+    isOptionalIds(value, 'commitIds') &&
     (value['data'] === undefined || isJsonValue(value['data'])) &&
     (value['effects'] === undefined || isJsonRecord(value['effects']))
   );

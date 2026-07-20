@@ -14,7 +14,7 @@
  * these calls (M2 §4).
  */
 
-import type { ComponentSnapshot, JsonRecord } from '../../protocol';
+import type { AlpineScopeForest, ComponentSnapshot, JsonRecord } from '../../protocol';
 import { serializeState } from '../../shared/serialization';
 import { parseSnapshotAttribute, type SnapshotMetadata } from './metadata';
 
@@ -39,6 +39,7 @@ interface Entry {
   state: JsonRecord;
   parentId: string | null;
   order: number;
+  alpine?: AlpineScopeForest;
 }
 
 const WIRE_ID_SELECTOR = '[wire\\:id]';
@@ -56,8 +57,18 @@ export interface RegistryHooks {
 
 export class ComponentRegistry {
   private entries = new Map<string, Entry>();
+  private captureAlpine:
+    | ((root: Element, componentId: string) => AlpineScopeForest | undefined)
+    | undefined;
 
   constructor(private readonly hooks: RegistryHooks = {}) {}
+
+  /** Installed by the version-independent page-agent Alpine surface. */
+  setAlpineCapture(
+    capture: (root: Element, componentId: string) => AlpineScopeForest | undefined,
+  ): void {
+    this.captureAlpine = capture;
+  }
 
   /**
    * Register a component, or update the existing entry on a duplicate
@@ -72,6 +83,7 @@ export class ComponentRegistry {
       existing.live = live;
       if (typeof live.name === 'string' && live.name.length > 0) existing.name = live.name;
       existing.state = captureState(live, existing.propertyNames);
+      existing.alpine = this.captureEntryAlpine(existing);
       this.rescan(live.id);
       return false;
     }
@@ -81,7 +93,7 @@ export class ComponentRegistry {
     const name =
       typeof live.name === 'string' && live.name.length > 0 ? live.name : (meta?.name ?? live.id);
     const propertyNames = meta?.propertyNames ?? discoverPropertyNames(live);
-    this.entries.set(live.id, {
+    const entry: Entry = {
       id: live.id,
       name,
       live,
@@ -90,7 +102,9 @@ export class ComponentRegistry {
       state: captureState(live, propertyNames),
       parentId: null,
       order: Number.MAX_SAFE_INTEGER,
-    });
+    };
+    entry.alpine = this.captureEntryAlpine(entry);
+    this.entries.set(live.id, entry);
     this.rescan(live.id);
     return true;
   }
@@ -109,6 +123,22 @@ export class ComponentRegistry {
 
   has(id: string): boolean {
     return this.entries.has(id);
+  }
+
+  ids(): string[] {
+    return [...this.entries.keys()];
+  }
+
+  roots(): Element[] {
+    const roots: Element[] = [];
+    for (const entry of this.entries.values()) {
+      if (entry.live.el) roots.push(entry.live.el);
+    }
+    return roots;
+  }
+
+  hasAlpine(id: string): boolean {
+    return (this.entries.get(id)?.alpine?.count ?? 0) > 0;
   }
 
   /** Denormalized display name for commit rows; null when unknown. */
@@ -140,7 +170,22 @@ export class ComponentRegistry {
     const entry = this.entries.get(id);
     if (!entry) return null;
     entry.state = captureState(entry.live, entry.propertyNames);
+    entry.alpine = this.captureEntryAlpine(entry);
     return this.snapshotOf(id);
+  }
+
+  /**
+   * Replace one component's Alpine forest. A count-zero forest is returned
+   * only when a previously present forest disappeared, allowing the panel to
+   * clear it without paying empty events for ordinary non-Alpine components.
+   */
+  refreshAlpine(id: string): AlpineScopeForest | null {
+    const entry = this.entries.get(id);
+    if (!entry) return null;
+    const hadAlpine = entry.alpine !== undefined;
+    entry.alpine = this.captureEntryAlpine(entry);
+    if (entry.alpine) return entry.alpine;
+    return hadAlpine ? { count: 0, scopes: [], degraded: 'none' } : null;
   }
 
   snapshotOf(id: string): ComponentSnapshot | null {
@@ -153,11 +198,17 @@ export class ComponentRegistry {
       order: entry.order,
       state: entry.state,
       badges: entry.badges,
+      ...(entry.alpine !== undefined ? { alpine: entry.alpine } : {}),
     };
   }
 
   /** Current registry in document order — the `sync:full` components array. */
   snapshots(): ComponentSnapshot[] {
+    // A fresh sync must carry current Alpine state even if no recent
+    // interaction/morph trigger occurred while the panel was closed.
+    for (const entry of this.entries.values()) {
+      entry.alpine = this.captureEntryAlpine(entry);
+    }
     return [...this.entries.values()]
       .sort((a, b) => a.order - b.order)
       .map((entry) => this.snapshotOf(entry.id)!);
@@ -201,6 +252,15 @@ export class ComponentRegistry {
       ancestor = ancestor.parentElement?.closest(WIRE_ID_SELECTOR) ?? null;
     }
     return null;
+  }
+
+  private captureEntryAlpine(entry: Entry): AlpineScopeForest | undefined {
+    if (!entry.live.el || !this.captureAlpine) return undefined;
+    try {
+      return this.captureAlpine(entry.live.el, entry.id);
+    } catch {
+      return undefined;
+    }
   }
 }
 

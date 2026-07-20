@@ -10,6 +10,8 @@
  * `pro:data` joins with companion payload support (M6).
  */
 
+import type { AlpineScopeForest } from './alpine';
+import { isAlpineScopeForest } from './alpine';
 import type { ComponentSnapshot } from './component';
 import { isComponentSnapshot } from './component';
 import type { JsonValue } from './json';
@@ -87,6 +89,50 @@ export interface CommitErrorEvent {
   error: string;
 }
 
+/** Third commit terminal exposed by Livewire v4. */
+export interface CommitSkippedEvent {
+  type: 'commit:skipped';
+  ts: number;
+  commitId: string;
+  componentId: string;
+  reason?: string;
+}
+
+export interface ActionStartEvent {
+  type: 'action:start';
+  ts: number;
+  actionId: string;
+  commitId?: string;
+  componentId: string;
+  method: string;
+  params?: JsonValue;
+}
+
+interface ActionTerminalIdentity {
+  ts: number;
+  actionId: string;
+  commitId?: string;
+  componentId: string;
+  method: string;
+}
+
+export interface ActionSuccessEvent extends ActionTerminalIdentity {
+  type: 'action:success';
+  durationMs: number;
+}
+
+export interface ActionErrorEvent extends ActionTerminalIdentity {
+  type: 'action:error';
+  durationMs: number;
+  error: string;
+}
+
+export interface ActionCancelledEvent extends ActionTerminalIdentity {
+  type: 'action:cancelled';
+  durationMs?: number;
+  reason: string;
+}
+
 /** Component-level morph duration (v3: `morph`/`morphed` pair; M2 §4). */
 export interface MorphDoneEvent {
   type: 'morph:done';
@@ -106,6 +152,26 @@ export interface EventDispatchedEvent {
   params: JsonValue;
 }
 
+/** Replacement snapshot for non-commit Alpine refresh triggers (M4 §6b). */
+export interface AlpineScopesEvent {
+  type: 'alpine:scopes';
+  ts: number;
+  componentId: string;
+  scopes: AlpineScopeForest;
+}
+
+/** Observed subtree CustomEvent; native events never enter this kind. */
+export interface DomEvent {
+  type: 'dom:event';
+  ts: number;
+  componentId: string;
+  name: string;
+  target: string;
+  detail: JsonValue;
+  /** Excess CustomEvents dropped since the previous emitted row. */
+  dropped?: number;
+}
+
 export type NormalizedEvent =
   | LivewireDetectedEvent
   | PageNavigatedEvent
@@ -114,8 +180,15 @@ export type NormalizedEvent =
   | CommitStartEvent
   | CommitSuccessEvent
   | CommitErrorEvent
+  | CommitSkippedEvent
+  | ActionStartEvent
+  | ActionSuccessEvent
+  | ActionErrorEvent
+  | ActionCancelledEvent
   | MorphDoneEvent
   | EventDispatchedEvent
+  | AlpineScopesEvent
+  | DomEvent
   | RequestEvent;
 
 // ---------------------------------------------------------------------------
@@ -163,6 +236,81 @@ export const commitError = (
   error: string,
 ): CommitErrorEvent => ({ type: 'commit:error', ts, commitId, componentId, durationMs, error });
 
+export const commitSkipped = (
+  ts: number,
+  commitId: string,
+  componentId: string,
+  reason?: string,
+): CommitSkippedEvent => ({
+  type: 'commit:skipped',
+  ts,
+  commitId,
+  componentId,
+  ...(reason !== undefined ? { reason } : {}),
+});
+
+const optionalCommitId = (commitId: string | undefined) =>
+  commitId === undefined ? {} : { commitId };
+
+export const actionStart = (
+  ts: number,
+  actionId: string,
+  componentId: string,
+  method: string,
+  commitId?: string,
+  params?: JsonValue,
+): ActionStartEvent => ({
+  type: 'action:start',
+  ts,
+  actionId,
+  ...optionalCommitId(commitId),
+  componentId,
+  method,
+  ...(params !== undefined ? { params } : {}),
+});
+
+export const actionSuccess = (
+  ts: number,
+  actionId: string,
+  componentId: string,
+  method: string,
+  durationMs: number,
+  commitId?: string,
+): ActionSuccessEvent => ({
+  type: 'action:success', ts, actionId, ...optionalCommitId(commitId), componentId, method, durationMs,
+});
+
+export const actionError = (
+  ts: number,
+  actionId: string,
+  componentId: string,
+  method: string,
+  durationMs: number,
+  error: string,
+  commitId?: string,
+): ActionErrorEvent => ({
+  type: 'action:error', ts, actionId, ...optionalCommitId(commitId), componentId, method, durationMs, error,
+});
+
+export const actionCancelled = (
+  ts: number,
+  actionId: string,
+  componentId: string,
+  method: string,
+  reason: string,
+  commitId?: string,
+  durationMs?: number,
+): ActionCancelledEvent => ({
+  type: 'action:cancelled',
+  ts,
+  actionId,
+  ...optionalCommitId(commitId),
+  componentId,
+  method,
+  reason,
+  ...(durationMs !== undefined ? { durationMs } : {}),
+});
+
 export const morphDone = (
   ts: number,
   componentId: string,
@@ -177,6 +325,29 @@ export const eventDispatched = (
   params: JsonValue,
 ): EventDispatchedEvent => ({ type: 'event:dispatched', ts, commitId, componentId, name, params });
 
+export const alpineScopes = (
+  ts: number,
+  componentId: string,
+  scopes: AlpineScopeForest,
+): AlpineScopesEvent => ({ type: 'alpine:scopes', ts, componentId, scopes });
+
+export const domEvent = (
+  ts: number,
+  componentId: string,
+  name: string,
+  target: string,
+  detail: JsonValue,
+  dropped?: number,
+): DomEvent => ({
+  type: 'dom:event',
+  ts,
+  componentId,
+  name,
+  target,
+  detail,
+  ...(dropped !== undefined ? { dropped } : {}),
+});
+
 export const pageNavigated = (ts: number): PageNavigatedEvent => ({ type: 'page:navigated', ts });
 
 // ---------------------------------------------------------------------------
@@ -185,6 +356,9 @@ export const pageNavigated = (ts: number): PageNavigatedEvent => ({ type: 'page:
 const isTs = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 const isId = (value: unknown): value is string => typeof value === 'string' && value.length > 0;
+
+const hasOptionalId = (ev: Record<string, unknown>, key: string): boolean =>
+  ev[key] === undefined || isId(ev[key]);
 
 /** Span durations are non-negative finite milliseconds. */
 const isDuration = (value: unknown): value is number =>
@@ -232,6 +406,46 @@ export function isNormalizedEvent(value: unknown): value is NormalizedEvent {
         isDuration(ev['durationMs']) &&
         typeof ev['error'] === 'string'
       );
+    case 'commit:skipped':
+      return (
+        isId(ev['commitId']) &&
+        isId(ev['componentId']) &&
+        (ev['reason'] === undefined || typeof ev['reason'] === 'string')
+      );
+    case 'action:start':
+      return (
+        isId(ev['actionId']) &&
+        hasOptionalId(ev, 'commitId') &&
+        isId(ev['componentId']) &&
+        typeof ev['method'] === 'string' &&
+        (ev['params'] === undefined || isJsonValue(ev['params']))
+      );
+    case 'action:success':
+      return (
+        isId(ev['actionId']) &&
+        hasOptionalId(ev, 'commitId') &&
+        isId(ev['componentId']) &&
+        typeof ev['method'] === 'string' &&
+        isDuration(ev['durationMs'])
+      );
+    case 'action:error':
+      return (
+        isId(ev['actionId']) &&
+        hasOptionalId(ev, 'commitId') &&
+        isId(ev['componentId']) &&
+        typeof ev['method'] === 'string' &&
+        isDuration(ev['durationMs']) &&
+        typeof ev['error'] === 'string'
+      );
+    case 'action:cancelled':
+      return (
+        isId(ev['actionId']) &&
+        hasOptionalId(ev, 'commitId') &&
+        isId(ev['componentId']) &&
+        typeof ev['method'] === 'string' &&
+        (ev['durationMs'] === undefined || isDuration(ev['durationMs'])) &&
+        typeof ev['reason'] === 'string'
+      );
     case 'morph:done':
       return isId(ev['componentId']) && isDuration(ev['durationMs']);
     case 'event:dispatched':
@@ -240,6 +454,17 @@ export function isNormalizedEvent(value: unknown): value is NormalizedEvent {
         isId(ev['componentId']) &&
         isId(ev['name']) &&
         isJsonValue(ev['params'])
+      );
+    case 'alpine:scopes':
+      return isId(ev['componentId']) && isAlpineScopeForest(ev['scopes']);
+    case 'dom:event':
+      return (
+        isId(ev['componentId']) &&
+        isId(ev['name']) &&
+        typeof ev['target'] === 'string' &&
+        isJsonValue(ev['detail']) &&
+        (ev['dropped'] === undefined ||
+          (Number.isInteger(ev['dropped']) && (ev['dropped'] as number) >= 0))
       );
     default:
       return false;

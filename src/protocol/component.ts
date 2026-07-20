@@ -5,6 +5,8 @@
  * is serializer output only (spec §2.2).
  */
 
+import type { AlpineScopeForest } from './alpine';
+import { isAlpineScopeForest } from './alpine';
 import type { JsonRecord } from './json';
 import { isJsonRecord, isPlainRecord } from './json';
 
@@ -24,6 +26,8 @@ export interface ComponentSnapshot {
   state: JsonRecord;
   /** Type-badge labels keyed by canonical path (spec §2.2). */
   badges: Record<string, string>;
+  /** Present only when this component currently owns in-boundary x-data. */
+  alpine?: AlpineScopeForest;
 }
 
 const isNonEmptyString = (value: unknown): value is string =>
@@ -38,6 +42,7 @@ export function isComponentSnapshot(value: unknown): value is ComponentSnapshot 
   const order = snap['order'];
   if (typeof order !== 'number' || !Number.isFinite(order) || order < 0) return false;
   if (!isJsonRecord(snap['state'])) return false;
+  if (snap['alpine'] !== undefined && !isAlpineScopeForest(snap['alpine'])) return false;
   const badges = snap['badges'];
   // Shape-checked like state: a host object with no enumerable props must
   // not slip through an every() over empty values.

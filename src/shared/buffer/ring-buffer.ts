@@ -139,4 +139,10 @@ export class RingBuffer<T> {
   get byteSize(): number {
     return this.bytes;
   }
+
+  get remainingByteBudget(): number {
+    return this.byteBudget === Number.POSITIVE_INFINITY
+      ? Number.POSITIVE_INFINITY
+      : Math.max(0, this.byteBudget - this.bytes);
+  }
 }

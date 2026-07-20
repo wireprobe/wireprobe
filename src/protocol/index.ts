@@ -8,6 +8,7 @@
  */
 
 export * from './json';
+export * from './alpine';
 export * from './component';
 export * from './events';
 export * from './requests';

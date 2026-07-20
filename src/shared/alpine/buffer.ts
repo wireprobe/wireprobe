@@ -1,0 +1,31 @@
+/** Alpine is supplementary: shed it before it can evict replay history. */
+
+import type { ComponentSnapshot, NormalizedEvent } from '../../protocol';
+import { approximateJsonBytes } from '../buffer/ring-buffer';
+
+const withoutAlpine = (component: ComponentSnapshot): ComponentSnapshot => {
+  const { alpine: _alpine, ...base } = component;
+  return base;
+};
+
+/**
+ * Projection used only for replay retention. The live batch still carries
+ * the full event; a later sync carries current scopes from the registry.
+ */
+export function projectEventForReplay(
+  event: NormalizedEvent,
+  availableBytes: number,
+): NormalizedEvent | null {
+  if (approximateJsonBytes(event) <= availableBytes) return event;
+  if (event.type === 'alpine:scopes') return null;
+  if (event.type === 'component:init' && event.component.alpine !== undefined) {
+    return { ...event, component: withoutAlpine(event.component) };
+  }
+  if (
+    event.type === 'commit:success' &&
+    event.component?.alpine !== undefined
+  ) {
+    return { ...event, component: withoutAlpine(event.component) };
+  }
+  return event;
+}

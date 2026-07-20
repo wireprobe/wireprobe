@@ -1,11 +1,18 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import {
+  actionCancelled,
+  actionError,
+  actionStart,
+  actionSuccess,
+  alpineScopes,
   commitError,
+  commitSkipped,
   commitStart,
   commitSuccess,
   componentDestroy,
   componentInit,
+  domEvent,
   eventDispatched,
   isComponentSnapshot,
   isJsonValue,
@@ -37,9 +44,22 @@ describe('M2 event builders produce valid events (M2 §1)', () => {
     expect(isNormalizedEvent(commitSuccess(2, 'k1', 'c1', 12.5, snapshot()))).toBe(true);
     expect(isNormalizedEvent(commitSuccess(2, 'k1', 'c1', 0))).toBe(true); // snapshot omitted: component vanished mid-commit
     expect(isNormalizedEvent(commitError(2, 'k1', 'c1', 3, 'commit failed'))).toBe(true);
+    expect(isNormalizedEvent(commitSkipped(2, 'k1', 'c1', 'unchanged'))).toBe(true);
+    expect(isNormalizedEvent(actionStart(1, 'a1', 'c1', 'increment', 'k1', [2]))).toBe(true);
+    expect(isNormalizedEvent(actionStart(1, 'a2', 'c1', 'slow'))).toBe(true);
+    expect(isNormalizedEvent(actionSuccess(2, 'a1', 'c1', 'increment', 3, 'k1'))).toBe(true);
+    expect(isNormalizedEvent(actionError(2, 'a1', 'c1', 'increment', 3, 'failed', 'k1'))).toBe(true);
+    expect(isNormalizedEvent(actionCancelled(2, 'a2', 'c1', 'slow', 'cancelled', undefined, 1))).toBe(true);
     expect(isNormalizedEvent(morphDone(3, 'c1', 1.25))).toBe(true);
     expect(isNormalizedEvent(eventDispatched(2, 'k1', 'c1', 'beacon-pinged', { n: 1 }))).toBe(true);
     expect(isNormalizedEvent(pageNavigated(4))).toBe(true);
+    const scopes = {
+      count: 1,
+      degraded: 'none' as const,
+      scopes: [{ componentId: 'c1', index: 0, parentScope: null, label: 'div#scope', size: 4, data: { count: 1 } }],
+    };
+    expect(isNormalizedEvent(alpineScopes(4, 'c1', scopes))).toBe(true);
+    expect(isNormalizedEvent(domEvent(4, 'c1', 'saved', 'button#save', { id: 1 }, 2))).toBe(true);
     expect(isNormalizedEvent(requestStart(5, 'r1', '/livewire/update', 'POST', 12, [{ name: 'Cookie', value: '[redacted]' }], [{ componentId: 'c1', bytes: 10, data: { count: 1 }, updates: {}, calls: [] }]))).toBe(true);
     expect(isNormalizedEvent(requestSuccess(6, 'r1', 200, 4, 20, [{ componentId: 'c1', bytes: 18, data: { count: 2 }, effects: { htmlBytes: 9 } }]))).toBe(true);
     expect(isNormalizedEvent(requestError(6, 'r2', 4, 'request failed', 500, 99))).toBe(true);
@@ -52,7 +72,7 @@ describe('M2 event builders produce valid events (M2 §1)', () => {
 
 describe('event validation rejections (M2 §1, §7)', () => {
   it('rejects unknown event kinds', () => {
-    expect(isNormalizedEvent({ type: 'commit:skipped', ts: 1 })).toBe(false); // v4-only, M4
+    expect(isNormalizedEvent({ type: 'action:unknown', ts: 1 })).toBe(false);
     expect(isNormalizedEvent({ type: 'pro:data', ts: 1 })).toBe(false); // M6
     expect(isNormalizedEvent({ type: 'bogus', ts: 1 })).toBe(false);
   });
@@ -66,6 +86,18 @@ describe('event validation rejections (M2 §1, §7)', () => {
     expect(isNormalizedEvent(commitStart(1, '', 'c1', 'counter'))).toBe(false);
     expect(isNormalizedEvent(commitSuccess(1, 'k1', '', 2))).toBe(false);
     expect(isNormalizedEvent({ type: 'commit:start', ts: 1, commitId: 7, componentId: 'c1', componentName: 'x' })).toBe(false);
+  });
+
+  it('rejects malformed M4 action terminals and optional commit IDs', () => {
+    const terminal = actionSuccess(2, 'a1', 'c1', 'increment', 3, 'k1');
+    const { ts: _ts, ...withoutTs } = terminal;
+    expect(isNormalizedEvent(withoutTs)).toBe(false);
+    expect(isNormalizedEvent({ ...terminal, actionId: '' })).toBe(false);
+    expect(isNormalizedEvent({ ...terminal, componentId: '' })).toBe(false);
+    expect(isNormalizedEvent({ ...terminal, method: 7 })).toBe(false);
+    expect(isNormalizedEvent({ ...terminal, commitId: '' })).toBe(false);
+    expect(isNormalizedEvent({ ...terminal, commitId: 7 })).toBe(false);
+    expect(isNormalizedEvent({ ...actionStart(1, 'a', 'c', 'go'), params: [() => {}] })).toBe(false);
   });
 
   it('rejects invalid durations (negative, non-finite, non-number)', () => {
@@ -132,6 +164,33 @@ describe('event validation rejections (M2 §1, §7)', () => {
     expect(isComponentSnapshot({ ...snapshot(), state: [] })).toBe(false);
   });
 
+  it('validates optional Alpine forests while retaining M3 snapshot compatibility', () => {
+    expect(isComponentSnapshot(snapshot())).toBe(true);
+    expect(isComponentSnapshot(snapshot({
+      alpine: {
+        count: 1,
+        degraded: 'none',
+        scopes: [{ componentId: 'c1', index: 0, parentScope: null, label: 'div', size: 12, data: { ok: true } }],
+      },
+    }))).toBe(true);
+    expect(isComponentSnapshot({
+      ...snapshot(),
+      alpine: { count: 1, degraded: 'none', scopes: [{ componentId: 'c1', index: 2, parentScope: null, label: 'x', size: 1 }] },
+    })).toBe(false);
+    expect(isComponentSnapshot({
+      ...snapshot(),
+      alpine: { count: 1, degraded: 'none', scopes: [{ componentId: 'c1', index: 0, parentScope: null, label: 'x', size: 1, data: { fn: () => {} } }] },
+    })).toBe(false);
+    expect(isComponentSnapshot({
+      ...snapshot(),
+      alpine: { count: 1, degraded: 'none', scopes: [{ componentId: 'c1', index: 0, parentScope: null, label: 'x', size: 1 }] },
+    })).toBe(false);
+    expect(isComponentSnapshot({
+      ...snapshot(),
+      alpine: { count: 1, degraded: 'count', scopes: [{ componentId: 'c1', index: 0, parentScope: null, label: 'x', size: 1 }] },
+    })).toBe(false);
+  });
+
   it('rejects host objects posing as badge records — even with no enumerable props', () => {
     expect(isComponentSnapshot(snapshot({ badges: new Date() as never }))).toBe(false);
     expect(isComponentSnapshot(snapshot({ badges: new Error('x') as never }))).toBe(false);
@@ -150,5 +209,7 @@ describe('event validation rejections (M2 §1, §7)', () => {
     expect(isNormalizedEvent({ ...requestSuccess(1, 'r', 200, 1, 1, []), responseBytes: -1 })).toBe(false);
     expect(isNormalizedEvent({ ...requestError(1, 'r', 1, 'x'), status: '500' })).toBe(false);
     expect(isNormalizedEvent({ ...requestStart(1, 'r', '/', 'POST', 1, [], [], false), entries: [{ bytes: 1, data: { fn: () => {} } }] })).toBe(false);
+    expect(isNormalizedEvent({ ...requestStart(1, 'r', '/', 'POST', 1, [], [], false), entries: [{ bytes: 1, commitIds: [''] }] })).toBe(false);
+    expect(isNormalizedEvent(requestStart(1, 'r', '/', 'POST', 1, [], [{ bytes: 1, commitIds: ['k1'] }]))).toBe(true);
   });
 });
