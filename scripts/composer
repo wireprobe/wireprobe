@@ -1,5 +1,14 @@
 #!/usr/bin/env bash
-# Run composer inside the demo container — the host has NO PHP (spec §5.2).
+# Run composer inside a selected demo container — the host has NO PHP.
+# Usage: scripts/composer [v3|v4] <composer arguments>; defaults to v3.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-exec docker compose run --rm --no-deps demo composer "$@"
+
+target="${1:-v3}"
+if [[ "$target" == "v3" || "$target" == "v4" ]]; then
+  shift
+else
+  target="v3"
+fi
+
+exec docker compose run --rm --no-deps "demo-${target}" composer "$@"

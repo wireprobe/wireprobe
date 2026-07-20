@@ -1,8 +1,8 @@
-# Demo fixture app (Laravel + Livewire v3) — the only PHP runtime (spec §5.2).
-# Port comes from .env (DEMO_PORT); scripts/php, scripts/composer and
+# Demo fixture apps (Laravel + Livewire v3/v4) — the only PHP runtimes
+# (spec §5.2). Ports come from .env; scripts/php, scripts/composer and
 # scripts/demo are the canonical entry points.
 services:
-  demo:
+  demo-v3:
     build: docker/php
     user: "${DEMO_UID:-1000}:${DEMO_GID:-1000}"
     working_dir: /app
@@ -10,4 +10,14 @@ services:
       - ./demo/livewire-v3:/app
     ports:
       - "${DEMO_PORT:-8080}:8080"
+    command: php artisan serve --host=0.0.0.0 --port=8080
+
+  demo-v4:
+    build: docker/php
+    user: "${DEMO_UID:-1000}:${DEMO_GID:-1000}"
+    working_dir: /app
+    volumes:
+      - ./demo/livewire-v4:/app
+    ports:
+      - "${DEMO_V4_PORT:-8081}:8080"
     command: php artisan serve --host=0.0.0.0 --port=8080

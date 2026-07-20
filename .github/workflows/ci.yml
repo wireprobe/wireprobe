@@ -25,9 +25,17 @@ jobs:
       - run: pnpm build
 
   e2e:
-    # v3 e2e lane (spec §5.2). CI uses setup-php natively — the
-    # Docker wrappers are the local path only.
+    # Both pinned majors are regression gates. CI uses setup-php natively —
+    # the Docker wrappers are the local path only.
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - livewire: '3'
+            demo: demo/livewire-v3
+          - livewire: '4'
+            demo: demo/livewire-v4
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -44,7 +52,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Prepare demo app
-        working-directory: demo/livewire-v3
+        working-directory: ${{ matrix.demo }}
         run: |
           composer install --no-interaction --prefer-dist
           cp .env.example .env
@@ -52,10 +60,11 @@ jobs:
           touch database/database.sqlite
           php artisan migrate --force
       - name: Serve demo app
-        working-directory: demo/livewire-v3
+        working-directory: ${{ matrix.demo }}
         run: php artisan serve --host=127.0.0.1 --port=8080 &
       - run: pnpm --filter wireprobe-e2e exec playwright install chromium --with-deps
       # Extension e2e needs a headed Chrome — xvfb provides the display.
       - run: xvfb-run --auto-servernum pnpm e2e
         env:
           DEMO_PORT: '8080'
+          DEMO_LIVEWIRE: ${{ matrix.livewire }}

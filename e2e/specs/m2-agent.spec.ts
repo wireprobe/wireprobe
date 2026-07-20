@@ -1,6 +1,6 @@
 /**
  * M2 e2e: the page agent produces valid, sequenced normalized events on the
- * live v3 demo. Oracle: agent→bridge postMessage traffic is page-observable
+ * live pinned demo. Oracle: agent→bridge postMessage traffic is page-observable
  * BY DESIGN (spec §1.2 threat model), so an init script records every
  * `to-panel` frame — no DevTools-panel automation needed (panel rendering is
  * covered by component/store tests + the manual smoke checks).

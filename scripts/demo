@@ -1,23 +1,42 @@
 #!/usr/bin/env bash
-# Demo app lifecycle: scripts/demo up|down|logs (spec §5.2).
+# Demo app lifecycle: scripts/demo up|down|logs [v3|v4|all] (spec §5.2).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-case "${1:-}" in
+action="${1:-}"
+target="${2:-v3}"
+
+case "$target" in
+  v3) services=(demo-v3) ;;
+  v4) services=(demo-v4) ;;
+  all) services=(demo-v3 demo-v4) ;;
+  *)
+    echo "usage: scripts/demo up|down|logs [v3|v4|all]" >&2
+    exit 64
+    ;;
+esac
+
+case "$action" in
   up)
-    docker compose up -d demo
-    # shellcheck disable=SC1091
-    port="$(grep -E '^DEMO_PORT=' .env 2>/dev/null | cut -d= -f2)"
-    echo "demo serving on http://localhost:${port:-8080}"
+    docker compose up -d "${services[@]}"
+    if [[ "$target" == "v3" || "$target" == "all" ]]; then
+      port="$(awk -F= '$1 == "DEMO_PORT" { print $2; exit }' .env 2>/dev/null || true)"
+      echo "v3 demo serving on http://localhost:${port:-8080}"
+    fi
+    if [[ "$target" == "v4" || "$target" == "all" ]]; then
+      port="$(awk -F= '$1 == "DEMO_V4_PORT" { print $2; exit }' .env 2>/dev/null || true)"
+      echo "v4 demo serving on http://localhost:${port:-8081}"
+    fi
     ;;
   down)
-    docker compose down
+    docker compose stop "${services[@]}"
+    docker compose rm -f "${services[@]}"
     ;;
   logs)
-    docker compose logs -f demo
+    docker compose logs -f "${services[@]}"
     ;;
   *)
-    echo "usage: scripts/demo up|down|logs" >&2
+    echo "usage: scripts/demo up|down|logs [v3|v4|all]" >&2
     exit 64
     ;;
 esac

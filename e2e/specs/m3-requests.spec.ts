@@ -93,7 +93,9 @@ test('each real Livewire request produces one correlated request row event pair'
     const start = captured.find((event) => event.type === 'request:start')!;
     const terminal = captured.find((event) => event.type === 'request:success' && event.requestId === start.requestId)!;
     expect(start).toMatchObject({ method: 'POST' });
-    expect(start.uri).toContain('/livewire/update');
+    // v4 uses a release-hashed update route; both documented URIs end in
+    // `/update`, and capture must preserve the actual runtime value.
+    expect(start.uri).toContain('/update');
     expect(start.payloadBytes).toBeGreaterThan(0);
     expect(terminal.responseBytes).toBeGreaterThan(0);
 

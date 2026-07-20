@@ -20,5 +20,9 @@
     <livewire:parent-panel />
     <livewire:event-beacon />
     <livewire:cargo-hold />
+
+    <div id="alpine-outside-livewire" x-data="{ outside: true }">
+        Alpine scope outside every Livewire component (must be ignored)
+    </div>
 </body>
 </html>

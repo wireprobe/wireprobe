@@ -7,18 +7,23 @@ cd "$(dirname "$0")/.."
 
 pnpm install
 
-docker compose build demo
+docker compose build demo-v3 demo-v4
 
-if [ -f demo/livewire-v3/composer.json ]; then
-  scripts/composer install
-  if [ ! -f demo/livewire-v3/.env ] && [ -f demo/livewire-v3/.env.example ]; then
-    cp demo/livewire-v3/.env.example demo/livewire-v3/.env
-    scripts/php artisan key:generate
+for target in v3 v4; do
+  app_dir="demo/livewire-${target}"
+  if [ ! -f "${app_dir}/composer.json" ]; then
+    continue
+  fi
+
+  scripts/composer "$target" install
+  if [ ! -f "${app_dir}/.env" ] && [ -f "${app_dir}/.env.example" ]; then
+    cp "${app_dir}/.env.example" "${app_dir}/.env"
+    scripts/php "$target" artisan key:generate
   fi
   # SQLite + database-backed sessions/cache: the db file is gitignored, so a
   # fresh worktree has none — create it and migrate (idempotent).
-  [ -f demo/livewire-v3/database/database.sqlite ] || touch demo/livewire-v3/database/database.sqlite
-  scripts/php artisan migrate --force
-fi
+  [ -f "${app_dir}/database/database.sqlite" ] || touch "${app_dir}/database/database.sqlite"
+  scripts/php "$target" artisan migrate --force
+done
 
 echo "bootstrap done — 'pnpm dev' + 'scripts/demo up' to start"

@@ -1,25 +1,28 @@
 # Demo fixture apps
 
-Test harness for the extension — not a product (spec §5.1). `livewire-v3/`
-is a Laravel 13 + Livewire 3 app with six fixture components:
+Test harness for the extension — not a product (spec §5.1). Both apps use
+Laravel 13 and expose equivalent core fixtures:
 
 - **Counter** — simple state
 - **ContactForm** — `wire:model` binding
 - **ParentPanel / ChildBadge** — nested parent/child pair
 - **EventBeacon** — dispatches a Livewire event
 - **CargoHold** — deep/oversized state, size-warning flows, and a deterministic failure
+- **Alpine-in-context markup** — nested scopes, getter/function/large values,
+  pure `x-model` state, `$wire` binding, and an observed CustomEvent
 
-`livewire-v4/` is added alongside the v4 adapter (per-version directory layout, spec §5.2).
+`livewire-v4/` pins Livewire 4.3.3 and additionally includes **Semaphore** for
+v4 action cancellation, skipped-message, and multi-action coverage.
 
 ## Running — wrapper scripts ONLY (the host has no PHP)
 
 ```bash
-scripts/demo up        # serve on DEMO_PORT (from .env; default 8080)
-scripts/demo logs      # follow logs
-scripts/demo down      # stop
-scripts/php artisan …  # any artisan command, inside the container
-scripts/composer …     # composer, inside the container
+scripts/demo up [v3|v4|all]        # defaults to v3; v4 defaults to port 8081
+scripts/demo logs [v3|v4|all]      # follow one or both services
+scripts/demo down [v3|v4|all]      # stop one or both services
+scripts/php [v3|v4] artisan …      # PHP inside the selected app container
+scripts/composer [v3|v4] …         # Composer inside the selected app container
 ```
 
-Routes: `/` (all fixtures on one page), `/plain` (no Livewire — used by e2e
-as the negative detection case).
+Routes in both apps: `/` (all fixtures), `/second` (wire:navigate replacement),
+and `/plain` (no Livewire — the negative detection case).
