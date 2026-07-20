@@ -53,6 +53,8 @@ scripts/composer …          # composer, in the container
 ## Working style
 
 - After each meaningful change: `pnpm test` and typecheck must pass before moving on. Then commit.
+- Do not make oversized commits.
+- Commit at each meaningful or logical step.
 - Bridge/agent messages are security-relevant: the origin token is anti-collision, not security (spec §1.2 threat model) — the real rules: schema-validate every inbound frame, and never accept `cmd:*` frames from the page side (panel Port only).
 - Ports do **not** auto-reconnect and an open Port does not keep the background alive (Chrome SW idle-kill; Firefox event-page unload) — treat `port.onDisconnect` as routine, but never reconnect unconditionally: the bridge connects **on demand**, treats panel-attachment as Port-scoped (reset on every disconnect; a finite reconnect burst only if the dying Port was attached or frames are pending — never replenished by merely connecting — then dormant until `ctl:wake` or the next frame), and swallows expected `tabs.sendMessage` "no receiving end" rejections — an idle tab that wakes the background in a loop is a bug (spec §6). The panel always reconnects with backoff and re-syncs via `sync:request` — and it owns the wake-exhaustion latch: background restarts never re-arm wake retries (spec §6). Port creation is not liveness: the background acks every fresh Port (`ctl:ack`); queues flush only after the ack, and a Port that stays silent past the liveness window is recycled — a wedged worker (stuck STARTING) yields connectable-but-dead Ports (spec §6).
 - v3 and v4 adapters emit the same normalized events; the panel must never branch on Livewire version — only on event availability.
