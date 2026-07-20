@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# PHP for editor lint, via the demo container — the host has NO PHP.
+# VSCode's PHP validator pipes the file over stdin (php -l style), so no
+# host<->container path mapping is needed. Point php.validate.executablePath
+# at this script.
+#
+# Prefers exec into the running demo-v3 container (fast); falls back to a
+# one-off container. Degrades to a no-op when Docker/the image is unavailable
+# so editor lint goes quiet instead of raising an error on every save.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+if [[ -n "$(docker compose ps -q --status running demo-v3 2>/dev/null)" ]]; then
+  exec docker compose exec -T demo-v3 php "$@"
+fi
+
+docker compose run --rm --no-deps -T demo-v3 php "$@" 2>/dev/null
+exit 0
