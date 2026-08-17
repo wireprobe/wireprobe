@@ -16,7 +16,7 @@ Milestone briefs live beside the spec (see `AGENTS.local.md`). Work on exactly o
 - **Extension**: WXT (pin ^0.20, `publicDir: "public"` set explicitly), TypeScript (strict), Vue 3 + Pinia + Tailwind for the devtools panel. Both targets are MV3 — **configure the Firefox MV3 target explicitly in `wxt.config.ts`** (WXT defaults Firefox to MV2; an MV2 Firefox artifact is a build failure). Firefox ≥128 is enforced via `browser_specific_settings.gecko.strict_min_version: "128.0"`; there is no older-Firefox fallback. Firefox's MV3 background is an **event page** (`background.scripts`, no service worker) — background code must not rely on service-worker-specific globals
 - **Repo structure (FROZEN — see spec §5.2)**: extension at repo root (`src/` is the WXT root); `e2e/` is the only second pnpm workspace; `demo/` (Laravel, runs in Docker only) is PHP, not a workspace. The companion package lives in a **separate repo** — never add companion package code here; `src/companion/` is only the passive `__wireprobe` payload reader. Do not reorganize directories — propose an ADR (kept beside the spec) instead
 - **Tests**: Vitest (unit), Playwright (e2e, loads unpacked extension against the demo app)
-- **PHP side (demo app)**: Laravel 13 (`laravel/framework: ^13.8`) with Livewire 3; the companion package (`Wireprobe\Companion`) is out of scope for this repo
+- **PHP side (demo app)**: Laravel 13 (`laravel/framework: ^13.8`) with Livewire 3/4; the companion package (`Wireprobe\Companion`) is out of scope for this repo
 
 ## Hard constraints
 
