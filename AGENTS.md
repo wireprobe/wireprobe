@@ -2,15 +2,6 @@
 
 Browser DevTools extension for Laravel Livewire (v3 + v4): component tree, live state editing, commit/request timeline, payload inspector. The server-side companion package (`Wireprobe\Companion`) lives in its own repo and is out of scope here — `src/companion/` only reads its `__wireprobe` payload passively.
 
-Architecture is authoritative in the engineering spec (`architecture.md`), which lives **outside this repository** together with the rest of the engineering docs; the untracked `AGENTS.local.md` beside this file holds the local paths. Read the spec sections relevant to what you're touching **before** writing code:
-- §0 naming, §1 runtime contexts & bridge — required for any extension work
-- §2 version adapter — required before touching Livewire integration
-- §3 feature/data map + companion payload contract
-- §4 manifest & permissions
-- §6 message protocol
-
-Milestone briefs live beside the spec (see `AGENTS.local.md`). Work on exactly one milestone per session; do not scaffold ahead.
-
 ## Stack (locked — do not substitute)
 
 - **Extension**: WXT (pin ^0.20, `publicDir: "public"` set explicitly), TypeScript (strict), Vue 3 + Pinia + Tailwind for the devtools panel. Both targets are MV3 — **configure the Firefox MV3 target explicitly in `wxt.config.ts`** (WXT defaults Firefox to MV2; an MV2 Firefox artifact is a build failure). Firefox ≥128 is enforced via `browser_specific_settings.gecko.strict_min_version: "128.0"`; there is no older-Firefox fallback. Firefox's MV3 background is an **event page** (`background.scripts`, no service worker) — background code must not rely on service-worker-specific globals
@@ -28,7 +19,7 @@ Milestone briefs live beside the spec (see `AGENTS.local.md`). Work on exactly o
 6. Naming: brand "Wireprobe" in prose/UI, `wireprobe` in identifiers, `Wireprobe\` PHP namespace, `__wireprobe` payload key. Never "WireProbe". "Livewire" only descriptively, never in product/package/domain names.
 7. Serialization discipline (spec §2.2): depth limit 6, 10 KB per-property cap, stubs + lazy fetch for oversized values, cycle-safe.
 8. `__wireprobe` data (response key or `data-wireprobe` script tag) is **untrusted page-origin input**: schema-validate and size-cap it in the page agent before it enters the protocol; drop malformed/oversized payloads silently (spec §3.1).
-9. **This repo is public-bound.** Every file in it must be publishable: no secrets, tokens, license logic, companion internals, roadmap or business detail, or customer data — never, not even transiently. `docs/` contains **user-level documentation only** (livewire/livewire-style guides: install, use, troubleshoot, privacy); engineering specs, milestone briefs, ADRs, and decision records live outside this repository (`AGENTS.local.md` has the paths). The working git history is private and is replaced by a fresh public history at release — the publication procedure lives beside the spec; never add a public remote without following it.
+9. **This repo is public-bound.** Every file in it must be publishable: no secrets, tokens, license logic, companion internals, roadmap or business detail, or customer data — never, not even transiently. `docs/` contains **user-level documentation only** (livewire/livewire-style guides: install, use, troubleshoot, privacy); engineering specs, milestone briefs, ADRs, and decision records live outside this repository. The working git history is private and is replaced by a fresh public history at release — the publication procedure lives beside the spec; never add a public remote without following it.
 
 ## Local layout note
 
