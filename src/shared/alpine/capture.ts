@@ -9,6 +9,7 @@ import {
   type JsonValue,
 } from '../../protocol';
 import { approximateJsonBytes } from '../buffer/ring-buffer';
+import { elementLabel } from '../dom/element-label';
 import { joinPath, serializeState } from '../serialization';
 
 export const ALPINE_SCOPE_MATERIALIZATION_BUDGET_MS = 10;
@@ -35,7 +36,6 @@ export const ALPINE_MAGIC_NAMES = new Set([
 
 const WIRE_ID_SELECTOR = '[wire\\:id]';
 const X_DATA_SELECTOR = '[x-data]';
-const LABEL_MAX_CHARS = 160;
 
 export interface AlpineRuntime {
   $data?: (element: Element) => unknown;
@@ -60,32 +60,6 @@ const wireMarker = (componentId: string): AlpineWireMarker => ({
   [ALPINE_WIRE_MARKER]: 'wire',
   componentId,
 });
-
-const safeAttribute = (element: Element, name: string): string => {
-  try {
-    return element.getAttribute(name) ?? '';
-  } catch {
-    return '';
-  }
-};
-
-export function alpineElementLabel(element: Element): string {
-  let tag = 'element';
-  let id = '';
-  let classes = '';
-  try {
-    tag = element.tagName.toLowerCase() || tag;
-    const rawId = safeAttribute(element, 'id').trim();
-    if (rawId) id = `#${rawId.replace(/\s+/g, '-')}`;
-    const rawClasses = safeAttribute(element, 'class').trim();
-    if (rawClasses) {
-      classes = `.${rawClasses.split(/\s+/).filter(Boolean).slice(0, 3).join('.')}`;
-    }
-  } catch {
-    // The bounded fallback label is enough for a hostile element wrapper.
-  }
-  return `${tag}${id}${classes}`.slice(0, LABEL_MAX_CHARS);
-}
 
 function ownedScopeElements(root: Element): Element[] {
   let candidates: Element[] = [];
@@ -217,7 +191,7 @@ export function captureAlpineScopes(
       componentId,
       index,
       parentScope,
-      label: alpineElementLabel(element),
+      label: elementLabel(element),
       size: Number.isFinite(size) ? size : 0,
       data: materialized.data,
       ...(materialized.unreadKeys > 0 ? { unreadKeys: materialized.unreadKeys } : {}),

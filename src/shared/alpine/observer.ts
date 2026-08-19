@@ -8,7 +8,7 @@
 import { alpineScopes, domEvent, type NormalizedEvent } from '../../protocol';
 import type { ComponentRegistry } from '../../adapters/livewire/registry';
 import { serializeProperty } from '../serialization';
-import { alpineElementLabel } from './capture';
+import { elementLabel } from '../dom/element-label';
 
 export const ALPINE_OBSERVED_NAME_LIMIT = 64;
 export const ALPINE_REFRESH_DEBOUNCE_MS = 50;
@@ -244,7 +244,7 @@ export class AlpineInteractionObserver {
         this.epochNow(),
         componentId,
         event.type.slice(0, 64),
-        alpineElementLabel(target),
+        elementLabel(target),
         serializeProperty('detail', event.detail, { maxPropertyBytes: DOM_EVENT_DETAIL_MAX_BYTES }),
         dropped > 0 ? dropped : undefined,
       ),

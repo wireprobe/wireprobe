@@ -26,12 +26,21 @@ export interface ComponentSnapshot {
   state: JsonRecord;
   /** Type-badge labels keyed by canonical path (spec §2.2). */
   badges: Record<string, string>;
+  /**
+   * Root-element descriptor — `div#cargo.panel` (M5 §2). Additive and
+   * optional: absent when the component has no live root element, and absent
+   * on every snapshot captured before M5, which render unchanged.
+   */
+  descriptor?: string;
   /** Present only when this component currently owns in-boundary x-data. */
   alpine?: AlpineScopeForest;
 }
 
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0;
+
+/** Matches the bound the descriptor is produced under (shared/dom). */
+const DESCRIPTOR_MAX_CHARS = 160;
 
 export function isComponentSnapshot(value: unknown): value is ComponentSnapshot {
   if (typeof value !== 'object' || value === null) return false;
@@ -42,6 +51,12 @@ export function isComponentSnapshot(value: unknown): value is ComponentSnapshot 
   const order = snap['order'];
   if (typeof order !== 'number' || !Number.isFinite(order) || order < 0) return false;
   if (!isJsonRecord(snap['state'])) return false;
+  if (
+    snap['descriptor'] !== undefined &&
+    (typeof snap['descriptor'] !== 'string' || snap['descriptor'].length > DESCRIPTOR_MAX_CHARS)
+  ) {
+    return false;
+  }
   if (snap['alpine'] !== undefined && !isAlpineScopeForest(snap['alpine'])) return false;
   const badges = snap['badges'];
   // Shape-checked like state: a host object with no enumerable props must

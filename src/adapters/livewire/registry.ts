@@ -15,6 +15,9 @@
  */
 
 import type { AlpineScopeForest, ComponentSnapshot, JsonRecord } from '../../protocol';
+import { elementLabel } from '../../shared/dom/element-label';
+import type { OverlayTarget } from '../../shared/overlay';
+import { HIGHLIGHT_ALL } from '../../shared/overlay';
 import { serializeState } from '../../shared/serialization';
 import { parseSnapshotAttribute, type SnapshotMetadata } from './metadata';
 
@@ -137,6 +140,34 @@ export class ComponentRegistry {
     return roots;
   }
 
+  /**
+   * Overlay targets for one `cmd:highlight` (M5 §2). Returns element identity
+   * only — the overlay draws boxes; it reads no state and mutates nothing.
+   * An unknown id yields an empty list, which renders as "nothing highlighted"
+   * rather than an error.
+   */
+  overlayTargets(target: string): OverlayTarget[] {
+    const parents = new Set<string>();
+    for (const entry of this.entries.values()) {
+      if (entry.parentId !== null) parents.add(entry.parentId);
+    }
+    const wanted =
+      target === HIGHLIGHT_ALL
+        ? [...this.entries.values()]
+        : [this.entries.get(target)].filter((entry): entry is Entry => entry !== undefined);
+
+    return wanted
+      .filter((entry): entry is Entry & { live: { el: Element } } => Boolean(entry.live.el))
+      .sort((a, b) => a.order - b.order)
+      .map((entry) => ({
+        componentId: entry.id,
+        name: entry.name,
+        element: entry.live.el,
+        isContainer: parents.has(entry.id),
+        order: entry.order,
+      }));
+  }
+
   hasAlpine(id: string): boolean {
     return (this.entries.get(id)?.alpine?.count ?? 0) > 0;
   }
@@ -191,6 +222,7 @@ export class ComponentRegistry {
   snapshotOf(id: string): ComponentSnapshot | null {
     const entry = this.entries.get(id);
     if (!entry) return null;
+    const descriptor = entry.live.el ? elementLabel(entry.live.el) : undefined;
     return {
       id: entry.id,
       name: entry.name,
@@ -198,6 +230,7 @@ export class ComponentRegistry {
       order: entry.order,
       state: entry.state,
       badges: entry.badges,
+      ...(descriptor !== undefined ? { descriptor } : {}),
       ...(entry.alpine !== undefined ? { alpine: entry.alpine } : {}),
     };
   }
