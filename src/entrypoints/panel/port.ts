@@ -11,7 +11,17 @@
  */
 
 import type { CommandFrame, Frame, JsonValue } from '../../protocol';
-import { cmdCall, cmdInspect, cmdSet, hello, isCtlMessage, isFrame, syncRequest } from '../../protocol';
+import {
+  cmdCall,
+  cmdDispatch,
+  cmdHighlight,
+  cmdInspect,
+  cmdSet,
+  hello,
+  isCtlMessage,
+  isFrame,
+  syncRequest,
+} from '../../protocol';
 import { PanelHandshakePolicy } from '../../shared/messaging/panel-policy';
 import { ReplayGate } from '../../shared/messaging/replay-gate';
 import { randomId } from '../../shared/messaging/random-id';
@@ -34,12 +44,27 @@ const RECONNECT_BACKOFF_MS = [250, 500, 1000, 2000];
  * this window. */
 const LIVENESS_TIMEOUT_MS = 2000;
 
+export interface DispatchTargeting {
+  componentId?: string;
+  self?: boolean;
+  targetName?: string;
+}
+
 export interface PanelConnection {
   /** Explicit user retry: clears the latch and re-runs the handshake. */
   retry: () => void;
   set: (componentId: string, path: string, value: JsonValue) => boolean;
   call: (componentId: string, method: string, params: JsonValue[]) => boolean;
   inspect: (componentId: string, path: string) => boolean;
+  /**
+   * Draw or clear the on-page overlay. Deliberately UNTRACKED: hover
+   * re-asserts it about once a second, so recording it would evict real
+   * command history within seconds. The agent still acks it; we ignore the
+   * ack because the outcome is visible on the page itself.
+   */
+  highlight: (target: string, scroll?: boolean) => boolean;
+  /** Replay a captured event. Tracked like every other active command. */
+  dispatch: (name: string, params: JsonValue, targeting?: DispatchTargeting) => boolean;
 }
 
 /** Module handle so the UI can trigger the explicit retry (latch clear). */
@@ -48,6 +73,8 @@ export const panel: PanelConnection = {
   set: () => false,
   call: () => false,
   inspect: () => false,
+  highlight: () => false,
+  dispatch: () => false,
 };
 
 export function startPanelConnection(): PanelConnection {
@@ -99,7 +126,7 @@ export function startPanelConnection(): PanelConnection {
     setTimeout(() => commands.timeout(id), 10_000);
   }
 
-  function dispatch(command: CommandFrame): boolean {
+  function dispatch(command: CommandFrame, track = true): boolean {
     if (
       port === null ||
       !canDispatchCommands(connection.status, connection.syncing) ||
@@ -107,9 +134,11 @@ export function startPanelConnection(): PanelConnection {
     ) {
       return false;
     }
-    commands.register(command);
+    if (track) {
+      commands.register(command);
+      armTimeout(command.data.id);
+    }
     send(command);
-    armTimeout(command.data.id);
     return true;
   }
 
@@ -254,5 +283,9 @@ export function startPanelConnection(): PanelConnection {
   panel.call = (componentId, method, params) =>
     dispatch(cmdCall(randomId(), componentId, method, params));
   panel.inspect = (componentId, path) => dispatch(cmdInspect(randomId(), componentId, path));
+  panel.highlight = (target, scroll) =>
+    dispatch(cmdHighlight(randomId(), target, scroll), false);
+  panel.dispatch = (name, params, targeting = {}) =>
+    dispatch(cmdDispatch(randomId(), name, params, targeting));
   return panel;
 }

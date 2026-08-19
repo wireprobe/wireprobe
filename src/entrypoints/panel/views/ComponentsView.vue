@@ -1,21 +1,42 @@
 <script setup lang="ts">
 /**
- * Components view (M3): registry tree in document order on the left,
- * recursive editable state of the selected component on the right.
- * Selection and expansion are panel-local (survive re-sync, pruned when
- * their references disappear). Edits and calls dispatch explicit commands;
- * mirrored values remain agent-authoritative.
+ * Components view (M3; redesigned and deepened in M5 §2/§5).
+ *
+ * Master-detail: registry tree left, the selected component's live state
+ * right, with a call/Alpine rail. Selection, expansion, collapse and the
+ * name filter are panel-local — they survive re-sync and are pruned only
+ * when their references disappear.
+ *
+ * Hovering a tree row highlights that component on the actual page: the row
+ * hover state and the page overlay are ONE gesture, which is why the row
+ * shows the accent crosshair while hovered.
  */
 import { computed, reactive, watch } from 'vue';
 import { joinPath } from '../../../shared/serialization';
 import StateNode from '../components/StateNode.vue';
+import CalloutBanner from '../components/ui/CalloutBanner.vue';
+import CopyButton from '../components/ui/CopyButton.vue';
+import EmptyState from '../components/ui/EmptyState.vue';
+import IconButton from '../components/ui/IconButton.vue';
+import SearchField from '../components/ui/SearchField.vue';
+import SectionHeader from '../components/ui/SectionHeader.vue';
+import SplitPane from '../components/ui/SplitPane.vue';
+import TextInput from '../components/ui/TextInput.vue';
+import WpButton from '../components/ui/WpButton.vue';
+import WpIcon from '../components/ui/WpIcon.vue';
+import WpToggle from '../components/ui/WpToggle.vue';
+import { docsUrl } from '../docs';
+import { MAX_CONCURRENT } from '../auto-refresh';
 import { panel } from '../port';
 import { useCommandsStore } from '../stores/commands';
 import { useConnectionStore } from '../stores/connection';
 import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
-import { flattenTree } from '../viewmodel/tree';
 import { canDispatchCommands, parseCallParams } from '../viewmodel/editing';
+import { bytes, shortId } from '../viewmodel/format';
+import { collapseTree, filterTree, flattenTree, hasChildren } from '../viewmodel/tree';
+
+const props = defineProps<{ toggleAutoRefresh: (componentId: string) => void }>();
 
 const mirror = useMirrorStore();
 const ui = useUiStore();
@@ -27,10 +48,14 @@ interface CallDraft {
   paramsText: string;
   error: string | null;
 }
-
 const callDrafts = reactive(new Map<string, CallDraft>());
 
-const rows = computed(() => flattenTree(mirror.components));
+const allRows = computed(() => flattenTree(mirror.components));
+const filteredRows = computed(() => filterTree(allRows.value, ui.componentFilter));
+const rows = computed(() =>
+  collapseTree(filteredRows.value, (id) => ui.isComponentCollapsed(id)),
+);
+
 const selected = computed(
   () => mirror.components.find((c) => c.id === ui.selectedComponentId) ?? null,
 );
@@ -38,30 +63,42 @@ const stateEntries = computed(() =>
   selected.value === null ? [] : Object.entries(selected.value.state),
 );
 const alpineScopes = computed(() => selected.value?.alpine?.scopes ?? []);
-const canDispatch = computed(
-  () => canDispatchCommands(connection.status, connection.syncing),
-);
+const canDispatch = computed(() => canDispatchCommands(connection.status, connection.syncing));
+
+const stateJson = computed(() => {
+  if (!selected.value) return '';
+  try {
+    return JSON.stringify(selected.value.state, null, 2);
+  } catch {
+    return '';
+  }
+});
 
 const activeMethod = computed({
-  get: () => selected.value ? callDrafts.get(selected.value.id)?.method ?? '' : '',
+  get: () => (selected.value ? (callDrafts.get(selected.value.id)?.method ?? '') : ''),
   set: (value: string) => {
     if (selected.value) callDraftFor(selected.value.id).method = value;
   },
 });
-
 const activeParamsText = computed({
-  get: () => selected.value ? callDrafts.get(selected.value.id)?.paramsText ?? '[]' : '[]',
+  get: () => (selected.value ? (callDrafts.get(selected.value.id)?.paramsText ?? '[]') : '[]'),
   set: (value: string) => {
     if (selected.value) callDraftFor(selected.value.id).paramsText = value;
   },
 });
-
 const activeCallError = computed(() =>
-  selected.value ? callDrafts.get(selected.value.id)?.error ?? null : null,
+  selected.value ? (callDrafts.get(selected.value.id)?.error ?? null) : null,
 );
 
 const latestRefresh = computed(() => latestCallFor(selected.value?.id, true));
 const latestCustomCall = computed(() => latestCallFor(selected.value?.id, false));
+
+const isAutoRefreshing = computed(
+  () => selected.value !== null && ui.autoRefreshing.includes(selected.value.id),
+);
+const refusedAtCap = computed(
+  () => selected.value !== null && ui.autoRefreshRefusedFor === selected.value.id,
+);
 
 watch(
   () => mirror.components.map((component) => component.id),
@@ -94,12 +131,16 @@ function refreshComponent(): void {
   if (selected.value) panel.call(selected.value.id, '$refresh', []);
 }
 
+function locate(): void {
+  if (selected.value) panel.highlight(selected.value.id, true);
+}
+
 function callMethod(): void {
   if (!selected.value) return;
   const componentId = selected.value.id;
   const draft = callDraftFor(componentId);
   if (draft.method.trim() === '') {
-    draft.error = 'enter a method name';
+    draft.error = 'Enter a method name';
     return;
   }
   const parsed = parseCallParams(draft.paramsText);
@@ -107,9 +148,7 @@ function callMethod(): void {
     draft.error = parsed.error;
     return;
   }
-  if (panel.call(componentId, draft.method.trim(), parsed.value)) {
-    draft.error = null;
-  }
+  if (panel.call(componentId, draft.method.trim(), parsed.value)) draft.error = null;
 }
 
 function alpineScopeDepth(index: number): number {
@@ -125,147 +164,336 @@ function alpineScopeDepth(index: number): number {
   return depth;
 }
 
-function alpinePath(scopeIndex: number, key: string): string {
-  return joinPath(joinPath('__alpine', scopeIndex), key);
-}
+const alpinePath = (scopeIndex: number, key: string): string =>
+  joinPath(joinPath('__alpine', scopeIndex), key);
 </script>
 
 <template>
-  <div class="grid min-h-0 flex-1 grid-cols-[minmax(14rem,1fr)_2fr] gap-px bg-zinc-800">
-    <section class="overflow-auto bg-zinc-900 p-2">
-      <p v-if="rows.length === 0" class="p-2 text-zinc-600">no components detected yet</p>
-      <button
-        v-for="row in rows"
-        :key="row.component.id"
-        class="block w-full rounded px-2 py-1 text-left hover:bg-zinc-800"
-        :class="row.component.id === ui.selectedComponentId ? 'bg-zinc-800 text-violet-300' : 'text-zinc-300'"
-        :style="{ paddingLeft: `${0.5 + row.depth * 1}rem` }"
-        @click="ui.select(row.component.id)"
-      >
-        <span class="text-zinc-600">{{ row.depth > 0 ? '└ ' : '' }}</span>{{ row.component.name }}
-        <span class="ml-1 text-xs text-zinc-600">#{{ row.component.id.slice(0, 6) }}</span>
-      </button>
-    </section>
+  <SplitPane
+    label="Components"
+    :model-value="ui.prefs.splitComponents"
+    :has-selection="selected !== null"
+    @update:model-value="ui.setSplit('splitComponents', $event)"
+    @back="ui.select(null)"
+  >
+    <template #crumb>
+      <span class="wp-truncate font-mono text-body">{{ selected?.name }}</span>
+      <span class="ml-auto font-mono text-micro text-text-muted">{{
+        selected ? shortId(selected.id) : ''
+      }}</span>
+    </template>
 
-    <section class="overflow-auto bg-zinc-900 p-3">
-      <p v-if="!selected" class="text-zinc-600">select a component to inspect its state</p>
-      <template v-else>
-        <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-          {{ selected.name }} <span class="text-zinc-600">#{{ selected.id }}</span>
-        </h2>
-        <div class="mb-3 space-y-3 border-b border-zinc-800 pb-3">
-          <section
-            aria-label="Component refresh"
-            class="flex items-center justify-between gap-3 rounded border border-sky-900/70 bg-sky-950/30 p-3"
+    <!-- ---------------------------------------------------------------- -->
+    <template #list>
+      <div class="shrink-0 p-2">
+        <SearchField
+          v-model="ui.componentFilter"
+          placeholder="Filter components…"
+        />
+      </div>
+      <div
+        class="flex h-6.5 shrink-0 items-center gap-1 border-b border-border-subtle px-2 text-micro text-text-muted"
+      >
+        <span class="tabular-nums"
+          >{{ filteredRows.length }} component{{ filteredRows.length === 1 ? '' : 's' }}</span
+        >
+        <IconButton
+          icon="expand"
+          label="Expand all components"
+          @click="ui.expandAllComponents()"
+        />
+        <IconButton
+          icon="collapse"
+          label="Collapse all components"
+          @click="ui.collapseAllComponents(mirror.components.map((c) => c.id))"
+        />
+        <span class="ml-auto flex items-center gap-1.5">
+          <span>Highlight all</span>
+          <WpToggle
+            :model-value="ui.highlightAll"
+            label="Highlight all components on the page"
+            @update:model-value="ui.setHighlightAll($event)"
+          />
+        </span>
+      </div>
+
+      <div class="min-h-0 flex-1 overflow-auto" @pointerleave="ui.setHovered(null)">
+        <EmptyState
+          v-if="mirror.components.length === 0"
+          icon="corners"
+          title="No Livewire components found"
+          body="When this page runs Livewire, its components appear here with live state. Just enabled it? Reload the page."
+          link-label="Getting started"
+          :link-href="docsUrl('gettingStarted')"
+        />
+        <p
+          v-else-if="rows.length === 0"
+          class="px-2 py-3 text-body text-text-secondary"
+        >
+          No component matches “{{ ui.componentFilter }}”.
+        </p>
+        <button
+          v-for="(row, index) in rows"
+          :key="row.component.id"
+          type="button"
+          class="wp-focus wp-transition flex h-6 w-full cursor-default items-center gap-1.5 px-2 text-left font-mono text-small"
+          :class="
+            row.component.id === ui.selectedComponentId
+              ? 'bg-surface-selected text-text-primary shadow-[inset_2px_0_0_var(--color-accent)] hover:bg-surface-selected-hover'
+              : 'text-text-primary hover:bg-surface-hover'
+          "
+          :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
+          :aria-current="row.component.id === ui.selectedComponentId ? 'true' : undefined"
+          @click="ui.select(row.component.id)"
+          @pointerenter="ui.setHovered(row.component.id)"
+          @focus="ui.setHovered(row.component.id)"
+        >
+          <span
+            v-if="hasChildren(filteredRows, filteredRows.indexOf(row))"
+            class="flex w-3 shrink-0 items-center justify-center text-text-muted"
+            role="presentation"
+            @click.stop="ui.toggleComponentCollapsed(row.component.id)"
           >
-            <div>
-              <h3 class="text-xs font-semibold text-sky-300">Refresh component</h3>
-              <p class="mt-0.5 text-[11px] text-zinc-500">Run <code>$refresh</code> without invoking a custom method.</p>
-              <p v-if="latestRefresh?.status === 'pending'" class="mt-1 text-xs text-sky-400">refresh pending</p>
-              <p v-else-if="latestRefresh?.status === 'error'" class="mt-1 text-xs text-rose-400">{{ latestRefresh.error }}</p>
-              <p v-else-if="latestRefresh?.status === 'indeterminate'" class="mt-1 text-xs text-amber-400">refresh outcome indeterminate</p>
+            <WpIcon :name="ui.isComponentCollapsed(row.component.id) ? 'cr' : 'cd'" :size="12" />
+          </span>
+          <span v-else class="w-3 shrink-0" />
+          <span class="wp-truncate">{{ row.component.name }}</span>
+          <WpIcon
+            v-if="ui.hoveredComponentId === row.component.id"
+            name="locate"
+            :size="11"
+            class="text-accent"
+          />
+          <span class="ml-auto shrink-0 text-micro text-text-muted">{{
+            shortId(row.component.id)
+          }}</span>
+        </button>
+      </div>
+    </template>
+
+    <!-- ---------------------------------------------------------------- -->
+    <template #detail>
+      <EmptyState
+        v-if="!selected"
+        icon="corners"
+        title="Select a component"
+        body="Pick a component on the left to inspect its live state, call its methods, and highlight it on the page."
+      />
+      <template v-else>
+        <div class="shrink-0 border-b border-border-subtle px-2.5 py-2">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-emphasis font-semibold">{{ selected.name }}</span>
+            <CopyButton :value="selected.name" label="Copy component name" />
+            <span
+              v-if="selected.descriptor"
+              class="rounded-badge bg-surface-inset px-1.5 font-mono text-micro text-text-secondary"
+              >{{ selected.descriptor }}</span
+            >
+
+            <span
+              class="ml-auto flex items-center gap-1"
+              role="group"
+              aria-label="Component actions"
+            >
+              <WpButton variant="ghost" :disabled="!canDispatch" @click="refreshComponent">
+                <WpIcon name="refresh" :size="13" />Refresh
+              </WpButton>
+              <WpButton variant="ghost" @click="locate">
+                <WpIcon name="locate" :size="13" />Locate
+              </WpButton>
+              <WpButton
+                :variant="ui.pinnedHighlightId === selected.id ? 'primary' : 'secondary'"
+                @click="ui.togglePinnedHighlight(selected.id)"
+              >
+                <WpIcon name="corners" :size="13" />Highlight
+              </WpButton>
+              <WpButton
+                :variant="isAutoRefreshing ? 'primary' : 'secondary'"
+                :disabled="!canDispatch"
+                @click="props.toggleAutoRefresh(selected.id)"
+              >
+                <span
+                  v-if="isAutoRefreshing"
+                  class="wp-pulse inline-block h-1.5 w-1.5 rounded-full bg-on-accent"
+                />
+                Auto-refresh
+              </WpButton>
+            </span>
+          </div>
+
+          <div class="mt-1 flex items-center gap-2">
+            <span class="font-mono text-micro text-text-muted">{{ selected.id }}</span>
+            <CopyButton :value="selected.id" label="Copy component id" />
+            <CopyButton :value="stateJson" label="Copy state JSON" text="Copy state JSON" />
+          </div>
+
+          <p
+            v-if="refusedAtCap"
+            class="mt-1.5 flex items-start gap-1 text-micro leading-[1.4] text-status-warning-text"
+          >
+            <WpIcon name="warn" :size="10" class="mt-0.5" />
+            At the cap — {{ MAX_CONCURRENT }} components already auto-refreshing. Turn one off
+            first.
+          </p>
+        </div>
+
+        <div class="flex min-h-0 flex-1">
+          <section class="flex min-h-0 min-w-0 flex-1 flex-col">
+            <SectionHeader
+              title="State"
+              :meta="`${stateEntries.length} ${stateEntries.length === 1 ? 'property' : 'properties'}`"
+            />
+            <div class="min-h-0 flex-1 overflow-auto py-1 pl-2">
+              <p v-if="stateEntries.length === 0" class="px-1 py-2 text-body text-text-secondary">
+                No state captured for this component yet.
+              </p>
+              <StateNode
+                v-for="[key, value] in stateEntries"
+                :key="key"
+                :component-id="selected.id"
+                :name="key"
+                :path="joinPath('', key)"
+                :value="value"
+                :badges="selected.badges"
+                :depth="0"
+              />
             </div>
-            <button
-              class="shrink-0 rounded border border-sky-700 bg-sky-900/60 px-3 py-1.5 text-xs font-semibold text-sky-100 hover:bg-sky-800/70 disabled:cursor-not-allowed disabled:opacity-40"
-              :disabled="!canDispatch"
-              @click="refreshComponent"
-            >Refresh</button>
           </section>
 
-          <section aria-label="Custom method call" class="border-t border-zinc-800 pt-3">
-            <div class="flex items-baseline justify-between gap-2">
-              <h3 class="text-xs font-semibold text-violet-300">Call a custom method</h3>
-              <span class="text-[11px] text-zinc-600">{{ selected.name }} #{{ selected.id.slice(0, 6) }}</span>
-            </div>
-            <div class="mt-2 grid grid-cols-[minmax(8rem,1fr)_minmax(10rem,1fr)_auto] items-end gap-2">
-              <label class="grid gap-1 text-[11px] text-zinc-500">
-                <span>Method</span>
-                <input
+          <aside class="flex w-[330px] shrink-0 flex-col border-l border-border-subtle">
+            <SectionHeader title="Call a method" />
+            <div class="shrink-0 px-2.5 py-2" role="group" aria-label="Custom method call">
+              <div class="flex items-end gap-1.5">
+                <TextInput
                   v-model="activeMethod"
                   name="method"
-                  class="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-zinc-200"
-                  placeholder="method name"
-                  :disabled="!canDispatch"
+                  label="Method name"
+                  placeholder="jettison"
+                  :demoted="!canDispatch"
                 />
-              </label>
-              <label class="grid gap-1 text-[11px] text-zinc-500">
-                <span>Parameters (JSON array)</span>
-                <input
+                <TextInput
                   v-model="activeParamsText"
                   name="params"
-                  class="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-zinc-200"
+                  label="Parameters, a JSON array"
                   placeholder="[]"
-                  :disabled="!canDispatch"
-                  @keyup.enter="callMethod"
+                  :invalid="activeCallError !== null"
+                  :demoted="!canDispatch"
+                  @submit="callMethod"
                 />
-              </label>
-              <button
-                class="rounded bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-600 disabled:cursor-not-allowed disabled:opacity-40"
-                :disabled="!canDispatch"
-                @click="callMethod"
-              >Call</button>
-            </div>
-            <p v-if="activeCallError" class="mt-2 text-xs text-rose-400">{{ activeCallError }}</p>
-            <p v-else-if="latestCustomCall?.status === 'pending'" class="mt-2 text-xs text-sky-400">command pending</p>
-            <p v-else-if="latestCustomCall?.status === 'error'" class="mt-2 text-xs text-rose-400">{{ latestCustomCall.error }}</p>
-            <p v-else-if="latestCustomCall?.status === 'indeterminate'" class="mt-2 text-xs text-amber-400">command outcome indeterminate</p>
-          </section>
-        </div>
-        <p v-if="stateEntries.length === 0" class="text-zinc-600">no captured state</p>
-        <StateNode
-          v-for="[key, value] in stateEntries"
-          :key="key"
-          :component-id="selected.id"
-          :name="key"
-          :path="joinPath('', key)"
-          :value="value"
-          :badges="selected.badges"
-          :depth="0"
-        />
+                <WpButton variant="primary" :disabled="!canDispatch" @click="callMethod"
+                  >Call</WpButton
+                >
+              </div>
+              <p class="mt-1.5 text-micro text-text-muted">
+                Params: a JSON array — one entry per argument.
+              </p>
+              <p
+                v-if="activeCallError"
+                class="mt-1 flex items-center gap-1 text-micro text-status-error-text"
+              >
+                <WpIcon name="x" :size="10" />{{ activeCallError }}
+              </p>
+              <p
+                v-else-if="latestCustomCall?.status === 'pending'"
+                class="mt-1 flex items-center gap-1 text-micro italic text-text-muted"
+              >
+                <WpIcon name="clock" :size="10" class="text-status-pending-text" />calling…
+              </p>
+              <p
+                v-else-if="latestCustomCall?.status === 'error'"
+                class="mt-1 flex items-center gap-1 text-micro text-status-error-text"
+              >
+                <WpIcon name="x" :size="10" />{{ latestCustomCall.error }}
+              </p>
+              <p
+                v-else-if="latestCustomCall?.status === 'indeterminate'"
+                class="mt-1 flex items-center gap-1 text-micro text-text-muted"
+              >
+                <WpIcon name="quest" :size="10" class="text-status-neutral-text" />unconfirmed — the
+                call may not have run
+              </p>
 
-        <section v-if="selected.alpine && selected.alpine.count > 0" class="mt-5 border-t border-zinc-800 pt-3">
-          <h3 class="text-xs font-semibold uppercase tracking-wide text-violet-400">
-            Alpine scopes <span class="text-zinc-600">({{ selected.alpine.count }})</span>
-          </h3>
-          <p class="mt-1 max-w-3xl text-[11px] leading-4 text-zinc-500">
-            Read-only values are captured through property access, so x-data getters run during capture.
-            Freshness follows Livewire lifecycle and observed interactions; purely programmatic changes appear at the next trigger.
-          </p>
-          <p v-if="selected.alpine.degraded === 'count'" class="mt-2 text-xs text-amber-400">
-            Scope data and labels were omitted to stay within the capture budget.
-          </p>
-          <article
-            v-for="scope in alpineScopes"
-            :key="scope.index"
-            class="mt-2 rounded border border-zinc-800 p-2"
-            :style="{ marginLeft: `${alpineScopeDepth(scope.index) * 1.25}rem` }"
-          >
-            <p class="text-xs text-violet-300">
-              {{ scope.parentScope === null ? '' : '└ ' }}{{ scope.label }}
-              <span class="text-zinc-600">scope {{ scope.index }} · {{ scope.size }} bytes</span>
-            </p>
-            <p v-if="scope.data === undefined" class="mt-1 text-xs text-amber-400">
-              data omitted to stay within the component capture budget
-            </p>
-            <StateNode
-              v-for="[key, value] in Object.entries(scope.data ?? {})"
-              :key="key"
-              :component-id="selected.id"
-              :name="key"
-              :path="alpinePath(scope.index, key)"
-              :value="value"
-              :badges="{}"
-              :depth="0"
-              :editable="false"
-              :allow-inspect="false"
-              :read-inspection-cache="false"
-            />
-            <p v-if="scope.unreadKeys" class="mt-1 text-xs text-amber-400">
-              {{ scope.unreadKeys }} properties not captured (time budget)
-            </p>
-          </article>
-        </section>
+              <p
+                v-if="latestRefresh?.status === 'pending'"
+                class="mt-1 flex items-center gap-1 text-micro italic text-text-muted"
+              >
+                <WpIcon name="clock" :size="10" class="text-status-pending-text" />refreshing…
+              </p>
+              <p
+                v-else-if="latestRefresh?.status === 'error'"
+                class="mt-1 flex items-center gap-1 text-micro text-status-error-text"
+              >
+                <WpIcon name="x" :size="10" />{{ latestRefresh.error }}
+              </p>
+              <p
+                v-else-if="latestRefresh?.status === 'indeterminate'"
+                class="mt-1 flex items-center gap-1 text-micro text-text-muted"
+              >
+                <WpIcon name="quest" :size="10" class="text-status-neutral-text" />refresh
+                unconfirmed
+              </p>
+            </div>
+
+            <template v-if="selected.alpine && selected.alpine.count > 0">
+              <SectionHeader title="Alpine scopes" :meta="String(selected.alpine.count)" />
+              <div class="min-h-0 flex-1 overflow-auto px-2.5 py-2">
+                <p class="text-micro leading-[1.5] text-text-muted">
+                  Read-only — x-data scopes captured inside this component. Values are read through
+                  property access, so x-data getters run during capture. Freshness follows the
+                  Livewire lifecycle and observed interactions; purely programmatic changes appear
+                  at the next trigger.
+                </p>
+                <CalloutBanner
+                  v-if="selected.alpine.degraded === 'count'"
+                  tone="degraded"
+                  class="mt-2"
+                >
+                  Scope data and labels were omitted to stay within the capture budget.
+                </CalloutBanner>
+                <article
+                  v-for="scope in alpineScopes"
+                  :key="scope.index"
+                  class="mt-2 rounded-card border border-border-subtle bg-surface-raised p-2"
+                  :style="{ marginLeft: `${alpineScopeDepth(scope.index) * 12}px` }"
+                >
+                  <p class="flex items-baseline gap-2 font-mono text-small text-text-primary">
+                    <span class="wp-truncate">{{ scope.label }}</span>
+                    <span class="text-micro text-text-muted">scope {{ scope.index }}</span>
+                    <span class="ml-auto text-micro tabular-nums text-text-muted">{{
+                      bytes(scope.size)
+                    }}</span>
+                  </p>
+                  <p
+                    v-if="scope.data === undefined"
+                    class="mt-1 rounded-control bg-surface-inset px-1.5 py-1 text-micro text-text-secondary"
+                  >
+                    Data omitted to stay within the component capture budget.
+                  </p>
+                  <StateNode
+                    v-for="[key, value] in Object.entries(scope.data ?? {})"
+                    :key="key"
+                    :component-id="selected.id"
+                    :name="key"
+                    :path="alpinePath(scope.index, key)"
+                    :value="value"
+                    :badges="{}"
+                    :depth="0"
+                    :editable="false"
+                    :allow-inspect="false"
+                    :read-inspection-cache="false"
+                  />
+                  <p
+                    v-if="scope.unreadKeys"
+                    class="mt-1 rounded-control bg-surface-inset px-1.5 py-1 text-micro text-text-secondary"
+                  >
+                    {{ scope.unreadKeys }} properties not captured (time budget).
+                  </p>
+                </article>
+              </div>
+            </template>
+          </aside>
+        </div>
       </template>
-    </section>
-  </div>
+    </template>
+  </SplitPane>
 </template>

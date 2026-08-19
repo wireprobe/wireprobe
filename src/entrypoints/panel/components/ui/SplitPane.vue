@@ -10,9 +10,8 @@
  * inside someone else's chrome.
  */
 import { computed, onBeforeUnmount, ref } from 'vue';
+import { NARROW_WIDTH } from './types';
 import WpIcon from './WpIcon.vue';
-
-export const NARROW_WIDTH = 560;
 
 const props = withDefaults(
   defineProps<{

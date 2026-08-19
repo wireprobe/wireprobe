@@ -34,7 +34,7 @@ async function render(): Promise<{
   ui.select('counter-1');
 
   const target = document.createElement('div');
-  const app = createApp(ComponentsView);
+  const app = createApp(ComponentsView, { toggleAutoRefresh: () => {} });
   app.use(pinia);
   app.mount(target);
   await nextTick();
@@ -83,21 +83,22 @@ describe('Components per-component actions', () => {
     rendered.unmount();
   });
 
-  it('presents refresh separately from the custom method form', async () => {
+  it('keeps Refresh a separate control from the custom method form', async () => {
     const rendered = await render();
-    const refresh = rendered.target.querySelector<HTMLElement>('[aria-label="Component refresh"]');
+    const actions = rendered.target.querySelector<HTMLElement>('[aria-label="Component actions"]');
     const customCall = rendered.target.querySelector<HTMLElement>('[aria-label="Custom method call"]');
-    const refreshButton = [...(refresh?.querySelectorAll('button') ?? [])]
-      .find((button) => button.textContent === 'Refresh');
+    const refreshButton = [...(actions?.querySelectorAll('button') ?? [])].find((button) =>
+      button.textContent?.includes('Refresh'),
+    );
 
-    expect(refresh).not.toBeNull();
+    expect(actions).not.toBeNull();
     expect(customCall).not.toBeNull();
-    expect(refresh?.getAttribute('class')).toContain('bg-sky-950/30');
-    expect(refresh?.textContent).toContain('$refresh');
     expect(refreshButton).toBeDefined();
+    // The two must not nest: a click on one can never be a click on the other.
     expect(customCall?.contains(refreshButton ?? null)).toBe(false);
-    expect(customCall?.textContent).toContain('Call a custom method');
-    expect(customCall?.textContent).toContain('counter #counte');
+    expect(actions?.contains(customCall)).toBe(false);
+    expect(customCall?.querySelector('input[name="method"]')).not.toBeNull();
+    expect(customCall?.querySelector('input[name="params"]')).not.toBeNull();
 
     rendered.unmount();
   });

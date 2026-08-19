@@ -8,9 +8,16 @@ import { onBeforeUnmount, ref } from 'vue';
 import { copyText } from '../../clipboard';
 import WpIcon from './WpIcon.vue';
 
-const props = withDefaults(defineProps<{ value: string; label: string; size?: number }>(), {
-  size: 11,
-});
+const props = withDefaults(
+  defineProps<{
+    value: string;
+    label: string;
+    size?: number;
+    /** Renders a link-style labelled affordance instead of a bare glyph. */
+    text?: string;
+  }>(),
+  { size: 11 },
+);
 
 const state = ref<'idle' | 'copied' | 'failed'>('idle');
 let revert: ReturnType<typeof setTimeout> | undefined;
@@ -37,6 +44,8 @@ function copy(): void {
         ? 'text-status-success-text'
         : state === 'failed'
           ? 'text-status-error-text'
+          : text
+          ? 'text-text-link hover:underline'
           : 'text-text-muted hover:bg-surface-hover hover:text-text-primary'
     "
     @click="copy"
@@ -45,5 +54,6 @@ function copy(): void {
     <span v-if="state !== 'idle'" class="text-micro">{{
       state === 'copied' ? 'Copied' : 'Copy failed'
     }}</span>
+    <span v-else-if="text" class="text-small">{{ text }}</span>
   </button>
 </template>

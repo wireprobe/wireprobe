@@ -1,96 +1,437 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+/**
+ * Requests view (M3; redesigned in M5 §4).
+ *
+ * The former JSON dumps become four labelled reads per component — what the
+ * client sent up, what it called, what came back, and what that dispatched —
+ * plus the diff as glyph-coded paths. Colour is never the only signal there:
+ * `~ changed`, `+ added`, `− removed` each carry a glyph and a word.
+ *
+ * Redirect, download and the response-HTML excerpt appear ONLY when the
+ * runtime actually provided them; a capture made before those existed renders
+ * exactly as it always did.
+ */
+import { computed, ref } from 'vue';
+import CalloutBanner from '../components/ui/CalloutBanner.vue';
+import CopyButton from '../components/ui/CopyButton.vue';
+import EmptyState from '../components/ui/EmptyState.vue';
+import SearchField from '../components/ui/SearchField.vue';
+import SectionHeader from '../components/ui/SectionHeader.vue';
+import SplitPane from '../components/ui/SplitPane.vue';
+import StatusChip from '../components/ui/StatusChip.vue';
+import type { StatusTone } from '../components/ui/types';
+import WpIcon from '../components/ui/WpIcon.vue';
+import { HTML_EFFECT_EXCERPT_CAP } from '../../../protocol';
 import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
-import { deriveRequestRows, diffRequestRow } from '../viewmodel/requests';
+import { absoluteTimeMs, bytes, duration, shortId } from '../viewmodel/format';
+import {
+  callLines,
+  deriveRequestRows,
+  diffRequestRow,
+  dispatchedEventLines,
+  effectLines,
+  isSlow,
+  requestSearchText,
+  updateLines,
+  type RequestRow,
+} from '../viewmodel/requests';
 
 const mirror = useMirrorStore();
 const ui = useUiStore();
-const rows = computed(() => deriveRequestRows(mirror.events));
+const now = ref(Date.now());
+
+const allRows = computed(() => deriveRequestRows(mirror.events));
+const rows = computed(() => {
+  const needle = ui.requestSearch.trim().toLowerCase();
+  if (needle.length === 0) return allRows.value;
+  return allRows.value.filter((row) => requestSearchText(row).toLowerCase().includes(needle));
+});
+
 const selected = computed(
   () => rows.value.find((row) => row.requestId === ui.selectedRequestId) ?? rows.value[0] ?? null,
 );
 const diffs = computed(() => (selected.value ? diffRequestRow(selected.value) : []));
 
-const bytes = (value?: number) => {
-  if (value === undefined) return '—';
-  if (value < 1024) return `${value} B`;
-  return `${(value / 1024).toFixed(value < 10 * 1024 ? 1 : 0)} KB`;
+const statusOf = (row: RequestRow): { tone: StatusTone; label: string } => {
+  if (!row.terminal) return { tone: 'pending', label: '—' };
+  if (row.terminal.type === 'request:error') {
+    return { tone: 'error', label: String(row.terminal.status ?? 'error') };
+  }
+  const code = row.terminal.status;
+  return { tone: code >= 400 ? 'error' : 'success', label: String(code) };
 };
 
-const status = (row: (typeof rows.value)[number]) => {
-  if (!row.terminal) return 'pending';
-  if (row.terminal.type === 'request:error') return row.terminal.status ?? 'error';
-  return row.terminal.status;
-};
+const slow = (row: RequestRow): boolean => isSlow(row, ui.prefs.slowRequestMs);
 
-const time = (ts: number) => {
-  const date = new Date(ts);
-  return `${date.toLocaleTimeString(undefined, { hour12: false })}.${String(date.getMilliseconds()).padStart(3, '0')}`;
-};
+const degraded = computed(
+  () =>
+    selected.value?.start?.degraded === true ||
+    (selected.value?.terminal?.type === 'request:success' && selected.value.terminal.degraded),
+);
+
+/** Response entries for one request-start entry, matched by component id. */
+function returnedFor(row: RequestRow, componentId: string | undefined) {
+  if (row.terminal?.type !== 'request:success') return [];
+  return row.terminal.entries.filter((entry) => entry.componentId === componentId);
+}
+
+/**
+ * Commit references for one component, merged across BOTH directions — v4
+ * records the documented linkage on the request and the response entries, and
+ * either alone is enough to show it. v3 records none, so this stays empty and
+ * the row makes no claim.
+ */
+function commitRefs(row: RequestRow, entry: { componentId?: string; commitIds?: string[] }): string[] {
+  const ids = new Set(entry.commitIds ?? []);
+  for (const returned of returnedFor(row, entry.componentId)) {
+    for (const commitId of returned.commitIds ?? []) ids.add(commitId);
+  }
+  return [...ids];
+}
+
+const htmlExcerptEntry = computed(() => {
+  if (selected.value?.terminal?.type !== 'request:success') return null;
+  return selected.value.terminal.entries.find((entry) => entry.htmlExcerpt !== undefined) ?? null;
+});
+
+const htmlTotalBytes = computed(() => {
+  const effects = htmlExcerptEntry.value?.effects;
+  const total = effects?.['htmlBytes'];
+  return typeof total === 'number' ? total : 0;
+});
+
+const redirects = computed(() => {
+  if (selected.value?.terminal?.type !== 'request:success') return [];
+  return selected.value.terminal.entries
+    .filter((entry) => entry.redirect !== undefined)
+    .map((entry) => ({
+      url: entry.redirect!,
+      viaNavigate: entry.redirectUsingNavigate === true,
+    }));
+});
+
+const downloads = computed(() => {
+  if (selected.value?.terminal?.type !== 'request:success') return [];
+  return selected.value.terminal.entries
+    .filter((entry) => entry.download !== undefined)
+    .map((entry) => entry.download!);
+});
+
+const DIFF_GLYPH = { changed: '~', added: '+', removed: '−' } as const;
+const DIFF_CLASS = {
+  changed: 'text-status-warning-text',
+  added: 'text-status-success-text',
+  removed: 'text-status-error-text',
+} as const;
 </script>
 
 <template>
-  <div class="grid min-h-0 flex-1 grid-cols-[minmax(19rem,1fr)_2fr] gap-px bg-zinc-800">
-    <section class="overflow-auto bg-zinc-900 p-2">
-      <p v-if="rows.length === 0" class="p-2 text-zinc-600">no Livewire requests captured yet</p>
-      <button
-        v-for="row in rows"
-        :key="row.requestId"
-        class="mb-1 grid w-full grid-cols-[1fr_auto] gap-x-2 rounded px-2 py-1.5 text-left hover:bg-zinc-800"
-        :class="selected?.requestId === row.requestId ? 'bg-zinc-800' : ''"
-        @click="ui.selectRequest(row.requestId)"
+  <SplitPane
+    label="Requests"
+    :model-value="ui.prefs.splitRequests"
+    :has-selection="selected !== null"
+    @update:model-value="ui.setSplit('splitRequests', $event)"
+    @back="ui.selectRequest(null)"
+  >
+    <template #crumb>
+      <span class="wp-truncate font-mono text-body">{{ selected?.start?.uri }}</span>
+    </template>
+
+    <!-- ---------------------------------------------------------------- -->
+    <template #list>
+      <div class="shrink-0 p-2">
+        <SearchField v-model="ui.requestSearch" placeholder="Filter requests…" />
+      </div>
+      <div
+        class="grid h-5.5 shrink-0 grid-cols-[1fr_auto_auto_auto] items-center gap-2 border-b border-border-subtle px-2 text-micro font-semibold uppercase tracking-[0.08em] text-text-muted"
       >
-        <span class="truncate text-zinc-300">{{ row.start?.method ?? '?' }} {{ row.start?.uri ?? '(start evicted)' }}</span>
-        <span class="text-xs" :class="row.terminal?.type === 'request:error' ? 'text-rose-400' : 'text-zinc-400'">{{ status(row) }}</span>
-        <span class="text-xs text-zinc-600">{{ time(row.ts) }} · ↑ {{ bytes(row.start?.payloadBytes) }} · ↓ {{ bytes(row.terminal?.responseBytes) }}</span>
-        <span class="text-right text-xs text-zinc-600">{{ row.terminal ? `${row.terminal.durationMs.toFixed(1)} ms` : '' }}</span>
-        <span v-if="row.warned" class="col-span-2 mt-1 text-[10px] uppercase text-amber-400">large payload</span>
-      </button>
-    </section>
+        <span>Request</span><span>Status</span><span class="text-right">Size</span
+        ><span class="text-right">Time</span>
+      </div>
 
-    <section class="overflow-auto bg-zinc-900 p-3">
-      <p v-if="!selected" class="text-zinc-600">select a request</p>
+      <div class="min-h-0 flex-1 overflow-auto">
+        <EmptyState
+          v-if="rows.length === 0"
+          icon="layers"
+          title="No requests yet"
+          body="Each update the page sends appears here with payload sizes, timing and per-component detail."
+        />
+        <button
+          v-for="row in rows"
+          :key="row.requestId"
+          type="button"
+          class="wp-focus wp-transition grid h-6 w-full cursor-default grid-cols-[1fr_auto_auto_auto] items-center gap-2 px-2 text-left"
+          :class="
+            selected?.requestId === row.requestId
+              ? 'bg-surface-selected shadow-[inset_2px_0_0_var(--color-accent)] hover:bg-surface-selected-hover'
+              : 'hover:bg-surface-hover'
+          "
+          @click="ui.selectRequest(row.requestId)"
+        >
+          <span class="wp-truncate font-mono text-small">
+            <span class="text-text-secondary">{{ row.start?.method ?? '?' }}</span>
+            {{ row.start?.uri ?? '(start evicted)' }}
+          </span>
+          <StatusChip
+            :tone="statusOf(row).tone"
+            :label="statusOf(row).label"
+            :title="`HTTP ${statusOf(row).label}`"
+          />
+          <span class="flex items-center gap-1 text-right font-mono text-micro tabular-nums text-text-muted">
+            <WpIcon
+              v-if="row.warned"
+              name="layers"
+              :size="11"
+              class="text-status-warning-text"
+              aria-label="Large payload"
+            />
+            ↑{{ bytes(row.start?.payloadBytes) }} ↓{{ bytes(row.terminal?.responseBytes) }}
+          </span>
+          <span
+            class="flex items-center justify-end gap-1 text-right font-mono text-micro tabular-nums"
+            :class="slow(row) ? 'text-status-warning-text' : 'text-text-muted'"
+          >
+            <WpIcon
+              v-if="slow(row)"
+              name="warn"
+              :size="11"
+              :aria-label="`Slower than ${ui.prefs.slowRequestMs} ms`"
+            />
+            {{ row.terminal ? duration(row.terminal.durationMs) : '…' }}
+          </span>
+        </button>
+      </div>
+    </template>
+
+    <!-- ---------------------------------------------------------------- -->
+    <template #detail>
+      <EmptyState
+        v-if="!selected"
+        icon="layers"
+        title="Select a request"
+        body="Pick a request to see what each component sent, what came back, and how they differ."
+      />
       <template v-else>
-        <h2 class="text-sm text-zinc-200">{{ selected.start?.method ?? '?' }} {{ selected.start?.uri ?? '(request start unavailable)' }}</h2>
-        <p class="mt-1 text-xs text-zinc-500">{{ time(selected.ts) }} · status {{ status(selected) }} · ↑ {{ bytes(selected.start?.payloadBytes) }} · ↓ {{ bytes(selected.terminal?.responseBytes) }}</p>
-        <p v-if="selected.warned" class="mt-2 rounded border border-amber-800 bg-amber-950/40 p-2 text-xs text-amber-300">One direction meets the 100 KB warning threshold. Sizes reflect the full body even if detail capture was degraded.</p>
-        <p v-if="selected.start?.degraded || (selected.terminal?.type === 'request:success' && selected.terminal.degraded)" class="mt-2 rounded bg-zinc-800 p-2 text-xs text-zinc-400">Captured content exceeded the retention cap; only sizes and component identities were kept.</p>
-        <p v-if="selected.terminal?.type === 'request:error'" class="mt-2 text-rose-400">{{ selected.terminal.error }}</p>
-
-        <h3 class="mt-4 text-xs font-semibold uppercase tracking-wide text-zinc-500">Components</h3>
-        <!-- Positional keys: entry lists are immutable snapshots per selected
-             request (componentId can be missing or repeat; bytes can tie). -->
-        <div v-for="(entry, entryIndex) in selected.start?.entries ?? []" :key="`${selected.requestId}-${entryIndex}`" class="mt-2 rounded border border-zinc-800 p-2">
-          <p class="text-xs text-violet-300">{{ entry.name ?? 'component' }} #{{ entry.componentId ?? '?' }} · {{ bytes(entry.bytes) }}</p>
-          <p v-if="entry.commitIds?.length" class="mt-1 text-[11px] text-sky-400">
-            commits {{ entry.commitIds.map((id) => id.slice(0, 8)).join(', ') }}
-          </p>
-          <pre v-if="entry.updates !== undefined" class="mt-2 overflow-auto text-xs text-zinc-400">updates {{ JSON.stringify(entry.updates, null, 2) }}</pre>
-          <pre v-if="entry.calls !== undefined" class="mt-2 overflow-auto text-xs text-zinc-400">calls {{ JSON.stringify(entry.calls, null, 2) }}</pre>
-          <pre v-if="entry.data !== undefined" class="mt-2 max-h-48 overflow-auto text-xs text-zinc-500">sent {{ JSON.stringify(entry.data, null, 2) }}</pre>
-          <template v-for="(returned, returnedIndex) in selected.terminal?.type === 'request:success' ? selected.terminal.entries.filter((item) => item.componentId === entry.componentId) : []" :key="`${selected.requestId}-response-${returnedIndex}`">
-            <p v-if="returned.commitIds?.length" class="mt-1 text-[11px] text-sky-400">
-              returned for commits {{ returned.commitIds.map((id) => id.slice(0, 8)).join(', ') }}
+        <div class="flex shrink-0 items-start gap-3 border-b border-border-subtle px-2.5 py-2">
+          <div class="min-w-0 flex-1">
+            <p class="flex items-center gap-2">
+              <span class="wp-truncate font-mono text-body font-semibold"
+                >{{ selected.start?.method ?? '?' }}
+                {{ selected.start?.uri ?? '(request start unavailable)' }}</span
+              >
+              <StatusChip :tone="statusOf(selected).tone" :label="statusOf(selected).label" />
+              <CopyButton
+                v-if="selected.start?.uri"
+                :value="selected.start.uri"
+                label="Copy request URI"
+              />
             </p>
-            <pre v-if="returned.effects !== undefined" class="mt-2 overflow-auto text-xs text-zinc-400">effects {{ JSON.stringify(returned.effects, null, 2) }}</pre>
-            <pre v-if="returned.data !== undefined" class="mt-2 max-h-48 overflow-auto text-xs text-zinc-500">returned {{ JSON.stringify(returned.data, null, 2) }}</pre>
-          </template>
+            <p class="mt-0.5 font-mono text-micro tabular-nums text-text-muted">
+              {{ absoluteTimeMs(selected.ts) }} · ↑ {{ bytes(selected.start?.payloadBytes) }} · ↓
+              {{ bytes(selected.terminal?.responseBytes) }} ·
+              {{ selected.terminal ? duration(selected.terminal.durationMs) : 'pending' }}
+            </p>
+          </div>
+          <div class="flex w-[320px] shrink-0 flex-col gap-1">
+            <CalloutBanner v-if="selected.warned" tone="warning">
+              Large payload — one direction met the 100 KB threshold. Sizes reflect the full body
+              even where detail capture degraded.
+            </CalloutBanner>
+            <CalloutBanner v-if="degraded" tone="degraded">
+              Captured content exceeded the retention cap; only sizes and component identities were
+              kept. <span class="text-text-muted">Normal under heavy traffic — not an error.</span>
+            </CalloutBanner>
+            <CalloutBanner v-if="selected.terminal?.type === 'request:error'" tone="error">
+              {{ selected.terminal.error }}
+            </CalloutBanner>
+          </div>
         </div>
 
-        <h3 class="mt-4 text-xs font-semibold uppercase tracking-wide text-zinc-500">Diff</h3>
-        <p v-if="diffs.length === 0" class="mt-1 text-xs text-zinc-600">no retained state changes to compare</p>
-        <div v-for="group in diffs" :key="group.componentId" class="mt-2">
-          <p class="text-xs text-violet-300">#{{ group.componentId }}</p>
-          <p v-for="change in group.changes" :key="`${change.kind}-${change.path}`" class="text-xs text-zinc-400">
-            <span :class="change.kind === 'changed' ? 'text-amber-400' : change.kind === 'added' ? 'text-emerald-400' : 'text-rose-400'">{{ change.kind }}</span>
-            {{ change.path || '(root)' }}
-          </p>
-        </div>
+        <div class="flex min-h-0 flex-1">
+          <section class="flex min-h-0 min-w-0 flex-1 flex-col">
+            <SectionHeader
+              title="Components in this request"
+              :meta="String(selected.start?.entries.length ?? 0)"
+            />
+            <div class="min-h-0 flex-1 overflow-auto px-2.5 py-2">
+              <!-- Positional keys: entry lists are immutable snapshots per
+                   selected request (componentId can be missing or repeat). -->
+              <article
+                v-for="(entry, entryIndex) in selected.start?.entries ?? []"
+                :key="`${selected.requestId}-${entryIndex}`"
+                class="mb-3"
+              >
+                <p class="flex items-baseline gap-2 font-mono text-small">
+                  <span class="font-semibold">{{ entry.name ?? 'component' }}</span>
+                  <span class="text-micro text-text-muted">{{
+                    entry.componentId ? shortId(entry.componentId) : '—'
+                  }}</span>
+                  <span class="text-micro tabular-nums text-text-muted">{{ bytes(entry.bytes) }}</span>
+                  <span
+                    v-for="commitId in commitRefs(selected, entry)"
+                    :key="commitId"
+                    class="text-micro text-text-link"
+                    >commit {{ shortId(commitId, 8) }}</span
+                  >
+                </p>
 
-        <h3 class="mt-4 text-xs font-semibold uppercase tracking-wide text-zinc-500">Request headers</h3>
-        <p v-for="(header, headerIndex) in selected.start?.headers ?? []" :key="`${selected.requestId}-header-${headerIndex}`" class="text-xs text-zinc-400">{{ header.name }}: {{ header.value }}</p>
+                <div class="mt-1.5 grid grid-cols-2 gap-1.5">
+                  <div>
+                    <p class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">
+                      Updates · client→server
+                    </p>
+                    <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
+                      <p v-if="updateLines(entry.updates).length === 0" class="text-text-muted">—</p>
+                      <p
+                        v-for="(line, i) in updateLines(entry.updates)"
+                        :key="i"
+                        class="wp-truncate text-text-secondary"
+                      >
+                        {{ line }}
+                      </p>
+                    </div>
+                  </div>
+                  <div>
+                    <p class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">
+                      Calls · method + params
+                    </p>
+                    <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
+                      <p v-if="callLines(entry.calls).length === 0" class="text-text-muted">—</p>
+                      <p
+                        v-for="(line, i) in callLines(entry.calls)"
+                        :key="i"
+                        class="wp-truncate text-text-secondary"
+                      >
+                        {{ line }}
+                      </p>
+                    </div>
+                  </div>
+
+                  <template v-for="(returned, r) in returnedFor(selected, entry.componentId)" :key="r">
+                    <div>
+                      <p
+                        class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted"
+                      >
+                        Effects · updates returned
+                      </p>
+                      <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
+                        <p v-if="effectLines(returned.effects).length === 0" class="text-text-muted">
+                          —
+                        </p>
+                        <p
+                          v-for="(line, i) in effectLines(returned.effects)"
+                          :key="i"
+                          class="wp-truncate text-text-secondary"
+                        >
+                          {{ line }}
+                        </p>
+                      </div>
+                    </div>
+                    <div>
+                      <p
+                        class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted"
+                      >
+                        Dispatched events
+                      </p>
+                      <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
+                        <p
+                          v-if="dispatchedEventLines(returned.effects).length === 0"
+                          class="text-text-muted"
+                        >
+                          —
+                        </p>
+                        <p
+                          v-for="(line, i) in dispatchedEventLines(returned.effects)"
+                          :key="i"
+                          class="wp-truncate text-text-secondary"
+                        >
+                          {{ line }}
+                        </p>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </article>
+
+              <template v-if="diffs.length > 0">
+                <p class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">
+                  Diff
+                </p>
+                <div v-for="group in diffs" :key="group.componentId" class="mt-1">
+                  <p class="font-mono text-micro text-text-muted">{{ shortId(group.componentId) }}</p>
+                  <p
+                    v-for="change in group.changes"
+                    :key="`${change.kind}-${change.path}`"
+                    class="flex items-baseline gap-2 font-mono text-micro"
+                    :class="DIFF_CLASS[change.kind]"
+                  >
+                    <span class="w-3 text-center">{{ DIFF_GLYPH[change.kind] }}</span>
+                    <span class="w-14">{{ change.kind }}</span>
+                    <span class="wp-truncate text-text-secondary">{{ change.path || '(root)' }}</span>
+                  </p>
+                </div>
+              </template>
+            </div>
+          </section>
+
+          <aside class="flex w-[320px] shrink-0 flex-col border-l border-border-subtle">
+            <div class="min-h-0 flex-1 overflow-auto">
+              <SectionHeader title="Request headers" />
+              <div class="px-2.5 py-1.5">
+                <p
+                  v-if="(selected.start?.headers.length ?? 0) === 0"
+                  class="text-micro text-text-muted"
+                >
+                  No headers retained.
+                </p>
+                <p
+                  v-for="(header, headerIndex) in selected.start?.headers ?? []"
+                  :key="`${selected.requestId}-h${headerIndex}`"
+                  class="flex gap-1.5 font-mono text-micro"
+                >
+                  <span class="shrink-0 text-text-secondary">{{ header.name }}:</span>
+                  <span class="wp-truncate text-text-primary">{{ header.value }}</span>
+                </p>
+              </div>
+
+              <template v-if="redirects.length > 0 || downloads.length > 0">
+                <SectionHeader title="Effects" />
+                <div class="flex flex-col gap-1 px-2.5 py-1.5">
+                  <CalloutBanner v-for="(redirect, i) in redirects" :key="`r${i}`" tone="info">
+                    A redirect was returned:
+                    <span class="font-mono">{{ redirect.url }}</span>
+                    <span v-if="redirect.viaNavigate" class="text-text-muted"> · via navigate</span>
+                  </CalloutBanner>
+                  <CalloutBanner v-for="(download, i) in downloads" :key="`d${i}`" tone="info">
+                    A file download was returned:
+                    <span class="font-mono">{{ download.name ?? '(unnamed)' }}</span>
+                    <span v-if="download.contentType" class="text-text-muted">
+                      · {{ download.contentType }}</span
+                    >
+                  </CalloutBanner>
+                </div>
+              </template>
+
+              <template v-if="htmlExcerptEntry?.htmlExcerpt">
+                <SectionHeader title="Response HTML" />
+                <div class="px-2.5 py-1.5">
+                  <p
+                    class="rounded-control bg-surface-inset px-1.5 py-1 text-micro text-text-secondary"
+                  >
+                    showing the first {{ bytes(HTML_EFFECT_EXCERPT_CAP) }} of
+                    {{ bytes(htmlTotalBytes) }}
+                  </p>
+                  <pre
+                    class="mt-1 max-h-64 overflow-auto rounded-control bg-surface-inset p-1.5 font-mono text-micro text-text-secondary"
+                    >{{ htmlExcerptEntry.htmlExcerpt }}</pre
+                  >
+                </div>
+              </template>
+            </div>
+          </aside>
+        </div>
       </template>
-    </section>
-  </div>
+    </template>
+  </SplitPane>
 </template>

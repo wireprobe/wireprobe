@@ -1,7 +1,20 @@
 <script setup lang="ts">
 /**
- * Recursive state row (M3): mirrored scalar leaves are explicitly editable;
- * depth/size stubs can be fetched into a panel-local in-place cache.
+ * Recursive state row (M3; redesigned in M5 §1/§2).
+ *
+ * 22px nested rows on the token type scale. Value types are encoded by
+ * COLOUR alone for scalars — they sit adjacent in a dense tree, and a badge
+ * per scalar would double-encode what the colour already says. Class types
+ * (`Collection`, a model class) do get an outlined neutral badge, because
+ * their name is information the colour cannot carry.
+ *
+ * Nesting uses an indent guide rather than padding, so six levels stay
+ * readable at 400px panel width.
+ *
+ * Mirrored scalar leaves are explicitly editable; depth/size stubs can be
+ * fetched into a panel-local in-place cache. Every command outcome —
+ * pending, error, and the real third state, indeterminate — is attached to
+ * the row it belongs to.
  */
 import { computed, ref } from 'vue';
 import { ALPINE_WIRE_MARKER, type JsonValue } from '../../../protocol';
@@ -11,6 +24,9 @@ import { useCommandsStore } from '../stores/commands';
 import { useConnectionStore } from '../stores/connection';
 import { useUiStore } from '../stores/ui';
 import { canDispatchCommands, isEditableLeaf, parseScalarEdit } from '../viewmodel/editing';
+import CopyButton from './ui/CopyButton.vue';
+import TypeBadge from './ui/TypeBadge.vue';
+import WpIcon from './ui/WpIcon.vue';
 
 const props = withDefaults(defineProps<{
   componentId: string;
@@ -79,23 +95,22 @@ const entries = computed((): { key: string; segment: string | number; child: Jso
 
 const containerLabel = computed(() => {
   if (Array.isArray(props.value)) return `Array(${entries.value.length})`;
-  return entries.value.length === 0 ? '{}' : `Object{${entries.value.length}}`;
+  return entries.value.length === 0 ? 'Object{}' : `Object{${entries.value.length}}`;
 });
 
 const expanded = computed(() => ui.isExpanded(props.componentId, props.path));
-
 const badge = computed(() => props.badges[props.path] ?? null);
 
 const scalarClass = computed(() => {
   switch (typeof props.value) {
     case 'string':
-      return 'text-emerald-400';
+      return 'text-value-string';
     case 'number':
-      return 'text-sky-400';
+      return 'text-value-number';
     case 'boolean':
-      return 'text-amber-400';
+      return 'text-value-boolean';
     default:
-      return 'text-zinc-500'; // null
+      return 'text-value-null italic'; // null
   }
 });
 
@@ -103,18 +118,21 @@ const scalarDisplay = computed(() =>
   typeof props.value === 'string' ? JSON.stringify(props.value) : String(props.value),
 );
 
-const canDispatch = computed(
-  () => canDispatchCommands(connection.status, connection.syncing),
-);
-const isEditableScalar = computed(
-  () => props.editable && isEditableLeaf(props.value),
-);
+/** What the copy affordance yields: the exact mirrored value, as JSON. */
+const copyValue = computed(() => {
+  try {
+    return JSON.stringify(props.value) ?? String(props.value);
+  } catch {
+    return String(props.value);
+  }
+});
+
+const canDispatch = computed(() => canDispatchCommands(connection.status, connection.syncing));
+const isEditableScalar = computed(() => props.editable && isEditableLeaf(props.value));
 const setCommand = computed(() => commands.latestFor(props.componentId, 'set', props.path));
 const inspectCommand = computed(() => commands.latestFor(props.componentId, 'inspect', props.path));
 const cached = computed(() =>
-  props.readInspectionCache
-    ? commands.inspectedValue(props.componentId, props.path)
-    : undefined,
+  props.readInspectionCache ? commands.inspectedValue(props.componentId, props.path) : undefined,
 );
 const inspectable = computed(() => props.allowInspect && isInspectableStub(props.value));
 const cachedTooLarge = computed(
@@ -158,77 +176,159 @@ function toggleBoolean(): void {
 
 <template>
   <div>
-    <div class="flex items-baseline gap-1.5 py-0.5" :style="{ paddingLeft: `${depth * 1.25}rem` }">
+    <div class="group flex h-5.5 items-center gap-1.5 pr-2 font-mono text-small">
       <button
         v-if="isContainer && entries.length > 0"
-        class="w-3 text-zinc-500 hover:text-zinc-300"
+        type="button"
+        class="wp-focus flex w-3 shrink-0 cursor-default items-center justify-center rounded-badge text-text-muted hover:text-text-primary"
+        :aria-expanded="expanded"
+        :aria-label="expanded ? `Collapse ${name}` : `Expand ${name}`"
         @click="ui.toggleExpanded(componentId, path)"
       >
-        {{ expanded ? '▾' : '▸' }}
+        <WpIcon :name="expanded ? 'cd' : 'cr'" :size="12" />
       </button>
-      <span v-else class="w-3" />
-      <span class="text-violet-300">{{ name }}</span>
-      <span
-        v-if="badge"
-        class="rounded bg-violet-950 px-1 text-[10px] uppercase tracking-wide text-violet-400"
+      <span v-else class="w-3 shrink-0" />
+
+      <span class="shrink-0 text-value-prop">{{ name }}</span>
+      <TypeBadge v-if="badge" :label="badge" />
+      <span class="shrink-0 text-text-muted">:</span>
+
+      <span v-if="alpineWire" class="wp-truncate text-accent-text"
+        >bound to Livewire #{{ alpineWire }}</span
       >
-        {{ badge }}
-      </span>
-      <span class="text-zinc-600">:</span>
-      <span v-if="alpineWire" class="text-violet-400">bound to Livewire #{{ alpineWire }}</span>
-      <span v-else-if="stub" class="italic text-zinc-500" :title="stub.path">{{ stubLabel }}</span>
-      <span v-else-if="isContainer" class="text-zinc-400">{{ containerLabel }}</span>
-      <span v-else :class="scalarClass">{{ scalarDisplay }}</span>
+      <span
+        v-else-if="stub"
+        class="wp-truncate italic text-value-stub"
+        :title="stub.path"
+        >{{ stubLabel }}</span
+      >
+      <span v-else-if="isContainer" class="shrink-0 text-text-secondary">{{ containerLabel }}</span>
+      <template v-else>
+        <span v-if="!editing" class="wp-truncate" :class="scalarClass">{{ scalarDisplay }}</span>
+        <span v-else class="flex shrink-0 items-center gap-1">
+          <input
+            v-model="draft"
+            class="wp-focus-inset h-4.5 min-w-0 rounded-control border border-border-focus bg-surface-inset px-1.5 font-mono text-small text-text-primary outline-none"
+            :aria-label="`New value for ${name}`"
+            :disabled="!canDispatch"
+            @keyup.enter="confirmEdit"
+            @keyup.esc="cancelEdit"
+          />
+          <button
+            type="button"
+            class="wp-focus flex h-4.5 w-4.5 cursor-default items-center justify-center rounded-control bg-accent text-on-accent"
+            aria-label="Confirm edit"
+            title="Confirm"
+            :disabled="!canDispatch"
+            @click="confirmEdit"
+          >
+            <WpIcon name="check" :size="11" />
+          </button>
+          <button
+            type="button"
+            class="wp-focus flex h-4.5 w-4.5 cursor-default items-center justify-center rounded-control border border-border-strong text-text-secondary"
+            aria-label="Cancel edit"
+            title="Cancel"
+            @click="cancelEdit"
+          >
+            <WpIcon name="x" :size="11" />
+          </button>
+        </span>
+      </template>
+
       <button
         v-if="inspectable"
-        class="rounded bg-zinc-800 px-1.5 text-[10px] text-violet-300 disabled:opacity-40"
+        type="button"
+        class="wp-focus wp-transition ml-1 inline-flex h-4 shrink-0 cursor-default items-center rounded-control border border-border-strong px-1.5 text-micro text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:border-border-subtle disabled:text-text-disabled"
         :disabled="!canDispatch || inspectCommand?.status === 'pending'"
         @click="panel.inspect(componentId, path)"
       >
-        {{ inspectCommand?.status === 'pending' ? 'inspecting…' : 'inspect' }}
+        {{ inspectCommand?.status === 'pending' ? 'Inspecting…' : 'Inspect' }}
       </button>
-      <button
-        v-if="isEditableScalar && typeof value !== 'boolean' && !editing"
-        class="text-[10px] text-zinc-500 hover:text-violet-300 disabled:opacity-40"
-        :disabled="!canDispatch || setCommand?.status === 'pending'"
-        @click="beginEdit"
-      >edit</button>
-      <button
-        v-if="isEditableScalar && typeof value === 'boolean'"
-        class="text-[10px] text-zinc-500 hover:text-violet-300 disabled:opacity-40"
-        :disabled="!canDispatch || setCommand?.status === 'pending'"
-        @click="toggleBoolean"
-      >toggle</button>
-      <span v-if="setCommand?.status === 'pending'" class="text-[10px] text-sky-400">pending</span>
-      <span v-else-if="setCommand?.status === 'indeterminate'" class="text-[10px] text-amber-400">indeterminate</span>
+
+      <!-- Row-hover affordances, right-aligned so the value column never moves. -->
+      <span class="ml-auto flex shrink-0 items-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
+        <button
+          v-if="isEditableScalar && typeof value !== 'boolean' && !editing"
+          type="button"
+          class="wp-focus flex h-4.5 w-4.5 cursor-default items-center justify-center rounded-control text-text-muted hover:bg-surface-hover hover:text-text-primary disabled:text-text-disabled"
+          :aria-label="`Edit ${name}`"
+          title="Edit"
+          :disabled="!canDispatch || setCommand?.status === 'pending'"
+          @click="beginEdit"
+        >
+          <WpIcon name="edit" :size="11" />
+        </button>
+        <button
+          v-if="isEditableScalar && typeof value === 'boolean'"
+          type="button"
+          class="wp-focus wp-transition inline-flex h-4.5 shrink-0 cursor-default items-center rounded-control border border-border-strong px-1.5 text-micro text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:border-border-subtle disabled:text-text-disabled"
+          :disabled="!canDispatch || setCommand?.status === 'pending'"
+          @click="toggleBoolean"
+        >
+          Toggle
+        </button>
+        <CopyButton :value="copyValue" :label="`Copy ${name}`" />
+      </span>
+
+      <!-- Inline command outcome, attached to the row it belongs to. -->
+      <span
+        v-if="setCommand?.status === 'pending'"
+        class="flex shrink-0 items-center gap-1 text-status-pending-text"
+      >
+        <WpIcon name="clock" :size="11" />
+        <span class="font-ui text-micro italic text-text-muted">applying…</span>
+      </span>
+      <span
+        v-else-if="setCommand?.status === 'indeterminate'"
+        class="flex shrink-0 items-center gap-1 text-status-neutral-text"
+        title="unconfirmed — the change may not have applied"
+      >
+        <WpIcon name="quest" :size="11" />
+        <span class="font-ui text-micro text-text-muted">unconfirmed</span>
+      </span>
     </div>
-    <div v-if="editing" class="flex gap-1 py-1" :style="{ paddingLeft: `${(depth + 1) * 1.25}rem` }">
-      <input
-        v-model="draft"
-        class="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 text-zinc-200"
-        :disabled="!canDispatch"
-        @keyup.enter="confirmEdit"
-        @keyup.esc="cancelEdit"
+
+    <p
+      v-if="validationError"
+      class="flex items-center gap-1 pl-4 font-ui text-micro text-status-error-text"
+    >
+      <WpIcon name="x" :size="10" />{{ validationError }}
+    </p>
+    <p
+      v-if="setCommand?.status === 'error'"
+      class="flex items-center gap-1 pl-4 font-ui text-micro text-status-error-text"
+    >
+      <WpIcon name="x" :size="10" />{{ setCommand.error }}
+    </p>
+    <p
+      v-if="inspectCommand?.status === 'error'"
+      class="flex items-center gap-1 pl-4 font-ui text-micro text-status-error-text"
+    >
+      <WpIcon name="x" :size="10" />{{ inspectCommand.error }}
+    </p>
+    <p v-if="cachedTooLarge" class="pl-4 font-ui text-micro text-text-muted">
+      too large to inspect — {{ cachedSize }} bytes
+    </p>
+
+    <div
+      v-if="!cachedTooLarge && cached !== undefined"
+      class="ml-3 border-l border-border-subtle pl-[7px]"
+    >
+      <StateNode
+        :component-id="componentId"
+        name="inspected"
+        :path="path"
+        :value="cached"
+        :badges="badges"
+        :depth="depth + 1"
+        :editable="false"
+        :allow-inspect="true"
+        :read-inspection-cache="false"
       />
-      <button class="rounded bg-violet-700 px-2 text-xs text-white" :disabled="!canDispatch" @click="confirmEdit">set</button>
     </div>
-    <p v-if="validationError" class="text-xs text-rose-400" :style="{ paddingLeft: `${(depth + 1) * 1.25}rem` }">{{ validationError }}</p>
-    <p v-if="setCommand?.status === 'error'" class="text-xs text-rose-400" :style="{ paddingLeft: `${(depth + 1) * 1.25}rem` }">{{ setCommand.error }}</p>
-    <p v-if="inspectCommand?.status === 'error'" class="text-xs text-rose-400" :style="{ paddingLeft: `${(depth + 1) * 1.25}rem` }">{{ inspectCommand.error }}</p>
-    <p v-if="cachedTooLarge" class="text-xs text-amber-400" :style="{ paddingLeft: `${(depth + 1) * 1.25}rem` }">too large to inspect — {{ cachedSize }} bytes</p>
-    <StateNode
-      v-else-if="cached !== undefined"
-      :component-id="componentId"
-      name="inspected"
-      :path="path"
-      :value="cached"
-      :badges="badges"
-      :depth="depth + 1"
-      :editable="false"
-      :allow-inspect="true"
-      :read-inspection-cache="false"
-    />
-    <template v-if="isContainer && expanded">
+
+    <div v-if="isContainer && expanded" class="ml-3 border-l border-border-subtle pl-[7px]">
       <StateNode
         v-for="entry in entries"
         :key="entry.key"
@@ -241,6 +341,6 @@ function toggleBoolean(): void {
         :editable="editable"
         :allow-inspect="allowInspect"
       />
-    </template>
+    </div>
   </div>
 </template>

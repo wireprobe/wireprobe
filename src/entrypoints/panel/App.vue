@@ -1,25 +1,48 @@
 <script setup lang="ts">
 /**
- * Panel shell (M3): connection status header + Components / Timeline / Requests
- * primary views with a compact Diagnostics view. Version-agnostic — it
- * renders whatever normalized data is available and never branches on the
- * Livewire version for behavior (the header label is display only).
+ * Panel shell (M5 §1). Header + tab bar + the five views.
+ *
+ * Version-agnostic: it renders whatever normalized data is available and
+ * never branches on the Livewire version. The detected version appears in the
+ * status label and nowhere else — one of the two permitted sites.
+ *
+ * The shell also owns the three cross-cutting drivers: the devtools theme
+ * signal, the on-page highlight heartbeat, and the auto-refresh scheduler
+ * (including every one of its stop conditions).
  */
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
+import { AutoRefreshScheduler, MAX_CONCURRENT } from './auto-refresh';
+import CountBadge from './components/ui/CountBadge.vue';
+import IconSprite from './components/ui/IconSprite.vue';
+import PulseDot from './components/ui/PulseDot.vue';
+import SegmentedControl from './components/ui/SegmentedControl.vue';
+import WpButton from './components/ui/WpButton.vue';
+import WpIcon from './components/ui/WpIcon.vue';
+import { HighlightDriver } from './highlight';
 import { panel } from './port';
+import { useCommandsStore } from './stores/commands';
 import { useConnectionStore } from './stores/connection';
 import { useMirrorStore } from './stores/mirror';
-import { useUiStore, type PanelTab } from './stores/ui';
+import { PANEL_TABS, useUiStore, type PanelTab } from './stores/ui';
+import { applyTheme, readThemeSignal } from './theme';
+import { buildEventRows, filterEventRows } from './viewmodel/events';
+import { deriveRequestRows } from './viewmodel/requests';
+import { buildTimeline } from './viewmodel/timeline';
 import ComponentsView from './views/ComponentsView.vue';
 import DiagnosticsView from './views/DiagnosticsView.vue';
+import EventsView from './views/EventsView.vue';
 import RequestsView from './views/RequestsView.vue';
 import TimelineView from './views/TimelineView.vue';
 
 const connection = useConnectionStore();
 const mirror = useMirrorStore();
+const commands = useCommandsStore();
 const ui = useUiStore();
 
+// --- connection presentation ----------------------------------------------
+
 const statusLabel = computed(() => {
+  if (connection.syncing) return 'Syncing…';
   switch (connection.status) {
     case 'connecting':
       return 'Connecting…';
@@ -38,54 +61,249 @@ const statusLabel = computed(() => {
 });
 
 const statusTone = computed(() => {
+  if (connection.syncing) return 'bg-status-pending-text';
   switch (connection.status) {
     case 'connected':
-      return 'bg-emerald-500';
+      return 'bg-status-success-text';
     case 'inaccessible':
+      return 'bg-status-error-text';
     case 'unsupported':
-      return 'bg-amber-500';
+      return 'bg-status-unsupported-text';
     case 'no-livewire':
-      return 'bg-zinc-500';
+      return 'bg-status-neutral-text';
+    case 'disconnected':
+      return 'bg-status-warning-text';
     default:
-      return 'bg-sky-500';
+      return 'bg-status-pending-text';
   }
 });
 
-const tabs: { id: PanelTab; label: string }[] = [
-  { id: 'components', label: 'Components' },
-  { id: 'timeline', label: 'Timeline' },
-  { id: 'requests', label: 'Requests' },
-  { id: 'diagnostics', label: 'Diagnostics' },
-];
+/** Only states that are genuinely still moving pulse. */
+const statusPulses = computed(
+  () =>
+    connection.syncing ||
+    connection.status === 'connecting' ||
+    connection.status === 'disconnected',
+);
+
+// --- live tab counts (panel-local derivation) ------------------------------
+
+const eventCount = computed(
+  () =>
+    filterEventRows(buildEventRows(mirror.events), {
+      showLifecycle: ui.prefs.showLifecycleEvents,
+      clearedAt: ui.eventsClearedAt,
+    }).length,
+);
+
+const timelineCount = computed(
+  () => buildTimeline(mirror.events).filter((row) => rowTs(row) > ui.timelineClearedAt).length,
+);
+
+function rowTs(row: ReturnType<typeof buildTimeline>[number]): number {
+  if (row.kind === 'commit') return row.startTs ?? 0;
+  if (row.kind === 'action') return row.startTs ?? row.terminalTs ?? 0;
+  return row.ts;
+}
+
+const requestCount = computed(() => deriveRequestRows(mirror.events).length);
+
+const counts = computed<Record<PanelTab, number>>(() => ({
+  components: mirror.components.length,
+  events: eventCount.value,
+  timeline: timelineCount.value,
+  requests: requestCount.value,
+  diagnostics: connection.lifecycle.length,
+}));
+
+// --- theme -----------------------------------------------------------------
+
+function bootTheme(): void {
+  const signal = readThemeSignal(
+    (browser as unknown as { devtools?: { panels?: unknown } }).devtools?.panels as never,
+  );
+  const resolve = (): void => {
+    const override = ui.prefs.themeOverride;
+    const theme = signal.hasSignal ? signal.theme : (override ?? signal.theme);
+    ui.setTheme(theme, signal.hasSignal);
+    applyTheme(document.documentElement, theme);
+  };
+  resolve();
+  signal.subscribe((theme) => {
+    ui.setTheme(theme, true);
+    applyTheme(document.documentElement, theme);
+  });
+}
+
+watch(
+  () => ui.prefs.themeOverride,
+  () => {
+    if (ui.themeFollowsDevtools) return; // the browser's signal wins
+    const theme = ui.prefs.themeOverride ?? ui.theme;
+    ui.setTheme(theme, false);
+    applyTheme(document.documentElement, theme);
+  },
+);
+
+// --- on-page highlight -----------------------------------------------------
+
+const highlight = new HighlightDriver(panel, {
+  setTimer: (callback, delay) => window.setTimeout(callback, delay),
+  clearTimer: (timer) => window.clearTimeout(timer),
+});
+
+watch(
+  () => ui.highlightTarget(),
+  (next) => highlight.set(next?.target ?? null),
+  { deep: true },
+);
+
+// A highlight is only meaningful while the panel is showing it; the moment
+// the devtools tab is hidden or the panel unmounts, nothing may stay drawn on
+// the user's page.
+function onVisibilityChange(): void {
+  if (document.visibilityState !== 'hidden') return;
+  highlight.stop();
+  ui.setHovered(null);
+  ui.setHighlightAll(false);
+  autoRefresh.stopAll();
+}
+
+// --- auto-refresh ----------------------------------------------------------
+
+const autoRefresh = new AutoRefreshScheduler({
+  setTimer: (callback, delay) => window.setTimeout(callback, delay),
+  clearTimer: (timer) => window.clearTimeout(timer),
+  onChange: (active) => ui.setAutoRefreshing(active),
+  tick: (componentId) => {
+    // One predicate for every stop condition: a previous refresh that failed
+    // or went indeterminate, a component that vanished, or a connection that
+    // cannot currently accept commands (panel.call returns false then).
+    const previous = commands.latestFor(componentId, 'call');
+    if (
+      previous?.method === '$refresh' &&
+      (previous.status === 'error' || previous.status === 'indeterminate')
+    ) {
+      return false;
+    }
+    if (!mirror.components.some((component) => component.id === componentId)) return false;
+    return panel.call(componentId, '$refresh', []);
+  },
+});
+
+function toggleAutoRefresh(componentId: string): void {
+  if (autoRefresh.isActive(componentId)) {
+    autoRefresh.stop(componentId);
+    ui.refuseAutoRefresh(null);
+    return;
+  }
+  const outcome = autoRefresh.start(componentId);
+  ui.refuseAutoRefresh(outcome === 'at-cap' ? componentId : null);
+}
+
+// Session change and navigation both replace the registry wholesale; a
+// schedule pointed at the old one must not survive either.
+watch(
+  () => mirror.sessionId,
+  () => autoRefresh.stopAll(),
+);
+watch(
+  () => mirror.components.map((component) => component.id),
+  (ids) => autoRefresh.pruneAgainst(ids),
+);
+watch(
+  () => connection.status,
+  (status) => {
+    if (status !== 'connected') autoRefresh.stopAll();
+  },
+);
+
+onMounted(() => {
+  ui.loadPrefs();
+  bootTheme();
+  document.addEventListener('visibilitychange', onVisibilityChange);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', onVisibilityChange);
+  highlight.stop();
+  autoRefresh.stopAll();
+});
+
+defineExpose({ autoRefresh, toggleAutoRefresh, highlight });
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-zinc-900 font-mono text-sm text-zinc-200">
-    <header class="flex items-center gap-3 border-b border-zinc-700 px-4 py-2">
-      <span class="inline-block h-2.5 w-2.5 rounded-full" :class="statusTone" />
-      <span class="font-semibold">Wireprobe</span>
-      <nav class="flex gap-1">
-        <button
-          v-for="tab in tabs"
-          :key="tab.id"
-          class="rounded px-2 py-0.5 hover:bg-zinc-800"
-          :class="ui.activeTab === tab.id ? 'bg-zinc-800 text-violet-300' : 'text-zinc-400'"
-          @click="ui.setTab(tab.id)"
-        >
-          {{ tab.label }}
-        </button>
-      </nav>
-      <span class="ml-auto text-xs text-zinc-500">{{ statusLabel }}</span>
-      <button
+  <div class="flex h-full min-h-0 flex-col bg-surface-app text-body text-text-primary">
+    <IconSprite />
+
+    <header
+      class="wp-focus-app flex h-8 shrink-0 items-center gap-3 border-b border-border-subtle px-2"
+    >
+      <span class="flex items-center gap-1.5 font-semibold">
+        <WpIcon name="probe" :size="14" class="text-accent" />
+        Wireprobe
+      </span>
+      <span class="h-4 w-px bg-border-subtle" />
+
+      <span class="flex items-center gap-1.5">
+        <PulseDot :tone="statusTone" :pulse="statusPulses" />
+        <span class="text-small text-text-secondary">{{ statusLabel }}</span>
+      </span>
+      <WpButton
         v-if="connection.status === 'inaccessible'"
-        class="rounded bg-violet-600 px-2 py-0.5 text-xs text-white hover:bg-violet-500"
+        variant="secondary"
         @click="panel.retry()"
+        >Retry</WpButton
       >
-        Retry
-      </button>
+
+      <nav class="flex h-full items-stretch" aria-label="Panel sections">
+        <template v-for="(tab, index) in PANEL_TABS" :key="tab.id">
+          <span v-if="tab.id === 'diagnostics'" class="my-1.5 mx-1 w-px bg-border-subtle" />
+          <button
+            type="button"
+            class="wp-focus wp-focus-app wp-transition flex cursor-default items-center gap-1.5 px-[11px] text-body"
+            :class="[
+              ui.activeTab === tab.id
+                ? 'text-accent-text shadow-[inset_0_-2px_0_var(--color-accent)]'
+                : tab.id === 'diagnostics'
+                  ? 'text-text-muted hover:text-text-secondary'
+                  : 'text-text-secondary hover:text-text-primary',
+            ]"
+            :aria-current="ui.activeTab === tab.id ? 'page' : undefined"
+            @click="ui.setTab(tab.id)"
+          >
+            {{ tab.label }}
+            <CountBadge :count="counts[tab.id]" :active="ui.activeTab === tab.id" />
+          </button>
+          <span v-if="index === -1" />
+        </template>
+      </nav>
+
+      <span class="ml-auto flex items-center gap-2">
+        <span
+          v-if="ui.autoRefreshing.length > 0"
+          class="flex h-5 items-center gap-1.5 rounded-control border border-border-strong px-2 text-small tabular-nums text-text-secondary"
+          :title="`${ui.autoRefreshing.length} of ${MAX_CONCURRENT} components auto-refreshing`"
+        >
+          <PulseDot tone="bg-accent" :size="6" pulse />
+          auto-refreshing {{ ui.autoRefreshing.length }}
+        </span>
+        <SegmentedControl
+          v-if="!ui.themeFollowsDevtools"
+          label="Panel theme"
+          :model-value="ui.prefs.themeOverride ?? ui.theme"
+          :options="[
+            { value: 'light', label: 'Light' },
+            { value: 'dark', label: 'Dark' },
+          ]"
+          @update:model-value="ui.setThemeOverride($event as 'light' | 'dark')"
+        />
+      </span>
     </header>
 
-    <ComponentsView v-if="ui.activeTab === 'components'" />
+    <ComponentsView v-if="ui.activeTab === 'components'" :toggle-auto-refresh="toggleAutoRefresh" />
+    <EventsView v-else-if="ui.activeTab === 'events'" />
     <TimelineView v-else-if="ui.activeTab === 'timeline'" />
     <RequestsView v-else-if="ui.activeTab === 'requests'" />
     <DiagnosticsView v-else />

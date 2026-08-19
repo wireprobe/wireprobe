@@ -66,9 +66,7 @@ describe('StateNode editing', () => {
     app.mount(target);
     await nextTick();
 
-    const editButton = [...target.querySelectorAll('button')].find(
-      (b) => b.textContent === 'edit',
-    )!;
+    const editButton = target.querySelector<HTMLButtonElement>('[aria-label="Edit count"]')!;
     editButton.click();
     await nextTick();
 

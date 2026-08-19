@@ -7,8 +7,7 @@
  */
 import WpIcon from './WpIcon.vue';
 import type { IconName } from './icons';
-
-export type Provenance = 'server' | 'dom' | 'lifecycle';
+import type { Provenance } from './types';
 
 withDefaults(defineProps<{ provenance: Provenance; long?: boolean }>(), { long: false });
 

@@ -61,6 +61,20 @@ export function isInspectableStub(value: unknown): value is SerializedStub {
   return isSerializedStub(value) && (value.reason === 'depth' || value.reason === 'size');
 }
 
+/**
+ * True when a serialized value carries a stub ANYWHERE inside it — i.e. part
+ * of it was elided at capture time. Replay refuses such payloads (M5 §3): a
+ * truncated dispatch would send data the page never actually saw.
+ */
+export function containsStub(value: JsonValue): boolean {
+  if (isSerializedStub(value)) return true;
+  if (Array.isArray(value)) return value.some(containsStub);
+  if (typeof value === 'object' && value !== null) {
+    return Object.values(value).some(containsStub);
+  }
+  return false;
+}
+
 const utf8 = new TextEncoder();
 
 const byteLength = (text: string): number => utf8.encode(text).length;

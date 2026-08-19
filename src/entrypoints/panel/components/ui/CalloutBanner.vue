@@ -6,8 +6,7 @@
  */
 import WpIcon from './WpIcon.vue';
 import type { IconName } from './icons';
-
-export type CalloutTone = 'info' | 'warning' | 'error' | 'degraded';
+import type { CalloutTone } from './types';
 
 defineProps<{ tone: CalloutTone }>();
 

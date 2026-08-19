@@ -38,7 +38,7 @@ async function render(component: ComponentSnapshot): Promise<{ text: string; unm
   useMirrorStore().components = [component];
   useUiStore().select(component.id);
   const target = document.createElement('div');
-  const app = createApp(ComponentsView);
+  const app = createApp(ComponentsView, { toggleAutoRefresh: () => {} });
   app.use(pinia);
   app.mount(target);
   await nextTick();

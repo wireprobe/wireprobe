@@ -9,10 +9,7 @@
 import { computed } from 'vue';
 import WpIcon from './WpIcon.vue';
 import type { IconName } from './icons';
-
-export type StatusTone =
-  | 'success' | 'error' | 'warning' | 'pending'
-  | 'skipped' | 'cancelled' | 'neutral' | 'unsupported';
+import type { StatusTone } from './types';
 
 const props = withDefaults(
   defineProps<{ tone: StatusTone; label?: string; compact?: boolean; title?: string }>(),

@@ -1,6 +1,7 @@
 /** Request rows and within-row snapshot diffs derived from mirrored history. */
 
 import type {
+  JsonRecord,
   JsonValue,
   NormalizedEvent,
   RequestErrorEvent,
@@ -11,6 +12,7 @@ import type {
 } from '../../../protocol';
 import { REQUEST_SIZE_WARNING_BYTES } from '../../../shared/requests/constants';
 import { isSerializedStub, joinPath } from '../../../shared/serialization';
+import { bytes as formatBytes } from './format';
 
 export interface RequestRow {
   requestId: string;
@@ -155,3 +157,128 @@ export function diffRequestRow(row: RequestRow): ComponentRequestDiff[] {
   }
   return diffs.sort((a, b) => stableCompare(a.componentId, b.componentId));
 }
+
+// ---------------------------------------------------------------------------
+// Per-entry information design (M5 §4). These turn the JSON blocks M3 already
+// captures into the four labelled reads the design calls for. Every one of
+// them renders ONLY what was captured — nothing is inferred or filled in.
+
+const MAX_LINES = 200;
+
+const scalar = (value: JsonValue): string => {
+  if (isSerializedStub(value)) {
+    switch (value.reason) {
+      case 'size':
+        return `[${value.type} capped — ${value.size} bytes]`;
+      case 'depth':
+        return `[${value.type} beyond depth limit]`;
+      case 'cycle':
+        return '[circular reference]';
+      default:
+        return value.preview ?? `[${value.type}]`;
+    }
+  }
+  if (typeof value === 'string') return JSON.stringify(value);
+  return String(value);
+};
+
+/** `manifest.0.qty = 14` — one line per changed leaf the client sent up. */
+export function updateLines(updates: JsonValue | undefined): string[] {
+  if (updates === undefined) return [];
+  const lines: string[] = [];
+  const walk = (value: JsonValue, path: string): void => {
+    if (lines.length >= MAX_LINES) return;
+    if (
+      typeof value === 'object' &&
+      value !== null &&
+      !isSerializedStub(value) &&
+      Object.keys(value).length > 0
+    ) {
+      for (const [key, child] of Object.entries(value)) {
+        walk(child as JsonValue, joinPath(path, Array.isArray(value) ? Number(key) : key));
+      }
+      return;
+    }
+    lines.push(`${path || '(root)'} = ${scalar(value)}`);
+  };
+  walk(updates, '');
+  return lines;
+}
+
+/** `jettison(3)` — method plus its captured arguments. */
+export function callLines(calls: readonly { method: string; params: JsonValue }[] | undefined): string[] {
+  if (!calls) return [];
+  return calls.slice(0, MAX_LINES).map((call) => {
+    const params = call.params;
+    const args = Array.isArray(params)
+      ? params.map(scalar).join(', ')
+      : params === undefined || params === null
+        ? ''
+        : scalar(params);
+    return `${call.method}(${args})`;
+  });
+}
+
+/**
+ * `manifest → Array(47)` · `html → [morph fragment — 14 KB]`.
+ * `dispatches` is deliberately excluded: it gets its own labelled block.
+ */
+export function effectLines(effects: JsonRecord | undefined): string[] {
+  if (!effects) return [];
+  const lines: string[] = [];
+  for (const [key, value] of Object.entries(effects)) {
+    if (key === 'dispatches') continue;
+    if (key === 'htmlBytes' && typeof value === 'number') {
+      lines.push(`html → [morph fragment — ${formatBytes(value)}]`);
+      continue;
+    }
+    lines.push(`${key} → ${summarize(value)}`);
+    if (lines.length >= MAX_LINES) break;
+  }
+  return lines;
+}
+
+function summarize(value: JsonValue): string {
+  if (isSerializedStub(value)) return scalar(value);
+  if (Array.isArray(value)) return `Array(${value.length})`;
+  if (typeof value === 'object' && value !== null) return `Object{${Object.keys(value).length}}`;
+  return scalar(value);
+}
+
+/** `beacon-pinged {pings: 4}` — read straight off the captured effect. */
+export function dispatchedEventLines(effects: JsonRecord | undefined): string[] {
+  const dispatches = effects?.['dispatches'];
+  if (!Array.isArray(dispatches)) return [];
+  const lines: string[] = [];
+  for (const entry of dispatches) {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) continue;
+    const record = entry as Record<string, JsonValue>;
+    const name = record['name'];
+    if (typeof name !== 'string') continue;
+    const params = record['params'];
+    lines.push(params === undefined ? name : `${name} ${summarizeParams(params)}`);
+    if (lines.length >= MAX_LINES) break;
+  }
+  return lines;
+}
+
+function summarizeParams(params: JsonValue): string {
+  try {
+    return JSON.stringify(params) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/** Slow past a panel-local threshold — presentation only, no protocol change. */
+export const isSlow = (row: RequestRow, thresholdMs: number): boolean =>
+  (row.terminal?.durationMs ?? 0) >= thresholdMs;
+
+/** Text a request row is searchable by. */
+export const requestSearchText = (row: RequestRow): string =>
+  [
+    row.start?.method ?? '',
+    row.start?.uri ?? '',
+    String(row.terminal && 'status' in row.terminal ? (row.terminal.status ?? '') : ''),
+    ...(row.start?.entries ?? []).map((entry) => entry.name ?? ''),
+  ].join(' ');

@@ -1,0 +1,305 @@
+<script setup lang="ts">
+/**
+ * Events view (M5 §3) — the catalog + detail + replay surface.
+ *
+ * It renders from the SAME mirrored history the Timeline reads; there is no
+ * second store and no duplicated data. Its one non-negotiable rule: the three
+ * provenances (server-driven dispatch, DOM CustomEvent, lifecycle event) are
+ * different kinds of fact. They are listed together in time order and are
+ * never merged, never colour-blended into one another, and nothing here
+ * asserts that any one of them caused any other.
+ *
+ * Clear is a panel-local watermark: it hides what is currently listed. The
+ * agent's buffer is untouched, so a re-sync re-hides exactly the same rows
+ * rather than resurrecting them.
+ */
+import { computed, ref } from 'vue';
+import StateNode from '../components/StateNode.vue';
+import CopyButton from '../components/ui/CopyButton.vue';
+import EmptyState from '../components/ui/EmptyState.vue';
+import ProvenanceBadge from '../components/ui/ProvenanceBadge.vue';
+import SearchField from '../components/ui/SearchField.vue';
+import SectionHeader from '../components/ui/SectionHeader.vue';
+import SegmentedControl from '../components/ui/SegmentedControl.vue';
+import SelectChip from '../components/ui/SelectChip.vue';
+import SplitPane from '../components/ui/SplitPane.vue';
+import WpButton from '../components/ui/WpButton.vue';
+import WpIcon from '../components/ui/WpIcon.vue';
+import WpToggle from '../components/ui/WpToggle.vue';
+import { docsUrl } from '../docs';
+import { panel } from '../port';
+import { useCommandsStore } from '../stores/commands';
+import { useConnectionStore } from '../stores/connection';
+import { useMirrorStore } from '../stores/mirror';
+import { useUiStore } from '../stores/ui';
+import { canDispatchCommands } from '../viewmodel/editing';
+import { absoluteTimeMs, relativeTime, timestamp } from '../viewmodel/format';
+import { buildEventRows, filterEventRows, newestFirst, type EventRow } from '../viewmodel/events';
+
+const mirror = useMirrorStore();
+const ui = useUiStore();
+const commands = useCommandsStore();
+const connection = useConnectionStore();
+
+/** Recomputed on every render tick that matters; relative times are labels,
+ * not a live clock, so a re-render is what refreshes them. */
+const now = ref(Date.now());
+
+const allRows = computed(() => buildEventRows(mirror.events, (id) => mirror.componentName(id)));
+
+const rows = computed(() =>
+  newestFirst(
+    filterEventRows(allRows.value, {
+      search: ui.eventSearch,
+      source: ui.eventSourceFilter,
+      componentId: ui.eventComponentFilter,
+      showLifecycle: ui.prefs.showLifecycleEvents,
+      clearedAt: ui.eventsClearedAt,
+    }),
+  ),
+);
+
+const selected = computed<EventRow | null>(
+  () => rows.value.find((row) => row.key === ui.selectedEventKey) ?? null,
+);
+
+const componentOptions = computed(() => [
+  { value: '', label: 'Component: All' },
+  ...mirror.components.map((component) => ({ value: component.id, label: component.name })),
+]);
+
+const canDispatch = computed(() => canDispatchCommands(connection.status, connection.syncing));
+
+const replayCommand = computed(() =>
+  selected.value === null ? undefined : commands.latestDispatch(selected.value.name),
+);
+
+function clear(): void {
+  const latest = rows.value[0]?.ts ?? Date.now();
+  ui.clearEvents(latest);
+}
+
+function replay(): void {
+  const row = selected.value;
+  if (row === null || !row.replay.replayable) return;
+  panel.dispatch(row.name, row.payload, {
+    ...(row.componentId !== null ? { componentId: row.componentId } : {}),
+    ...(row.self !== undefined ? { self: row.self } : {}),
+    ...(row.targetName !== undefined ? { targetName: row.targetName } : {}),
+  });
+  now.value = Date.now();
+}
+
+const payloadEntries = computed(() => {
+  const payload = selected.value?.payload;
+  if (payload === null || payload === undefined) return [];
+  if (Array.isArray(payload)) return payload.map((value, index) => [String(index), value] as const);
+  if (typeof payload === 'object') return Object.entries(payload);
+  return [['payload', payload] as const];
+});
+</script>
+
+<template>
+  <SplitPane
+    label="Events"
+    :model-value="ui.prefs.splitEvents"
+    :has-selection="selected !== null"
+    @update:model-value="ui.setSplit('splitEvents', $event)"
+    @back="ui.selectEvent(null)"
+  >
+    <template #crumb>
+      <span class="wp-truncate font-mono text-body">{{ selected?.name }}</span>
+    </template>
+
+    <!-- ---------------------------------------------------------------- -->
+    <template #list>
+      <div class="flex shrink-0 items-center gap-2 p-2">
+        <SearchField v-model="ui.eventSearch" placeholder="Filter events…" />
+        <WpButton variant="ghost" @click="clear">Clear</WpButton>
+      </div>
+      <div
+        class="flex h-6.5 shrink-0 items-center gap-1.5 border-b border-border-subtle px-2 text-micro text-text-muted"
+      >
+        <SelectChip
+          label="Filter by source"
+          :model-value="ui.eventSourceFilter ?? ''"
+          :options="[
+            { value: '', label: 'Source: All' },
+            { value: 'server', label: 'Server-driven' },
+            { value: 'dom', label: 'DOM CustomEvent' },
+            { value: 'lifecycle', label: 'Lifecycle' },
+          ]"
+          @update:model-value="
+            ui.eventSourceFilter = $event === '' ? null : ($event as 'server' | 'dom' | 'lifecycle')
+          "
+        />
+        <SelectChip
+          label="Filter by component"
+          :model-value="ui.eventComponentFilter ?? ''"
+          :options="componentOptions"
+          @update:model-value="ui.eventComponentFilter = $event === '' ? null : $event"
+        />
+        <span class="ml-auto flex items-center gap-1.5">
+          <span>Lifecycle</span>
+          <WpToggle
+            :model-value="ui.prefs.showLifecycleEvents"
+            label="Show lifecycle events"
+            @update:model-value="ui.setShowLifecycleEvents($event)"
+          />
+          <span class="tabular-nums">{{ rows.length }}</span>
+        </span>
+      </div>
+
+      <div class="min-h-0 flex-1 overflow-auto">
+        <EmptyState
+          v-if="rows.length === 0"
+          icon="server"
+          title="No events captured"
+          body="Dispatched events, DOM CustomEvents and lifecycle events land here as they fire. Interact with the page to see them."
+          link-label="Capture & privacy"
+          :link-href="docsUrl('privacy')"
+        />
+        <button
+          v-for="row in rows"
+          :key="row.key"
+          type="button"
+          class="wp-focus wp-transition flex h-6 w-full cursor-default items-center gap-2 px-2 text-left"
+          :class="
+            row.key === ui.selectedEventKey
+              ? 'bg-surface-selected shadow-[inset_2px_0_0_var(--color-accent)] hover:bg-surface-selected-hover'
+              : 'hover:bg-surface-hover'
+          "
+          @click="ui.selectEvent(row.key)"
+        >
+          <span class="wp-truncate font-mono text-small text-text-primary">{{ row.name }}</span>
+          <ProvenanceBadge :provenance="row.provenance" />
+          <span v-if="row.origin" class="wp-truncate text-micro text-text-muted">{{
+            row.origin
+          }}</span>
+          <span class="ml-auto shrink-0 text-micro tabular-nums text-text-muted">{{
+            timestamp(row.ts, ui.prefs.timestampMode, now)
+          }}</span>
+        </button>
+      </div>
+    </template>
+
+    <!-- ---------------------------------------------------------------- -->
+    <template #detail>
+      <EmptyState
+        v-if="!selected"
+        icon="server"
+        title="Select an event"
+        body="Pick an event to see where it came from, its captured payload, and whether it can be dispatched again."
+      />
+      <template v-else>
+        <div class="shrink-0 border-b border-border-subtle px-2.5 py-2">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-emphasis font-semibold">{{ selected.name }}</span>
+            <ProvenanceBadge :provenance="selected.provenance" long />
+            <CopyButton :value="selected.name" label="Copy event name" />
+          </div>
+          <p class="mt-1 flex items-center gap-2 text-small text-text-secondary">
+            <span class="tabular-nums"
+              >{{ relativeTime(selected.ts, now) }} · {{ absoluteTimeMs(selected.ts) }}</span
+            >
+            <template v-if="selected.componentName">
+              <span class="text-text-muted">Origin —</span>
+              <button
+                type="button"
+                class="wp-focus rounded-badge font-mono text-small text-text-link hover:underline"
+                @click="
+                  selected.componentId && (ui.select(selected.componentId), ui.setTab('components'))
+                "
+              >
+                {{ selected.componentName }}
+              </button>
+            </template>
+            <span v-if="selected.targetName" class="font-mono text-small text-text-secondary"
+              >to {{ selected.targetName }}</span
+            >
+            <span v-if="selected.targetRef" class="font-mono text-small text-text-secondary"
+              >ref {{ selected.targetRef }}</span
+            >
+            <span v-if="selected.targetEl" class="font-mono text-small text-text-secondary"
+              >el {{ selected.targetEl }}</span
+            >
+          </p>
+        </div>
+
+        <div class="flex min-h-0 flex-1">
+          <section class="flex min-h-0 min-w-0 flex-1 flex-col">
+            <SectionHeader title="Payload" meta="bounded capture — values may be stubbed" />
+            <div class="min-h-0 flex-1 overflow-auto py-1 pl-2">
+              <p
+                v-if="payloadEntries.length === 0"
+                class="px-1 py-2 text-body text-text-secondary"
+              >
+                This event carried no payload.
+              </p>
+              <StateNode
+                v-for="[key, value] in payloadEntries"
+                :key="key"
+                :component-id="selected.key"
+                :name="key"
+                :path="key"
+                :value="value"
+                :badges="{}"
+                :depth="0"
+                :editable="false"
+                :allow-inspect="false"
+                :read-inspection-cache="false"
+              />
+            </div>
+          </section>
+
+          <aside class="flex w-[300px] shrink-0 flex-col border-l border-border-subtle">
+            <SectionHeader title="Dispatch again" />
+            <div class="px-2.5 py-2">
+              <template v-if="selected.replay.replayable">
+                <WpButton variant="primary" :disabled="!canDispatch" @click="replay"
+                  >Dispatch again</WpButton
+                >
+                <p
+                  v-if="replayCommand?.status === 'pending'"
+                  class="mt-1.5 flex items-center gap-1 text-micro italic text-text-muted"
+                >
+                  <WpIcon name="clock" :size="10" class="text-status-pending-text" />dispatching…
+                </p>
+                <p
+                  v-else-if="replayCommand?.status === 'resolved'"
+                  class="mt-1.5 flex items-center gap-1 text-micro text-status-success-text"
+                >
+                  <WpIcon name="check" :size="10" />dispatched
+                </p>
+                <p
+                  v-else-if="replayCommand?.status === 'error'"
+                  class="mt-1.5 flex items-center gap-1 text-micro text-status-error-text"
+                >
+                  <WpIcon name="x" :size="10" />{{ replayCommand.error }}
+                </p>
+                <p
+                  v-else-if="replayCommand?.status === 'indeterminate'"
+                  class="mt-1.5 flex items-center gap-1 text-micro text-text-muted"
+                >
+                  <WpIcon name="quest" :size="10" class="text-status-neutral-text" />unconfirmed —
+                  the dispatch may not have run
+                </p>
+                <p class="mt-2 text-micro leading-[1.45] text-text-secondary">
+                  Re-fires this event with the captured payload, through Livewire's own dispatch
+                  API. The outcome reads pending → dispatched / failed / unconfirmed on this line;
+                  anything the server does about it arrives as ordinary commit and request traffic.
+                </p>
+              </template>
+              <template v-else>
+                <WpButton variant="primary" disabled>Dispatch again</WpButton>
+                <p class="mt-1.5 text-micro leading-[1.45] text-text-secondary">
+                  Unavailable — {{ selected.replay.reason }}.
+                </p>
+              </template>
+            </div>
+          </aside>
+        </div>
+      </template>
+    </template>
+  </SplitPane>
+</template>

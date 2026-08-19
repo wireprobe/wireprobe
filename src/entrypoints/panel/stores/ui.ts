@@ -1,27 +1,113 @@
 /**
- * PANEL-LOCAL UI state (spec §6, M2 §5): the active tab, component
- * selection, and expanded/collapsed state rows. A `sync:full` replacement
- * never touches this store — instead `pruneAgainst` drops only the
- * references whose IDs/paths no longer exist in the replaced registry.
+ * PANEL-LOCAL UI state (spec §6, M2 §5; extended in M5).
+ *
+ * A `sync:full` replacement never touches this store — `pruneAgainst` drops
+ * only the references whose IDs/paths no longer exist in the replaced
+ * registry. Everything here is presentation: selection, expansion, filters,
+ * split positions, timestamp mode, clear watermarks, theme.
+ *
+ * Durable settings live in `localStorage` through PrefsStore — explicitly NOT
+ * the `chrome.storage` API, so hard constraint #1's empty `permissions`
+ * stays untouched. When storage is unavailable the prefs degrade to memory
+ * and Diagnostics says so.
  */
 
 import { defineStore } from 'pinia';
 import type { ComponentSnapshot } from '../../../protocol';
+import {
+  DEFAULT_PREFS,
+  PrefsStore,
+  SLOW_REQUEST_MAX_MS,
+  SLOW_REQUEST_MIN_MS,
+  TIMELINE_KINDS,
+  type EventSource,
+  type PanelPrefs,
+  type ThemeOverride,
+  type TimelineKind,
+  type TimestampMode,
+} from '../prefs';
 import { statePathExists } from '../viewmodel/state-paths';
+import type { Theme } from '../theme';
 
-export type PanelTab = 'components' | 'timeline' | 'requests' | 'diagnostics';
+export type PanelTab = 'components' | 'events' | 'timeline' | 'requests' | 'diagnostics';
+
+export const PANEL_TABS: { id: PanelTab; label: string }[] = [
+  { id: 'components', label: 'Components' },
+  { id: 'events', label: 'Events' },
+  { id: 'timeline', label: 'Timeline' },
+  { id: 'requests', label: 'Requests' },
+  { id: 'diagnostics', label: 'Diagnostics' },
+];
+
+/** Replaceable in tests; the panel installs the real store at boot. */
+let prefs = new PrefsStore();
+
+export function __setPrefsStoreForTests(next: PrefsStore): void {
+  prefs = next;
+}
 
 export const useUiStore = defineStore('ui', {
   state: () => ({
     activeTab: 'components' as PanelTab,
     selectedComponentId: null as string | null,
     selectedRequestId: null as string | null,
+    selectedEventKey: null as string | null,
     /** Expanded state-tree paths per component id. Null prototype: ids are
      * page-controlled, and a `wire:id="__proto__"` must not reach the
      * Object.prototype setter through the reactive proxy. */
     expanded: Object.create(null) as Record<string, string[]>,
+
+    // --- filters (session-scoped; a filter is not a setting) ---------------
+    componentFilter: '',
+    eventSearch: '',
+    eventSourceFilter: null as EventSource | null,
+    eventComponentFilter: null as string | null,
+    timelineSearch: '',
+    timelineComponentFilter: null as string | null,
+    requestSearch: '',
+
+    /**
+     * Clear watermarks (M5 §3/§4) — panel-local, by timestamp, so a replay or
+     * re-sync re-hides exactly what was cleared. The agent's buffer is never
+     * touched: Clear hides, it does not delete.
+     */
+    eventsClearedAt: 0,
+    timelineClearedAt: 0,
+
+    // --- on-page highlight (M5 §2) ---------------------------------------
+    /** Component whose row is hovered; drives the transient overlay. */
+    hoveredComponentId: null as string | null,
+    /** Persistent per-component Highlight toggle from the detail header. */
+    pinnedHighlightId: null as string | null,
+    highlightAll: false,
+
+    /** Collapsed component-tree nodes (panel-local, ids only). */
+    collapsedComponentIds: [] as string[],
+
+    /** Component ids currently auto-refreshing (M5 §5). */
+    autoRefreshing: [] as string[],
+    /** Set when a toggle was refused at the cap; cleared when a slot frees. */
+    autoRefreshRefusedFor: null as string | null,
+
+    // --- durable settings, mirrored from PrefsStore ------------------------
+    prefs: { ...DEFAULT_PREFS } as PanelPrefs,
+    prefsPersistent: true,
+    /** Resolved theme actually applied to <html>. */
+    theme: 'light' as Theme,
+    /** False when the browser exposed no devtools theme signal — only then
+     * does the header render the manual Light|Dark control. */
+    themeFollowsDevtools: true,
   }),
   actions: {
+    loadPrefs() {
+      this.prefs = { ...prefs.all() };
+      this.prefsPersistent = prefs.isPersistent();
+    },
+    setPref<K extends keyof PanelPrefs>(key: K, value: PanelPrefs[K]) {
+      prefs.set(key, value);
+      this.prefs = { ...prefs.all() };
+    },
+
     setTab(tab: PanelTab) {
       this.activeTab = tab;
     },
@@ -30,6 +116,9 @@ export const useUiStore = defineStore('ui', {
     },
     selectRequest(requestId: string | null) {
       this.selectedRequestId = requestId;
+    },
+    selectEvent(key: string | null) {
+      this.selectedEventKey = key;
     },
     isExpanded(componentId: string, path: string): boolean {
       return this.expanded[componentId]?.includes(path) ?? false;
@@ -40,12 +129,122 @@ export const useUiStore = defineStore('ui', {
         ? paths.filter((p) => p !== path)
         : [...paths, path];
     },
+    /** Expand/collapse all: the tree toolbar acts on the whole registry. */
+    setExpandedPaths(componentId: string, paths: string[]) {
+      if (paths.length === 0) delete this.expanded[componentId];
+      else this.expanded[componentId] = paths;
+    },
+    collapseAll() {
+      this.expanded = Object.create(null) as Record<string, string[]>;
+    },
+    isComponentCollapsed(componentId: string): boolean {
+      return this.collapsedComponentIds.includes(componentId);
+    },
+    toggleComponentCollapsed(componentId: string) {
+      this.collapsedComponentIds = this.isComponentCollapsed(componentId)
+        ? this.collapsedComponentIds.filter((id) => id !== componentId)
+        : [...this.collapsedComponentIds, componentId];
+    },
+    expandAllComponents() {
+      this.collapsedComponentIds = [];
+    },
+    collapseAllComponents(componentIds: readonly string[]) {
+      this.collapsedComponentIds = [...componentIds];
+    },
+
+    // --- timestamps, filters, watermarks ---------------------------------
+    setTimestampMode(mode: TimestampMode) {
+      this.setPref('timestampMode', mode);
+    },
+    toggleTimelineKind(kind: TimelineKind) {
+      const current = this.prefs.timelineKinds;
+      this.setPref(
+        'timelineKinds',
+        current.includes(kind) ? current.filter((k) => k !== kind) : [...current, kind],
+      );
+    },
+    isTimelineKindOn(kind: TimelineKind): boolean {
+      return this.prefs.timelineKinds.includes(kind);
+    },
+    setShowLifecycleEvents(show: boolean) {
+      this.setPref('showLifecycleEvents', show);
+    },
+    setSlowRequestMs(ms: number) {
+      this.setPref(
+        'slowRequestMs',
+        Math.min(SLOW_REQUEST_MAX_MS, Math.max(SLOW_REQUEST_MIN_MS, Math.round(ms))),
+      );
+    },
+    setSplit(key: 'splitComponents' | 'splitEvents' | 'splitRequests', px: number) {
+      this.setPref(key, px);
+    },
+    /** Clear hides everything currently listed; nothing is deleted anywhere. */
+    clearEvents(latestTs: number) {
+      this.eventsClearedAt = Math.max(this.eventsClearedAt, latestTs);
+      this.selectedEventKey = null;
+    },
+    clearTimeline(latestTs: number) {
+      this.timelineClearedAt = Math.max(this.timelineClearedAt, latestTs);
+    },
+
+    // --- highlight --------------------------------------------------------
+    setHovered(componentId: string | null) {
+      this.hoveredComponentId = componentId;
+    },
+    togglePinnedHighlight(componentId: string) {
+      this.pinnedHighlightId = this.pinnedHighlightId === componentId ? null : componentId;
+    },
+    setHighlightAll(on: boolean) {
+      this.highlightAll = on;
+    },
+    /** Hover wins over the pinned toggle, which wins over highlight-all. */
+    highlightTarget(): { target: string; scroll?: boolean } | null {
+      if (this.hoveredComponentId !== null) return { target: this.hoveredComponentId };
+      if (this.pinnedHighlightId !== null) return { target: this.pinnedHighlightId };
+      if (this.highlightAll) return { target: 'all' };
+      return null;
+    },
+
+    // --- auto-refresh -----------------------------------------------------
+    setAutoRefreshing(ids: string[]) {
+      this.autoRefreshing = ids;
+      if (this.autoRefreshRefusedFor !== null && ids.length < 3) {
+        this.autoRefreshRefusedFor = null;
+      }
+    },
+    refuseAutoRefresh(componentId: string | null) {
+      this.autoRefreshRefusedFor = componentId;
+    },
+
+    // --- theme ------------------------------------------------------------
+    setTheme(theme: Theme, followsDevtools: boolean) {
+      this.theme = theme;
+      this.themeFollowsDevtools = followsDevtools;
+    },
+    setThemeOverride(override: ThemeOverride) {
+      this.setPref('themeOverride', override);
+      if (override !== null) this.theme = override;
+    },
+
     /** Keep what still resolves in the replaced registry; prune the rest. */
     pruneAgainst(components: readonly ComponentSnapshot[]) {
       const byId = new Map(components.map((c) => [c.id, c]));
       if (this.selectedComponentId !== null && !byId.has(this.selectedComponentId)) {
         this.selectedComponentId = null;
       }
+      if (this.pinnedHighlightId !== null && !byId.has(this.pinnedHighlightId)) {
+        this.pinnedHighlightId = null;
+      }
+      if (this.hoveredComponentId !== null && !byId.has(this.hoveredComponentId)) {
+        this.hoveredComponentId = null;
+      }
+      if (this.eventComponentFilter !== null && !byId.has(this.eventComponentFilter)) {
+        this.eventComponentFilter = null;
+      }
+      if (this.timelineComponentFilter !== null && !byId.has(this.timelineComponentFilter)) {
+        this.timelineComponentFilter = null;
+      }
+      this.collapsedComponentIds = this.collapsedComponentIds.filter((id) => byId.has(id));
       const next: Record<string, string[]> = Object.create(null) as Record<string, string[]>;
       for (const [componentId, paths] of Object.entries(this.expanded)) {
         const snapshot = byId.get(componentId);
@@ -57,3 +256,6 @@ export const useUiStore = defineStore('ui', {
     },
   },
 });
+
+export { TIMELINE_KINDS };
+export type { EventSource, TimelineKind, TimestampMode };

@@ -6,11 +6,10 @@ import {
   type CmdDispatchFrame,
   type CmdResultFrame,
   type CommandFrame,
-  type JsonValue,
 } from '../../protocol';
 import {
   canonicalPathToLivewireDot,
-  isSerializedStub,
+  containsStub,
   serializeParams,
   serializeValueAtPath,
 } from '../../shared/serialization';
@@ -128,20 +127,6 @@ function swallowRejection(value: unknown): void {
   } catch {
     // A hostile thenable cannot be allowed to create a second result.
   }
-}
-
-/**
- * A truncated payload must never be dispatched (M5 §3). The panel already
- * disables replay for stub-carrying rows; this is the agent-side backstop, so
- * a hand-built frame cannot slip incomplete data into the page either.
- */
-function containsStub(value: JsonValue): boolean {
-  if (isSerializedStub(value)) return true;
-  if (Array.isArray(value)) return value.some(containsStub);
-  if (typeof value === 'object' && value !== null) {
-    return Object.values(value).some(containsStub);
-  }
-  return false;
 }
 
 /**

@@ -5,6 +5,8 @@ withDefaults(
     modelValue: string;
     placeholder?: string;
     label: string;
+    /** Stable hook for tests and for browser autofill suppression. */
+    name?: string;
     invalid?: boolean;
     demoted?: boolean;
   }>(),
@@ -16,6 +18,7 @@ const emit = defineEmits<{ 'update:modelValue': [string]; submit: [] }>();
 <template>
   <input
     :value="modelValue"
+    :name="name"
     :placeholder="placeholder"
     :aria-label="label"
     class="wp-focus-inset wp-focus wp-transition h-6 w-full min-w-0 rounded-control border bg-surface-inset px-2 font-mono text-small outline-none"
