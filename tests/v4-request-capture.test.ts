@@ -73,7 +73,7 @@ function harness(captureMaxBytes = 64 * 1024) {
 }
 
 describe('v4 interceptRequest capture', () => {
-  it('captures documented message linkage, full sizes, redaction, and html size-only', () => {
+  it('captures documented message linkage, full sizes, redaction, and a bounded html excerpt', () => {
     const h = harness();
     const run = h.invoke();
     const start = h.events[0]!;
@@ -107,7 +107,10 @@ describe('v4 interceptRequest capture', () => {
       componentId: 'c1', commitIds: ['commit-1'], data: { count: 3 },
       effects: { htmlBytes: bytes(v4HtmlEffect) },
     });
-    expect(JSON.stringify(h.events)).not.toContain(v4HtmlEffect);
+    // M5 §4 revises M3 decision 6: the true size still rides `htmlBytes`, and
+    // the raw `html` effect is never relayed under its own key.
+    expect(success.entries[0]!.effects).not.toHaveProperty('html');
+    expect(success.entries[0]!.htmlExcerpt).toBe(v4HtmlEffect);
     expect(JSON.stringify(h.events)).not.toContain('cookie-value');
     expect(JSON.stringify(h.events)).not.toContain('csrf-body-value');
   });

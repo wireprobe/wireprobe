@@ -11,6 +11,7 @@ import {
   commitSuccess,
   componentDestroy,
   componentInit,
+  DISPATCH_NAME_MAX_CHARS,
   eventDispatched,
   morphDone,
   pageNavigated,
@@ -19,6 +20,7 @@ import { randomId } from '../../../shared/messaging/random-id';
 import { serializeParams } from '../../../shared/serialization';
 import { createV4CommandExecutor, unsupportedCommand } from '../commands';
 import type { AdapterServices, LivewireAdapter } from '../contract';
+import { readDispatchTarget } from '../dispatch-target';
 import { metadataFromResponseSnapshot } from '../metadata';
 import type { LiveComponent } from '../registry';
 import { installV4RequestCapture } from './request-capture';
@@ -370,8 +372,9 @@ export function createV4Adapter(): LivewireAdapter {
               epochNow(),
               commitId,
               componentId,
-              name.slice(0, 160),
+              name.slice(0, DISPATCH_NAME_MAX_CHARS),
               serializeParams(safeField(entry, 'params') ?? {}),
+              readDispatchTarget(entry),
             ),
           );
         }

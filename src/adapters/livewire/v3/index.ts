@@ -24,6 +24,7 @@ import {
   commitSuccess,
   componentDestroy,
   componentInit,
+  DISPATCH_NAME_MAX_CHARS,
   eventDispatched,
   morphDone,
   pageNavigated,
@@ -32,6 +33,7 @@ import { randomId } from '../../../shared/messaging/random-id';
 import { serializeParams } from '../../../shared/serialization';
 import type { AdapterServices, LivewireAdapter } from '../contract';
 import { createV3CommandExecutor, unsupportedCommand } from '../commands';
+import { readDispatchTarget } from '../dispatch-target';
 import { metadataFromResponseSnapshot } from '../metadata';
 import type { LiveComponent } from '../registry';
 import { installV3RequestCapture } from './request-capture';
@@ -195,8 +197,9 @@ export function createV3Adapter(): LivewireAdapter {
               epochNow(),
               commitId,
               componentId,
-              name,
+              name.slice(0, DISPATCH_NAME_MAX_CHARS),
               serializeParams(entry['params'] ?? {}),
+              readDispatchTarget(entry),
             ),
           );
         }

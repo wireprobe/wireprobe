@@ -15,6 +15,7 @@ import {
   REQUEST_CAPTURE_MAX_BYTES,
 } from '../../../shared/requests/constants';
 import { serializeParams, serializeProperty, serializeState } from '../../../shared/serialization';
+import { applyHtmlExcerpts, captureEffects } from '../effects';
 
 type Hook = (name: string, callback: (payload: never) => void) => void;
 
@@ -103,34 +104,35 @@ function requestEntries(body: string): RequestStartEntry[] {
   });
 }
 
-function effectSummary(value: unknown): Record<string, ReturnType<typeof serializeProperty>> {
-  const out: Record<string, ReturnType<typeof serializeProperty>> = Object.create(null);
-  if (!isRecord(value)) return out;
-  for (const key of Object.keys(value)) {
-    if (key === 'html') {
-      if (typeof value[key] === 'string') out['htmlBytes'] = byteLength(value[key]);
-      continue;
-    }
-    out[key] = serializeProperty(key, value[key]);
-  }
-  return out;
-}
-
-function responseEntries(json: unknown): RequestSuccessEntry[] {
+/** Entries plus the raw fragments the excerpt pass will budget against. */
+function responseEntries(json: unknown, captureMaxBytes: number): RequestSuccessEntry[] {
   const components = isRecord(json) ? json['components'] : null;
   if (!Array.isArray(components)) return [];
-  return components.map((raw): RequestSuccessEntry => {
+  const htmls: (string | undefined)[] = [];
+  const entries = components.map((raw): RequestSuccessEntry => {
     const bytes = byteLength(safeJson(raw));
-    if (!isRecord(raw)) return { bytes };
+    if (!isRecord(raw)) {
+      htmls.push(undefined);
+      return { bytes };
+    }
     const identity = entryIdentity(raw['snapshot']);
     const { data, ...identityFields } = identity;
+    const captured = captureEffects(raw['effects'] ?? raw['effect']);
+    htmls.push(captured.html);
     return {
       ...identityFields,
       bytes,
       ...(isRecord(data) ? { data: serializeState(data) } : {}),
-      effects: effectSummary(raw['effects'] ?? raw['effect']),
+      effects: captured.effects,
+      ...(captured.redirect !== undefined ? { redirect: captured.redirect } : {}),
+      ...(captured.redirectUsingNavigate !== undefined
+        ? { redirectUsingNavigate: captured.redirectUsingNavigate }
+        : {}),
+      ...(captured.download !== undefined ? { download: captured.download } : {}),
     };
   });
+  applyHtmlExcerpts(entries, htmls, captureMaxBytes);
+  return entries;
 }
 
 /** Realm-agnostic Headers detection: `instanceof Headers` fails for
@@ -205,7 +207,20 @@ function boundedStartCapture(entries: RequestStartEntry[], headers: RequestHeade
 
 function boundedSuccessEntries(entries: RequestSuccessEntry[], cap: number) {
   if (byteLength(safeJson(entries)) <= cap) return { entries, degraded: false };
-  const identities = identityProjection(entries);
+  // Redirect and download identity survive degradation — they are a few
+  // bounded characters and they ARE the fact the row exists to report. The
+  // HTML excerpt does not: it is what blew the budget.
+  const identities: RequestSuccessEntry[] = identityProjection(entries).map((identity, index) => {
+    const source = entries[index];
+    return {
+      ...identity,
+      ...(source?.redirect !== undefined ? { redirect: source.redirect } : {}),
+      ...(source?.redirectUsingNavigate !== undefined
+        ? { redirectUsingNavigate: source.redirectUsingNavigate }
+        : {}),
+      ...(source?.download !== undefined ? { download: source.download } : {}),
+    };
+  });
   return {
     entries: byteLength(safeJson(identities)) <= cap ? identities : [],
     degraded: true,
@@ -316,9 +331,10 @@ export function installV3RequestCapture(hook: Hook, services: RequestCaptureServ
             try {
               const responseText = await boundedResponseText(responseTextPromise);
               const measuredText = responseText ?? safeJson(json);
+              const captureMaxBytes = services.captureMaxBytes ?? REQUEST_CAPTURE_MAX_BYTES;
               const bounded = boundedSuccessEntries(
-                responseEntries(json),
-                services.captureMaxBytes ?? REQUEST_CAPTURE_MAX_BYTES,
+                responseEntries(json, captureMaxBytes),
+                captureMaxBytes,
               );
               emitted = true;
               services.emit(

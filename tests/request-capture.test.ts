@@ -51,7 +51,7 @@ function harness(captureMaxBytes = 64 * 1024) {
 }
 
 describe('v3 request hook capture', () => {
-  it('emits a correlated start/success pair with full sizes, parsed entries, redaction, and html size only', async () => {
+  it('emits a correlated start/success pair with full sizes, parsed entries, redaction, and a bounded html excerpt', async () => {
     const h = harness();
     const run = h.invoke();
     expect(h.events).toHaveLength(1); // start is synchronous
@@ -69,7 +69,11 @@ describe('v3 request hook capture', () => {
     expect(success).toMatchObject({ type: 'request:success', requestId: 'r1', status: 200, durationMs: 7, responseBytes: bytes(responseBody), degraded: false });
     if (success.type !== 'request:success') throw new Error('wrong event');
     expect(success.entries[0]).toMatchObject({ componentId: 'c1', data: { count: 3 }, effects: { htmlBytes: bytes(htmlEffect) } });
-    expect(JSON.stringify(success)).not.toContain(htmlEffect);
+    // M5 §4 revises M3 decision 6 from size-only to a bounded excerpt: the
+    // TRUE size still rides `htmlBytes`, and the raw `html` effect is never
+    // relayed under its own key.
+    expect(success.entries[0]!.effects).not.toHaveProperty('html');
+    expect(success.entries[0]!.htmlExcerpt).toBe(htmlEffect);
 
     // The fixture plants these sentinels; none may reach captured data.
     const captured = JSON.stringify(h.events);

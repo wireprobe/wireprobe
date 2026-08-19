@@ -106,7 +106,11 @@ describe('v4 messages and actions', () => {
 
     wire['count'] = 2;
     const success = message.success(v4Response('c1', { count: [2, { s: 'int' }] }, {
-      dispatches: [{ name: 'incremented', params: { count: 2 } }],
+      dispatches: [
+        { name: 'incremented', params: { count: 2 } },
+        { name: 'to-beacon', params: {}, component: 'EventBeacon' },
+        { name: 'to-ref', params: {}, ref: 'beacon' },
+      ],
     }));
     h.clock.mono = 9;
     success.sync();
@@ -114,9 +118,17 @@ describe('v4 messages and actions', () => {
       commitId: 'corr-2', componentId: 'c1', durationMs: 4,
     });
     expect(ofType(h.events, 'commit:success')[0]!.component!.state).toEqual({ count: 2 });
-    expect(ofType(h.events, 'event:dispatched')[0]).toMatchObject({
+    const dispatched = ofType(h.events, 'event:dispatched');
+    expect(dispatched[0]).toMatchObject({
       commitId: 'corr-2', name: 'incremented', params: { count: 2 },
     });
+    // An untargeted entry makes NO target claim (M5 §3).
+    expect(dispatched[0]).not.toHaveProperty('targetName');
+    // v4 `component` normalizes onto the SAME field v3's `to` does, so the
+    // panel never learns which runtime produced the row; `ref` rides through
+    // for display and is never replayed.
+    expect(dispatched[1]).toMatchObject({ name: 'to-beacon', targetName: 'EventBeacon' });
+    expect(dispatched[2]).toMatchObject({ name: 'to-ref', targetRef: 'beacon' });
     h.clock.mono = 12.5;
     await success.morph();
     expect(ofType(h.events, 'morph:done')).toEqual([

@@ -195,18 +195,27 @@ describe('commit spans (M2 §4)', () => {
           { name: 'beacon-pinged', params: { times: 3 } },
           { name: 'second', params: [1, 'two'] },
           { bogus: true }, // malformed entry: skipped
+          // v3's documented targeting fields (M5 §3).
+          { name: 'targeted', params: {}, to: 'EventBeacon' },
+          { name: 'self-only', params: {}, self: true },
         ],
       }),
     );
     const dispatched = ofType(h.events, 'event:dispatched');
-    expect(dispatched).toHaveLength(2);
+    expect(dispatched).toHaveLength(4);
     expect(dispatched[0]).toMatchObject({
       commitId: 'corr-1',
       componentId: 'r2',
       name: 'beacon-pinged',
       params: { times: 3 },
     });
+    // An untargeted entry makes NO target claim.
+    expect(dispatched[0]).not.toHaveProperty('targetName');
+    expect(dispatched[0]).not.toHaveProperty('self');
     expect(dispatched[1]!.params).toEqual([1, 'two']);
+    // v3 `to` normalizes onto targetName; `self` rides through as-is.
+    expect(dispatched[2]).toMatchObject({ name: 'targeted', targetName: 'EventBeacon' });
+    expect(dispatched[3]).toMatchObject({ name: 'self-only', self: true });
   });
 
   it('emits a sanitized commit:error on failure — no payload, exactly one terminal event', () => {

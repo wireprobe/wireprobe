@@ -15,6 +15,7 @@ import {
   REQUEST_CAPTURE_MAX_BYTES,
 } from '../../../shared/requests/constants';
 import { serializeParams, serializeProperty, serializeState } from '../../../shared/serialization';
+import { applyHtmlExcerpts, captureEffects } from '../effects';
 
 type InterceptRequest = (callback: (payload: unknown) => void) => unknown;
 
@@ -138,29 +139,20 @@ function requestEntries(body: string, commitIds: readonly (string | undefined)[]
   });
 }
 
-function effectSummary(value: unknown): Record<string, ReturnType<typeof serializeProperty>> {
-  const out: Record<string, ReturnType<typeof serializeProperty>> = Object.create(null);
-  if (!isRecord(value)) return out;
-  for (const key of Object.keys(value)) {
-    const item = read(value, key);
-    if (key === 'html') {
-      if (typeof item === 'string') out['htmlBytes'] = byteLength(item);
-      continue;
-    }
-    out[key] = serializeProperty(key, item);
-  }
-  return out;
-}
-
 function responseEntries(
   json: unknown,
   commitsByComponent: ReadonlyMap<string, string[]>,
+  captureMaxBytes: number,
 ): RequestSuccessEntry[] {
   const components = isRecord(json) ? read(json, 'components') : null;
   if (!Array.isArray(components)) return [];
-  return components.map((raw): RequestSuccessEntry => {
+  const htmls: (string | undefined)[] = [];
+  const entries = components.map((raw): RequestSuccessEntry => {
     const bytes = byteLength(safeJson(raw));
-    if (!isRecord(raw)) return { bytes };
+    if (!isRecord(raw)) {
+      htmls.push(undefined);
+      return { bytes };
+    }
     const snapshot = read(raw, 'snapshot');
     const identity = entryIdentity(snapshot);
     const explicitId = read(raw, 'id');
@@ -168,15 +160,24 @@ function responseEntries(
       (typeof explicitId === 'string' ? explicitId : undefined);
     const { data, componentId: _componentId, ...identityFields } = identity;
     const commitIds = componentId ? commitsByComponent.get(componentId) : undefined;
+    const captured = captureEffects(read(raw, 'effects') ?? read(raw, 'effect'));
+    htmls.push(captured.html);
     return {
       ...identityFields,
       ...(componentId ? { componentId } : {}),
       ...(commitIds && commitIds.length > 0 ? { commitIds } : {}),
       bytes,
       ...(isRecord(data) ? { data: serializeState(data) } : {}),
-      effects: effectSummary(read(raw, 'effects') ?? read(raw, 'effect')),
+      effects: captured.effects,
+      ...(captured.redirect !== undefined ? { redirect: captured.redirect } : {}),
+      ...(captured.redirectUsingNavigate !== undefined
+        ? { redirectUsingNavigate: captured.redirectUsingNavigate }
+        : {}),
+      ...(captured.download !== undefined ? { download: captured.download } : {}),
     };
   });
+  applyHtmlExcerpts(entries, htmls, captureMaxBytes);
+  return entries;
 }
 
 const REDACT = new Set([
@@ -237,7 +238,20 @@ function boundedStart(entries: RequestStartEntry[], headers: RequestHeader[], ca
 
 function boundedSuccess(entries: RequestSuccessEntry[], cap: number) {
   if (byteLength(safeJson(entries)) <= cap) return { entries, degraded: false };
-  const identities = identityProjection(entries) as RequestSuccessEntry[];
+  // Redirect and download identity survive degradation — they are a few
+  // bounded characters and they ARE the fact the row exists to report. The
+  // HTML excerpt does not: it is what blew the budget.
+  const identities: RequestSuccessEntry[] = identityProjection(entries).map((identity, index) => {
+    const source = entries[index];
+    return {
+      ...identity,
+      ...(source?.redirect !== undefined ? { redirect: source.redirect } : {}),
+      ...(source?.redirectUsingNavigate !== undefined
+        ? { redirectUsingNavigate: source.redirectUsingNavigate }
+        : {}),
+      ...(source?.download !== undefined ? { download: source.download } : {}),
+    };
+  });
   return { entries: byteLength(safeJson(identities)) <= cap ? identities : [], degraded: true };
 }
 
@@ -318,9 +332,10 @@ export function installV4RequestCapture(
         const response = read(record, 'response');
         const body = typeof read(record, 'body') === 'string' ? read(record, 'body') as string : '';
         const json = read(record, 'json');
+        const captureMaxBytes = services.captureMaxBytes ?? REQUEST_CAPTURE_MAX_BYTES;
         const bounded = boundedSuccess(
-          responseEntries(json, commitsByComponent),
-          services.captureMaxBytes ?? REQUEST_CAPTURE_MAX_BYTES,
+          responseEntries(json, commitsByComponent, captureMaxBytes),
+          captureMaxBytes,
         );
         services.emit(
           requestSuccess(
