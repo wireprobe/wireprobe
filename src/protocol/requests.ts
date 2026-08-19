@@ -11,6 +11,18 @@ export interface RequestHeader {
   value: string;
 }
 
+/**
+ * Response-HTML excerpt ceiling (M5 §4). Chars, not bytes: the validator runs
+ * on the receiving side where re-encoding every excerpt to measure UTF-8
+ * length would be wasted work, and the agent already enforces the byte budget
+ * before emitting. One char is at least one byte, so this can only be
+ * stricter than the byte cap, never looser.
+ */
+export const HTML_EFFECT_EXCERPT_CAP = 16 * 1024;
+
+/** Redirect URLs, download filenames, and content types. */
+export const EFFECT_IDENTITY_MAX_CHARS = 2048;
+
 export interface RequestCall {
   method: string;
   params: JsonValue;
@@ -27,6 +39,17 @@ export interface RequestStartEntry {
   calls?: RequestCall[];
 }
 
+/**
+ * Download identity (M5 §4) — pinned from `supportFileDownloads.js` in both
+ * 3.8.2 and 4.3.3: `effects.download = { content, contentType, name }`.
+ * `content` is the base64 FILE BODY and is dropped at the agent: it is
+ * payload, not identity, and must never cross the boundary.
+ */
+export interface RequestDownloadIdentity {
+  name?: string;
+  contentType?: string;
+}
+
 export interface RequestSuccessEntry {
   componentId?: string;
   name?: string;
@@ -36,6 +59,21 @@ export interface RequestSuccessEntry {
   data?: JsonValue;
   /** JSON-safe summary. `htmlBytes` replaces the raw `html` effect. */
   effects?: JsonRecord;
+  /**
+   * Bounded excerpt of the `html` effect (M5 §4 — a DELIBERATE revision of
+   * M3's size-only decision 6). The full measured size stays in
+   * `effects.htmlBytes`; the excerpt is capped at HTML_EFFECT_EXCERPT_CAP and
+   * counts against the per-direction capture budget, so an entry that would
+   * exceed the budget keeps today's size-only behaviour exactly. Absent on
+   * every capture made before the revision — those render unchanged.
+   */
+  htmlExcerpt?: string;
+  /** Documented `effects.redirect` URL, length-capped. */
+  redirect?: string;
+  /** Documented `effects.redirectUsingNavigate` flag. */
+  redirectUsingNavigate?: boolean;
+  /** Documented `effects.download` identity — never its content. */
+  download?: RequestDownloadIdentity;
 }
 
 export interface RequestStartEvent {
@@ -170,6 +208,15 @@ function isStartEntry(value: unknown): value is RequestStartEntry {
   );
 }
 
+const isOptionalBounded = (record: Record<string, unknown>, key: string): boolean =>
+  record[key] === undefined ||
+  (typeof record[key] === 'string' && (record[key] as string).length <= EFFECT_IDENTITY_MAX_CHARS);
+
+function isDownloadIdentity(value: unknown): value is RequestDownloadIdentity {
+  if (!isPlainRecord(value)) return false;
+  return isOptionalBounded(value, 'name') && isOptionalBounded(value, 'contentType');
+}
+
 function isSuccessEntry(value: unknown): value is RequestSuccessEntry {
   if (!isPlainRecord(value)) return false;
   return (
@@ -178,7 +225,16 @@ function isSuccessEntry(value: unknown): value is RequestSuccessEntry {
     isOptionalString(value, 'name') &&
     isOptionalIds(value, 'commitIds') &&
     (value['data'] === undefined || isJsonValue(value['data'])) &&
-    (value['effects'] === undefined || isJsonRecord(value['effects']))
+    (value['effects'] === undefined || isJsonRecord(value['effects'])) &&
+    (value['htmlExcerpt'] === undefined ||
+      (typeof value['htmlExcerpt'] === 'string' &&
+        value['htmlExcerpt'].length <= HTML_EFFECT_EXCERPT_CAP)) &&
+    (value['redirect'] === undefined ||
+      (typeof value['redirect'] === 'string' &&
+        value['redirect'].length <= EFFECT_IDENTITY_MAX_CHARS)) &&
+    (value['redirectUsingNavigate'] === undefined ||
+      typeof value['redirectUsingNavigate'] === 'boolean') &&
+    (value['download'] === undefined || isDownloadIdentity(value['download']))
   );
 }
 

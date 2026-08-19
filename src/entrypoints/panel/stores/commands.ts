@@ -12,14 +12,22 @@ import { statePathExists } from '../viewmodel/state-paths';
 
 export type PendingCommandStatus = 'pending' | 'resolved' | 'error' | 'indeterminate';
 
+/** `cmd:highlight` is deliberately absent: hover re-asserts it about once a
+ * second, so tracking it would evict real command history within seconds. It
+ * is still acked by the agent; the panel simply does not record it. */
+export type TrackedCommandKind = 'set' | 'call' | 'inspect' | 'dispatch';
+
 export interface PendingCommand {
   id: string;
   originalId: string;
   reissueCount: number;
-  kind: 'set' | 'call' | 'inspect';
-  componentId: string;
+  kind: TrackedCommandKind;
+  /** Absent for a global event replay, which targets no component. */
+  componentId?: string;
   path?: string;
   method?: string;
+  /** Event name for a `dispatch`; the row it belongs to keys off this. */
+  eventName?: string;
   status: PendingCommandStatus;
   error?: string;
   sentAt: number;
@@ -40,15 +48,18 @@ export const useCommandsStore = defineStore('commands', {
   }),
   actions: {
     register(command: CommandFrame, originalId = command.data.id, reissueCount = 0) {
-      const kind = command.kind.slice('cmd:'.length) as PendingCommand['kind'];
+      if (command.kind === 'cmd:highlight') return; // untracked by design (see above)
+      const kind = command.kind.slice('cmd:'.length) as TrackedCommandKind;
+      const data = command.data as Record<string, unknown>;
       this.entries.push({
         id: command.data.id,
         originalId,
         reissueCount,
         kind,
-        componentId: command.data.componentId,
-        ...('path' in command.data ? { path: command.data.path } : {}),
-        ...('method' in command.data ? { method: command.data.method } : {}),
+        ...(typeof data['componentId'] === 'string' ? { componentId: data['componentId'] } : {}),
+        ...(typeof data['path'] === 'string' ? { path: data['path'] } : {}),
+        ...(typeof data['method'] === 'string' ? { method: data['method'] } : {}),
+        ...(command.kind === 'cmd:dispatch' ? { eventName: command.data.name } : {}),
         status: 'pending',
         sentAt: Date.now(),
       });
@@ -63,7 +74,7 @@ export const useCommandsStore = defineStore('commands', {
         return;
       }
       if (entry.kind === 'inspect') {
-        if (result.value === undefined || entry.path === undefined) {
+        if (result.value === undefined || entry.path === undefined || entry.componentId === undefined) {
           entry.status = 'error';
           entry.error = 'inspect returned no value';
           return;
@@ -78,8 +89,15 @@ export const useCommandsStore = defineStore('commands', {
       entry.status = 'indeterminate';
       entry.error = 'no result received before timeout';
     },
-    /** Run after every full replacement. Pending set/call commands become
-     * indeterminate; one same-session inspect reissue may be returned. */
+    /** Latest replay attempt for one event name — the Events detail rail reads
+     * this to show its pending → confirmed / failed / unconfirmed sequence. */
+    latestDispatch(eventName: string) {
+      return [...this.entries]
+        .reverse()
+        .find((entry) => entry.kind === 'dispatch' && entry.eventName === eventName);
+    },
+    /** Run after every full replacement. Pending set/call/dispatch commands
+     * become indeterminate; one same-session inspect reissue may be returned. */
     prepareAfterSync(
       previousSessionId: string | null,
       nextSessionId: string,
@@ -96,6 +114,7 @@ export const useCommandsStore = defineStore('commands', {
           !sameSession ||
           entry.kind !== 'inspect' ||
           entry.path === undefined ||
+          entry.componentId === undefined ||
           entry.reissueCount >= 1
         ) {
           continue;
@@ -126,7 +145,7 @@ export const useCommandsStore = defineStore('commands', {
     invalidateAllInspection() {
       this.inspectCache = [];
     },
-    latestFor(componentId: string, kind: PendingCommand['kind'], path?: string) {
+    latestFor(componentId: string, kind: TrackedCommandKind, path?: string) {
       return [...this.entries]
         .reverse()
         .find(

@@ -2,16 +2,24 @@
 
 import {
   cmdResult,
+  DISPATCH_NAME_MAX_CHARS,
+  type CmdDispatchFrame,
   type CmdResultFrame,
   type CommandFrame,
+  type JsonValue,
 } from '../../protocol';
 import {
   canonicalPathToLivewireDot,
+  isSerializedStub,
+  serializeParams,
   serializeValueAtPath,
 } from '../../shared/serialization';
 
 interface V3CommandLivewire {
   find?: (componentId: string) => unknown;
+  /** Documented globals, identical in 3.8.2 and 4.3.3. */
+  dispatch?: (name: string, params?: unknown) => void;
+  dispatchTo?: (componentName: string, name: string, params?: unknown) => void;
 }
 
 type CommandLivewire = V3CommandLivewire;
@@ -122,9 +130,105 @@ function swallowRejection(value: unknown): void {
   }
 }
 
+/**
+ * A truncated payload must never be dispatched (M5 §3). The panel already
+ * disables replay for stub-carrying rows; this is the agent-side backstop, so
+ * a hand-built frame cannot slip incomplete data into the page either.
+ */
+function containsStub(value: JsonValue): boolean {
+  if (isSerializedStub(value)) return true;
+  if (Array.isArray(value)) return value.some(containsStub);
+  if (typeof value === 'object' && value !== null) {
+    return Object.values(value).some(containsStub);
+  }
+  return false;
+}
+
+/**
+ * Event replay (M5 §3) — documented dispatch APIs only:
+ * `$wire.$dispatchSelf` · `Livewire.dispatchTo` · `$wire.$dispatch` ·
+ * `Livewire.dispatch`. Targeting follows the RECORDED shape and degrades
+ * outward as targets disappear; it never invents one.
+ */
+function executeDispatch(
+  livewire: CommandLivewire,
+  command: CmdDispatchFrame,
+  resolveWire: (componentId: string) => WireProxy | null,
+): CmdResultFrame {
+  const { id, componentId, self, targetName } = command.data;
+  const name = command.data.name.trim();
+  if (name.length === 0) return cmdResult(id, false, undefined, 'event name is required');
+  if (name.length > DISPATCH_NAME_MAX_CHARS) {
+    return cmdResult(id, false, undefined, 'event name is too long');
+  }
+  // Re-serialize under the standard bounds before anything leaves for the
+  // page: the caps apply to a replay exactly as they applied to the capture.
+  const params = serializeParams(command.data.params);
+  if (containsStub(params)) {
+    return cmdResult(
+      id,
+      false,
+      undefined,
+      'payload was truncated when captured — replaying it would send incomplete data',
+    );
+  }
+
+  const wire = componentId === undefined ? null : resolveWire(componentId);
+
+  try {
+    if (self === true) {
+      if (!wire) {
+        return cmdResult(id, false, undefined, 'origin component is no longer on the page');
+      }
+      const fn = wire['$dispatchSelf'];
+      if (typeof fn !== 'function') return unsupported(id);
+      swallowRejection(fn.call(wire, name, params));
+      return cmdResult(id, true);
+    }
+
+    if (targetName !== undefined && targetName.length > 0) {
+      const fn = livewire.dispatchTo;
+      if (typeof fn !== 'function') return unsupported(id);
+      swallowRejection(fn.call(livewire, targetName, name, params));
+      return cmdResult(id, true);
+    }
+
+    if (wire) {
+      const fn = wire['$dispatch'];
+      if (typeof fn !== 'function') return unsupported(id);
+      swallowRejection(fn.call(wire, name, params));
+      return cmdResult(id, true);
+    }
+
+    const fn = livewire.dispatch;
+    if (typeof fn !== 'function') return unsupported(id);
+    swallowRejection(fn.call(livewire, name, params));
+    return cmdResult(id, true);
+  } catch (error) {
+    return cmdResult(id, false, undefined, localError(error, 'dispatch failed locally'));
+  }
+}
+
 function createCommandExecutor(livewire: CommandLivewire, reservedNames: ReadonlySet<string>) {
+  const resolveWire = (componentId: string): WireProxy | null => {
+    try {
+      return asWire(livewire.find?.(componentId));
+    } catch {
+      return null;
+    }
+  };
+
   return async (command: CommandFrame): Promise<CmdResultFrame> => {
-    const { id, componentId } = command.data;
+    const { id } = command.data;
+
+    if (command.kind === 'cmd:dispatch') return executeDispatch(livewire, command, resolveWire);
+    if (command.kind === 'cmd:highlight') {
+      // Highlight is version-independent and lives in the page agent's shared
+      // overlay surface; it never reaches a version adapter.
+      return unsupported(id);
+    }
+
+    const { componentId } = command.data;
     let wire: WireProxy | null = null;
     try {
       wire = asWire(livewire.find?.(componentId));

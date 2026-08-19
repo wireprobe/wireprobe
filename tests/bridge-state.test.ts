@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentAnnounce, cmdCall, cmdInspect, cmdResult, cmdSet, ctl, evt } from '../src/protocol';
+import { agentAnnounce, cmdCall, cmdDispatch, cmdHighlight, cmdInspect, cmdResult, cmdSet, ctl, evt } from '../src/protocol';
 import type { PortLike } from '../src/shared/messaging/bridge-connection';
 import { BridgeConnection } from '../src/shared/messaging/bridge-connection';
 
@@ -268,6 +268,9 @@ describe('bridge connection state machine (spec §6 — on-demand policy)', () =
     h.conn.send(cmdSet('s', 'c', 'count', 1));
     h.conn.send(cmdCall('c', 'c', 'increment', []));
     h.conn.send(cmdInspect('i', 'c', 'deep'));
+    // M5's two new commands obey the same rule.
+    h.conn.send(cmdHighlight('h', 'all', true));
+    h.conn.send(cmdDispatch('d', 'beacon-pinged', { pings: 1 }));
     expect(h.connectAttempts()).toBe(0);
 
     // Establish a Port with a valid upward frame, then drive panel messages.
@@ -276,11 +279,15 @@ describe('bridge connection state machine (spec §6 — on-demand policy)', () =
     h.ports[0]!.receive(cmdSet('s', 'c', 'count', 2));
     h.ports[0]!.receive(cmdCall('c', 'c', 'increment', [1]));
     h.ports[0]!.receive(cmdInspect('i', 'c', 'deep'));
+    h.ports[0]!.receive(cmdHighlight('h', 'lNqXz7'));
+    h.ports[0]!.receive(cmdDispatch('d', 'beacon-pinged', { pings: 1 }, { componentId: 'bE4cN0' }));
     h.ports[0]!.receive(cmdResult('forged-result', true));
     expect(h.delivered.map((frame) => (frame as { kind: string }).kind)).toEqual([
       'cmd:set',
       'cmd:call',
       'cmd:inspect',
+      'cmd:highlight',
+      'cmd:dispatch',
     ]);
 
     // cmd:result is the only command-family frame allowed upward.

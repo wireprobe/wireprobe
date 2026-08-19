@@ -8,6 +8,7 @@
  */
 
 import type { ComponentSnapshot } from './component';
+import { DISPATCH_NAME_MAX_CHARS } from './events';
 import type { LivewireVersion, NormalizedEvent } from './events';
 import type { JsonValue } from './json';
 
@@ -84,13 +85,77 @@ export interface CmdInspectFrame {
   data: { id: string; componentId: string; path: string };
 }
 
+/**
+ * On-page component highlight (M5 §2). The agent draws extension-owned
+ * overlay nodes; it reads nothing new and writes nothing to Livewire or
+ * Alpine state.
+ *
+ * `target` is a component id, or one of the two reserved sentinels:
+ * `'all'` (outline every registry root) and `'none'` (clear everything).
+ * Livewire component ids are random ~20-character strings, so a sentinel
+ * can never be a real id; the worst case if a page forged one would be a
+ * cosmetic mis-highlight, and `cmd:*` is never accepted from the page side
+ * regardless.
+ *
+ * `scroll` additionally scrolls the target into view and flashes it (Locate).
+ */
+export interface CmdHighlightFrame {
+  pv: typeof PV;
+  kind: 'cmd:highlight';
+  data: { id: string; target: string; scroll?: boolean };
+}
+
+export const HIGHLIGHT_ALL = 'all' as const;
+export const HIGHLIGHT_NONE = 'none' as const;
+
+/**
+ * Event replay (M5 §3) — re-dispatch through the documented dispatch API.
+ * Semantics are identical in class to `cmd:call`: a user-initiated ACTIVE
+ * operation whose `cmd:result` acknowledges local dispatch only; the server
+ * outcome arrives as ordinary commit/request/event traffic, is indeterminate
+ * after a re-sync, and is never auto-reissued (M3 rules verbatim).
+ *
+ * Targeting mirrors the recorded dispatch shape and nothing else:
+ * `self` → `$wire.dispatchSelf`, `targetName` → `Livewire.dispatchTo`,
+ * a live `componentId` → scoped `$wire.dispatch`, otherwise the global
+ * `Livewire.dispatch`. Recorded `ref`/`el` targets are displayed but never
+ * replayed — they need a live handle the panel does not own.
+ */
+export interface CmdDispatchFrame {
+  pv: typeof PV;
+  kind: 'cmd:dispatch';
+  data: {
+    id: string;
+    name: string;
+    params: JsonValue;
+    componentId?: string;
+    self?: boolean;
+    targetName?: string;
+  };
+}
+
 export interface CmdResultFrame {
   pv: typeof PV;
   kind: 'cmd:result';
   data: { id: string; ok: boolean; value?: JsonValue; error?: string };
 }
 
-export type CommandFrame = CmdSetFrame | CmdCallFrame | CmdInspectFrame;
+export type CommandFrame =
+  | CmdSetFrame
+  | CmdCallFrame
+  | CmdInspectFrame
+  | CmdHighlightFrame
+  | CmdDispatchFrame;
+
+/** Every `cmd:*` kind, in one place — the direction check and the bridge's
+ * "never from the page side" rule both read this. */
+export const COMMAND_KINDS = [
+  'cmd:set',
+  'cmd:call',
+  'cmd:inspect',
+  'cmd:highlight',
+  'cmd:dispatch',
+] as const;
 
 export type Frame =
   | HelloFrame
@@ -153,6 +218,30 @@ export const cmdInspect = (id: string, componentId: string, path: string): CmdIn
   data: { id, componentId, path },
 });
 
+export const cmdHighlight = (id: string, target: string, scroll?: boolean): CmdHighlightFrame => ({
+  pv: PV,
+  kind: 'cmd:highlight',
+  data: { id, target, ...(scroll !== undefined ? { scroll } : {}) },
+});
+
+export const cmdDispatch = (
+  id: string,
+  name: string,
+  params: JsonValue,
+  options: { componentId?: string; self?: boolean; targetName?: string } = {},
+): CmdDispatchFrame => ({
+  pv: PV,
+  kind: 'cmd:dispatch',
+  data: {
+    id,
+    name,
+    params,
+    ...(options.componentId !== undefined ? { componentId: options.componentId } : {}),
+    ...(options.self !== undefined ? { self: options.self } : {}),
+    ...(options.targetName !== undefined ? { targetName: options.targetName } : {}),
+  },
+});
+
 export const cmdResult = (
   id: string,
   ok: boolean,
@@ -170,7 +259,7 @@ export const cmdResult = (
 });
 
 export const isCommandFrame = (frame: Frame): frame is CommandFrame =>
-  frame.kind === 'cmd:set' || frame.kind === 'cmd:call' || frame.kind === 'cmd:inspect';
+  (COMMAND_KINDS as readonly string[]).includes(frame.kind);
 
 /** Direction predicates are shared by bridge/background boundary checks. */
 export const isPanelToAgentFrame = (frame: Frame): boolean =>

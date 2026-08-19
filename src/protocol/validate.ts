@@ -6,6 +6,7 @@
  * boundary. Validation is structural, per kind.
  */
 
+import { DISPATCH_NAME_MAX_CHARS } from './events';
 import { PV, type Frame } from './frames';
 import { isComponentSnapshot } from './component';
 import { isNormalizedEvent } from './events';
@@ -69,6 +70,27 @@ export function isFrame(value: unknown): value is Frame {
         typeof data['id'] === 'string' && data['id'].length > 0 &&
         typeof data['componentId'] === 'string' && data['componentId'].length > 0 &&
         typeof data['path'] === 'string' && data['path'].length > 0
+      );
+    case 'cmd:highlight':
+      return (
+        typeof data['id'] === 'string' && data['id'].length > 0 &&
+        typeof data['target'] === 'string' && data['target'].length > 0 &&
+        (data['scroll'] === undefined || typeof data['scroll'] === 'boolean')
+      );
+    case 'cmd:dispatch':
+      return (
+        typeof data['id'] === 'string' && data['id'].length > 0 &&
+        typeof data['name'] === 'string' &&
+        data['name'].length > 0 &&
+        data['name'].length <= DISPATCH_NAME_MAX_CHARS &&
+        isJsonValue(data['params']) &&
+        (data['componentId'] === undefined ||
+          (typeof data['componentId'] === 'string' && data['componentId'].length > 0)) &&
+        (data['self'] === undefined || typeof data['self'] === 'boolean') &&
+        (data['targetName'] === undefined ||
+          (typeof data['targetName'] === 'string' &&
+            data['targetName'].length > 0 &&
+            data['targetName'].length <= DISPATCH_NAME_MAX_CHARS))
       );
     case 'cmd:result': {
       if (typeof data['id'] !== 'string' || data['id'].length === 0) return false;

@@ -21,6 +21,13 @@ import { isRequestEvent } from './requests';
 
 export type LivewireVersion = 3 | 4 | 'legacy' | null;
 
+/**
+ * Bound shared by every event NAME and target-identity string, and by
+ * `cmd:dispatch`. Identity strings are page-controlled, so they are capped
+ * before they can inflate a replayed batch.
+ */
+export const DISPATCH_NAME_MAX_CHARS = 160;
+
 /** Emitted once when the page agent detects Livewire at `livewire:init`. */
 export interface LivewireDetectedEvent {
   type: 'livewire:detected';
@@ -141,7 +148,17 @@ export interface MorphDoneEvent {
   durationMs: number;
 }
 
-/** One event per `effects.dispatches` entry, correlated to its commit. */
+/**
+ * One event per `effects.dispatches` entry, correlated to its commit.
+ *
+ * The target fields are OPTIONAL and additive (M5 §3), recorded from the
+ * pinned runtimes' documented entry shapes and nothing else:
+ * 3.8.2 `{ name, params, self, to }` · 4.3.3 `{ name, params, self,
+ * component, ref, el }`. `to` and `component` mean the same thing (a
+ * component NAME) so they normalize onto one field — the panel never learns
+ * which Livewire version produced a row. Absent all of them, the Events view
+ * renders name + payload and makes NO target claim.
+ */
 export interface EventDispatchedEvent {
   type: 'event:dispatched';
   ts: number;
@@ -150,6 +167,51 @@ export interface EventDispatchedEvent {
   name: string;
   /** Serialized dispatch parameters (serializer output, JSON-safe). */
   params: JsonValue;
+  /** Documented `self` flag: the dispatch targets its origin component only. */
+  self?: boolean;
+  /** v3 `to` / v4 `component` — a component name, not an id. */
+  targetName?: string;
+  /** v4 `ref` — displayed, never replayed. */
+  targetRef?: string;
+  /** v4 `el` — displayed, never replayed. */
+  targetEl?: string;
+}
+
+/**
+ * Documented Livewire/Alpine lifecycle document events (M5 §3).
+ *
+ * A CLOSED set, pinned from both runtimes' shipped bundles — 3.8.2 and 4.3.3
+ * fire exactly these twelve. Listener registration iterates this literal, so
+ * the agent cannot grow the set at runtime and the volume bound is
+ * structural rather than rate-limited. A forged out-of-set name is dropped
+ * at the bridge by the validator below.
+ */
+export const LIFECYCLE_EVENT_NAMES = [
+  'livewire:init',
+  'livewire:initializing',
+  'livewire:initialized',
+  'livewire:navigate',
+  'livewire:navigating',
+  'livewire:navigated',
+  'alpine:init',
+  'alpine:initializing',
+  'alpine:initialized',
+  'alpine:navigate',
+  'alpine:navigating',
+  'alpine:navigated',
+] as const;
+
+export type LifecycleEventName = (typeof LIFECYCLE_EVENT_NAMES)[number];
+
+const LIFECYCLE_NAME_SET: ReadonlySet<string> = new Set(LIFECYCLE_EVENT_NAMES);
+
+export const isLifecycleEventName = (value: unknown): value is LifecycleEventName =>
+  typeof value === 'string' && LIFECYCLE_NAME_SET.has(value);
+
+export interface LifecycleEvent {
+  type: 'lifecycle:event';
+  ts: number;
+  name: LifecycleEventName;
 }
 
 /** Replacement snapshot for non-commit Alpine refresh triggers (M4 §6b). */
@@ -187,6 +249,7 @@ export type NormalizedEvent =
   | ActionCancelledEvent
   | MorphDoneEvent
   | EventDispatchedEvent
+  | LifecycleEvent
   | AlpineScopesEvent
   | DomEvent
   | RequestEvent;
@@ -317,13 +380,38 @@ export const morphDone = (
   durationMs: number,
 ): MorphDoneEvent => ({ type: 'morph:done', ts, componentId, durationMs });
 
+export interface DispatchTarget {
+  self?: boolean;
+  targetName?: string;
+  targetRef?: string;
+  targetEl?: string;
+}
+
 export const eventDispatched = (
   ts: number,
   commitId: string,
   componentId: string,
   name: string,
   params: JsonValue,
-): EventDispatchedEvent => ({ type: 'event:dispatched', ts, commitId, componentId, name, params });
+  target: DispatchTarget = {},
+): EventDispatchedEvent => ({
+  type: 'event:dispatched',
+  ts,
+  commitId,
+  componentId,
+  name,
+  params,
+  ...(target.self !== undefined ? { self: target.self } : {}),
+  ...(target.targetName !== undefined ? { targetName: target.targetName } : {}),
+  ...(target.targetRef !== undefined ? { targetRef: target.targetRef } : {}),
+  ...(target.targetEl !== undefined ? { targetEl: target.targetEl } : {}),
+});
+
+export const lifecycleEvent = (ts: number, name: LifecycleEventName): LifecycleEvent => ({
+  type: 'lifecycle:event',
+  ts,
+  name,
+});
 
 export const alpineScopes = (
   ts: number,
@@ -359,6 +447,14 @@ const isId = (value: unknown): value is string => typeof value === 'string' && v
 
 const hasOptionalId = (ev: Record<string, unknown>, key: string): boolean =>
   ev[key] === undefined || isId(ev[key]);
+
+/** Optional identity strings are bounded so a hostile page cannot inflate a
+ * replayed batch through a target field. */
+const isOptionalBoundedString = (ev: Record<string, unknown>, key: string): boolean =>
+  ev[key] === undefined ||
+  (typeof ev[key] === 'string' &&
+    (ev[key] as string).length > 0 &&
+    (ev[key] as string).length <= DISPATCH_NAME_MAX_CHARS);
 
 /** Span durations are non-negative finite milliseconds. */
 const isDuration = (value: unknown): value is number =>
@@ -453,8 +549,14 @@ export function isNormalizedEvent(value: unknown): value is NormalizedEvent {
         isId(ev['commitId']) &&
         isId(ev['componentId']) &&
         isId(ev['name']) &&
-        isJsonValue(ev['params'])
+        isJsonValue(ev['params']) &&
+        (ev['self'] === undefined || typeof ev['self'] === 'boolean') &&
+        isOptionalBoundedString(ev, 'targetName') &&
+        isOptionalBoundedString(ev, 'targetRef') &&
+        isOptionalBoundedString(ev, 'targetEl')
       );
+    case 'lifecycle:event':
+      return isLifecycleEventName(ev['name']);
     case 'alpine:scopes':
       return isId(ev['componentId']) && isAlpineScopeForest(ev['scopes']);
     case 'dom:event':

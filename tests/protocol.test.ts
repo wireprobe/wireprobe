@@ -51,12 +51,12 @@ describe('frame validation (spec §6 envelope + §1.2 schema-validate everything
     expect(isFrame({ pv: PV, kind: 'cmd:unknown', data: {} })).toBe(false);
   });
 
-  it('keeps the M3 frame-kind surface unchanged in M4', () => {
-    const kinds: FrameKind[] = [
-      'hello', 'agent:announce', 'sync:request', 'sync:full', 'evt',
-      'cmd:set', 'cmd:call', 'cmd:inspect', 'cmd:result',
-    ];
-    expect(kinds).toHaveLength(9);
+  // The closed-set assertion moved to tests/protocol-m5.test.ts, where M5
+  // grows it deliberately from nine kinds to eleven. Its purpose is
+  // no-ACCIDENTAL-growth, so it lives in one place, not two.
+  it('still rejects a kind that was never added', () => {
+    const kinds: FrameKind[] = ['hello', 'cmd:set'];
+    expect(kinds).toHaveLength(2);
     expect(isFrame({ pv: PV, kind: 'cmd:alpine:get', data: {} })).toBe(false);
   });
 
