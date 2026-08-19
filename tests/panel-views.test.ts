@@ -1,0 +1,281 @@
+// @vitest-environment happy-dom
+
+/** M5 panel rendering: tree search, the Events view's provenance separation
+ * and replay affordance, and the Requests view's new sections. */
+
+import { createPinia, setActivePinia } from 'pinia';
+import { createApp, nextTick, type Component } from 'vue';
+import { beforeEach, describe, expect, it } from 'vitest';
+import ComponentsView from '../src/entrypoints/panel/views/ComponentsView.vue';
+import EventsView from '../src/entrypoints/panel/views/EventsView.vue';
+import RequestsView from '../src/entrypoints/panel/views/RequestsView.vue';
+import { PrefsStore } from '../src/entrypoints/panel/prefs';
+import { useConnectionStore } from '../src/entrypoints/panel/stores/connection';
+import { useMirrorStore } from '../src/entrypoints/panel/stores/mirror';
+import { useUiStore, __setPrefsStoreForTests } from '../src/entrypoints/panel/stores/ui';
+import { filterTree, flattenTree } from '../src/entrypoints/panel/viewmodel/tree';
+import {
+  domEvent,
+  eventDispatched,
+  lifecycleEvent,
+  requestStart,
+  requestSuccess,
+  type ComponentSnapshot,
+  type NormalizedEvent,
+} from '../src/protocol';
+
+const snapshot = (id: string, name: string, order: number, parentId: string | null = null): ComponentSnapshot => ({
+  id,
+  name,
+  parentId,
+  order,
+  state: {},
+  badges: {},
+});
+
+async function render(
+  component: Component,
+  setup: () => void,
+  props: Record<string, unknown> = {},
+) {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  __setPrefsStoreForTests(new PrefsStore(null));
+  useUiStore().loadPrefs();
+  setup();
+  const target = document.createElement('div');
+  const app = createApp(component, props);
+  app.use(pinia);
+  app.mount(target);
+  await nextTick();
+  return { target, text: () => target.textContent ?? '', unmount: () => app.unmount() };
+}
+
+beforeEach(() => {
+  document.body.innerHTML = '';
+});
+
+// ---------------------------------------------------------------------------
+
+describe('component tree search', () => {
+  const rows = flattenTree([
+    snapshot('c1', 'Counter', 0),
+    snapshot('p1', 'ParentPanel', 1),
+    snapshot('b1', 'ChildBadge', 2, 'p1'),
+    snapshot('e1', 'EventBeacon', 3),
+  ]);
+
+  it('keeps an ancestor as context when only its child matches', () => {
+    const filtered = filterTree(rows, 'ChildBadge');
+    expect(filtered.map((row) => row.component.name)).toEqual(['ParentPanel', 'ChildBadge']);
+    expect(filtered[1]!.depth).toBe(1); // depth is preserved: still a tree
+  });
+
+  it('matches on id as well as name', () => {
+    expect(filterTree(rows, 'e1').map((row) => row.component.name)).toEqual(['EventBeacon']);
+  });
+
+  it('is case-insensitive and treats blank as no filter', () => {
+    expect(filterTree(rows, 'counter')).toHaveLength(1);
+    expect(filterTree(rows, '   ')).toHaveLength(rows.length);
+  });
+
+  it('renders the no-match message rather than an empty pane', async () => {
+    const view = await render(
+      ComponentsView,
+      () => {
+        useMirrorStore().components = [snapshot('c1', 'Counter', 0)];
+        useUiStore().componentFilter = 'nothing-matches';
+      },
+      { toggleAutoRefresh: () => {} },
+    );
+    expect(view.text()).toContain('No component matches');
+    view.unmount();
+  });
+
+  it('shows the guidance empty state when the registry is genuinely empty', async () => {
+    const view = await render(ComponentsView, () => {}, { toggleAutoRefresh: () => {} });
+    expect(view.text()).toContain('No Livewire components found');
+    expect(view.text()).toContain('Reload the page');
+    view.unmount();
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+const eventHistory: NormalizedEvent[] = [
+  eventDispatched(1_000, 'commit-1', 'e1', 'beacon-pinged', { pings: 4 }),
+  domEvent(2_000, 'e1', 'beacon-pinged', 'window', { pings: 4 }),
+  lifecycleEvent(3_000, 'livewire:navigated'),
+];
+
+describe('Events view', () => {
+  const setup = () => {
+    useMirrorStore().components = [snapshot('e1', 'EventBeacon', 0)];
+    useMirrorStore().appendEvents(eventHistory);
+    useConnectionStore().setStatus('connected');
+  };
+
+  it('lists server and DOM rows with distinct provenance badges, and hides lifecycle by default', async () => {
+    const view = await render(EventsView, setup);
+    const badges = [...view.target.querySelectorAll('span[title]')]
+      .map((node) => node.getAttribute('title'))
+      .filter((title) => title === 'server-driven' || title === 'DOM CustomEvent');
+    expect(badges).toContain('server-driven');
+    expect(badges).toContain('DOM CustomEvent');
+    expect(view.text()).not.toContain('livewire:navigated');
+    view.unmount();
+  });
+
+  it('reveals lifecycle rows once the toggle is on', async () => {
+    const view = await render(EventsView, () => {
+      setup();
+      useUiStore().setShowLifecycleEvents(true);
+    });
+    expect(view.text()).toContain('livewire:navigated');
+    view.unmount();
+  });
+
+  it('offers Dispatch again for a fully captured row', async () => {
+    const view = await render(EventsView, () => {
+      setup();
+      useUiStore().selectEvent('server|beacon-pinged|1000|1');
+    });
+    const button = [...view.target.querySelectorAll('button')].find(
+      (node) => node.textContent?.trim() === 'Dispatch again',
+    );
+    expect(button).toBeDefined();
+    expect(button?.disabled).toBe(false);
+    view.unmount();
+  });
+
+  it('disables Dispatch again for a truncated payload AND states the reason', async () => {
+    const view = await render(EventsView, () => {
+      useMirrorStore().appendEvents([
+        eventDispatched(1_000, 'commit-1', 'e1', 'fat-event', {
+          note: {
+            __lw_stub: true,
+            type: 'string',
+            size: 24_576,
+            path: 'note',
+            reason: 'size',
+          },
+        }),
+      ]);
+      useConnectionStore().setStatus('connected');
+      useUiStore().selectEvent('server|fat-event|1000|1');
+    });
+    const button = [...view.target.querySelectorAll('button')].find(
+      (node) => node.textContent?.trim() === 'Dispatch again',
+    );
+    expect(button?.disabled).toBe(true);
+    expect(view.text()).toContain('truncated when captured');
+    view.unmount();
+  });
+
+  it('clears with a watermark rather than deleting anything from the mirror', async () => {
+    const view = await render(EventsView, setup);
+    const clear = [...view.target.querySelectorAll('button')].find(
+      (node) => node.textContent?.trim() === 'Clear',
+    )!;
+    clear.click();
+    await nextTick();
+    expect(view.text()).toContain('No events captured');
+    // The agent-mirrored history is untouched — Clear hides, it never deletes.
+    expect(useMirrorStore().events).toHaveLength(eventHistory.length);
+    view.unmount();
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+describe('Requests view', () => {
+  const withEffects = (extra: Record<string, unknown>) => () => {
+    useMirrorStore().appendEvents([
+      requestStart(1, 'r1', '/livewire/update', 'POST', 4_300, [], [
+        {
+          componentId: 'c1',
+          name: 'CargoHold',
+          bytes: 18_432,
+          updates: { manifest: { 0: { qty: 14 } } },
+          calls: [{ method: 'jettison', params: [3] }],
+        },
+      ]),
+      requestSuccess(2, 'r1', 200, 486, 245_760, [
+        {
+          componentId: 'c1',
+          bytes: 18_000,
+          effects: { htmlBytes: 245_760, dispatches: [{ name: 'beacon-pinged', params: { pings: 4 } }] },
+          ...extra,
+        },
+      ]),
+    ]);
+  };
+
+  it('renders the four labelled per-component reads', async () => {
+    const view = await render(RequestsView, withEffects({}));
+    const text = view.text();
+    expect(text).toContain('Updates · client→server');
+    expect(text).toContain('manifest.0.qty = 14');
+    expect(text).toContain('Calls · method + params');
+    expect(text).toContain('jettison(3)');
+    expect(text).toContain('Effects · updates returned');
+    expect(text).toContain('[morph fragment — 240 KB]');
+    expect(text).toContain('Dispatched events');
+    expect(text).toContain('beacon-pinged {"pings":4}');
+    view.unmount();
+  });
+
+  it('renders the HTML excerpt with its truncation banner only when one exists', async () => {
+    const without = await render(RequestsView, withEffects({}));
+    expect(without.text()).not.toContain('Response HTML');
+    without.unmount();
+
+    const withExcerpt = await render(
+      RequestsView,
+      withEffects({ htmlExcerpt: '<div wire:id="c1"></div>' }),
+    );
+    expect(withExcerpt.text()).toContain('Response HTML');
+    expect(withExcerpt.text()).toContain('showing the first 16 KB of 240 KB');
+    expect(withExcerpt.text()).toContain('<div wire:id="c1"></div>');
+    withExcerpt.unmount();
+  });
+
+  it('renders redirect and download rows only when the runtime provided them', async () => {
+    const plain = await render(RequestsView, withEffects({}));
+    expect(plain.text()).not.toContain('A redirect was returned');
+    expect(plain.text()).not.toContain('A file download was returned');
+    plain.unmount();
+
+    const view = await render(
+      RequestsView,
+      withEffects({
+        redirect: '/inventory',
+        redirectUsingNavigate: true,
+        download: { name: 'manifest.csv', contentType: 'text/csv' },
+      }),
+    );
+    expect(view.text()).toContain('A redirect was returned');
+    expect(view.text()).toContain('/inventory');
+    expect(view.text()).toContain('via navigate');
+    expect(view.text()).toContain('manifest.csv');
+    expect(view.text()).toContain('text/csv');
+    view.unmount();
+  });
+
+  it('flags a slow request at the threshold pref, and not below it', async () => {
+    const slow = await render(RequestsView, () => {
+      withEffects({})();
+      useUiStore().setSlowRequestMs(400);
+    });
+    expect(slow.target.querySelector('[aria-label="Slower than 400 ms"]')).not.toBeNull();
+    slow.unmount();
+
+    const fast = await render(RequestsView, () => {
+      withEffects({})();
+      useUiStore().setSlowRequestMs(1000);
+    });
+    expect(fast.target.querySelector('[aria-label="Slower than 1000 ms"]')).toBeNull();
+    fast.unmount();
+  });
+});
