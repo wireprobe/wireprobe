@@ -1,1 +1,258 @@
+/**
+ * Wireprobe panel design system (M5 §1).
+ *
+ * THE SINGLE PLACE COLOUR IS ALLOWED TO EXIST. Every view consumes semantic
+ * tokens; `scripts/verify-tokens.mjs` fails the build if a raw palette
+ * utility (zinc-*, violet-*, …) or a raw hex value appears anywhere else in
+ * the panel. Light values live in `@theme`; dark overrides ride
+ * `[data-theme="dark"]` on <html>, driven by the devtools theme signal
+ * (see ./theme.ts).
+ *
+ * No external assets of any kind: system font stacks, inline SVG icons.
+ */
+
 @import 'tailwindcss';
+
+@theme {
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+
+  --text-micro: 10px;
+  --text-micro--line-height: 14px;
+  --text-small: 11px;
+  --text-small--line-height: 16px;
+  --text-body: 12px;
+  --text-body--line-height: 16px;
+  --text-emphasis: 13px;
+  --text-emphasis--line-height: 18px;
+  --text-title: 14px;
+  --text-title--line-height: 20px;
+
+  --spacing: 4px;
+  --radius-badge: 2px;
+  --radius-control: 3px;
+  --radius-card: 4px;
+  --radius-popover: 6px;
+
+  --shadow-popover: 0 4px 16px rgb(18 26 32 / 0.16);
+
+  --color-surface-app: #f2f4f5;
+  --color-surface-panel: #ffffff;
+  --color-surface-raised: #fafbfc;
+  --color-surface-inset: #eff1f3;
+  --color-surface-hover: #eceff1;
+  --color-surface-selected: #dceff3;
+  --color-surface-selected-hover: #cfe9ee;
+  --color-border-subtle: #e2e6e9;
+  --color-border-strong: #c3cbd1;
+  --color-border-focus: #0b7285;
+  --color-text-primary: #21262a;
+  --color-text-secondary: #49525a;
+  --color-text-muted: #5c656d;
+  --color-text-disabled: #a6afb6;
+  --color-text-link: #0a6b7c;
+  --color-accent: #0e7c8f;
+  --color-accent-text: #0a6b7c;
+  --color-accent-hover: #0b6879;
+  --color-accent-active: #095868;
+  --color-accent-subtle: #e1f2f5;
+  --color-on-accent: #ffffff;
+  --color-status-success-text: #177031;
+  --color-status-success-bg: #e9f6ec;
+  --color-status-success-border: #abdab7;
+  --color-status-error-text: #b3261e;
+  --color-status-error-bg: #fbeae9;
+  --color-status-error-border: #efb9b4;
+  --color-status-warning-text: #815e00;
+  --color-status-warning-bg: #fbf3db;
+  --color-status-warning-border: #e4d08d;
+  --color-status-pending-text: #2361c4;
+  --color-status-pending-bg: #e9f0fb;
+  --color-status-pending-border: #b5ccee;
+  --color-status-skipped-text: #5a6670;
+  --color-status-skipped-bg: #eff2f4;
+  --color-status-skipped-border: #c9d2d9;
+  --color-status-cancelled-text: #a34e0e;
+  --color-status-cancelled-bg: #fbf0e5;
+  --color-status-cancelled-border: #e8c7a3;
+  --color-status-neutral-text: #4d575f;
+  --color-status-neutral-bg: #f0f2f3;
+  --color-status-neutral-border: #cbd3d8;
+  --color-status-unsupported-text: #7c3fa6;
+  --color-status-unsupported-bg: #f4ecfa;
+  --color-status-unsupported-border: #d8bfe9;
+  --color-value-string: #177536;
+  --color-value-number: #1a56c2;
+  --color-value-boolean: #7b2fbf;
+  --color-value-null: #5a636b;
+  --color-value-prop: #1f6197;
+  --color-value-stub: #5d666e;
+  --color-prov-server: #2361c4;
+  --color-prov-server-border: #b5ccee;
+  --color-prov-dom: #94550c;
+  --color-prov-dom-border: #e3c79f;
+  --color-prov-lifecycle: #5a6670;
+  --color-prov-lifecycle-border: #c9d2d9;
+}
+
+[data-theme='dark'] {
+  --shadow-popover: 0 4px 16px rgb(0 0 0 / 0.55);
+  --color-surface-app: #17191c;
+  --color-surface-panel: #1c1f23;
+  --color-surface-raised: #23272c;
+  --color-surface-inset: #121417;
+  --color-surface-hover: #262b31;
+  --color-surface-selected: #14343b;
+  --color-surface-selected-hover: #0e272e;
+  --color-border-subtle: #2b3138;
+  --color-border-strong: #3d454e;
+  --color-border-focus: #4fc3d6;
+  --color-text-primary: #e7eaed;
+  --color-text-secondary: #aeb6bd;
+  --color-text-muted: #919aa2;
+  --color-text-disabled: #545d66;
+  --color-text-link: #6bcfdf;
+  --color-accent: #35b5c9;
+  --color-accent-text: #35b5c9;
+  --color-accent-hover: #55c5d7;
+  --color-accent-active: #279db0;
+  --color-accent-subtle: #10333b;
+  --color-on-accent: #04262c;
+  --color-status-success-text: #72d389;
+  --color-status-success-bg: #142a1b;
+  --color-status-success-border: #275c36;
+  --color-status-error-text: #f1857b;
+  --color-status-error-bg: #2e1a18;
+  --color-status-error-border: #6c302b;
+  --color-status-warning-text: #e5c15e;
+  --color-status-warning-bg: #2b2413;
+  --color-status-warning-border: #6a5827;
+  --color-status-pending-text: #7fb2f0;
+  --color-status-pending-bg: #172230;
+  --color-status-pending-border: #2f4a70;
+  --color-status-skipped-text: #98a3ad;
+  --color-status-skipped-bg: #20252a;
+  --color-status-skipped-border: #39424b;
+  --color-status-cancelled-text: #e89b60;
+  --color-status-cancelled-bg: #2b1f14;
+  --color-status-cancelled-border: #684826;
+  --color-status-neutral-text: #a7afb7;
+  --color-status-neutral-bg: #22262b;
+  --color-status-neutral-border: #3b434b;
+  --color-status-unsupported-text: #c79be6;
+  --color-status-unsupported-bg: #241c2c;
+  --color-status-unsupported-border: #52406a;
+  --color-value-string: #7fce92;
+  --color-value-number: #74a9f2;
+  --color-value-boolean: #c792ea;
+  --color-value-null: #9aa3ab;
+  --color-value-prop: #a3c3de;
+  --color-value-stub: #949da5;
+  --color-prov-server: #7fb2f0;
+  --color-prov-server-border: #35507a;
+  --color-prov-dom: #e0a85e;
+  --color-prov-dom-border: #6a5227;
+  --color-prov-lifecycle: #98a3ad;
+  --color-prov-lifecycle-border: #414a53;
+}
+
+/* ------------------------------------------------------------------------
+ * Base
+ * The panel is full-height with no page scroll; each pane scrolls itself.
+ * `color-scheme` keeps native scrollbars and form controls on-theme.
+ */
+
+html {
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  background: var(--color-surface-app);
+  color: var(--color-text-primary);
+  /* All numerals sit in aligned columns that update live (§5.1). */
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------------
+ * Focus ring (every interactive element, both themes).
+ *
+ * The 1px inner ring takes the surface the control SITS ON so the gap never
+ * mismatches its background; panes default to surface-panel and the header
+ * strip overrides `--focus-inner` to surface-app.
+ */
+
+.wp-focus {
+  --focus-inner: var(--color-surface-panel);
+}
+
+.wp-focus:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 1px var(--focus-inner),
+    0 0 0 3px var(--color-border-focus);
+}
+
+.wp-focus-app {
+  --focus-inner: var(--color-surface-app);
+}
+
+.wp-focus-inset {
+  --focus-inner: var(--color-surface-inset);
+}
+
+/* ------------------------------------------------------------------------
+ * Motion — 120ms functional transitions only. The two sanctioned exceptions
+ * are the 1.6s pulse (auto-refresh dot, connecting/reconnecting status dot)
+ * and the locate flash, which is drawn on the page, not here.
+ */
+
+.wp-transition {
+  transition-property: background-color, border-color, color, box-shadow, opacity;
+  transition-duration: 120ms;
+  transition-timing-function: ease;
+}
+
+@keyframes wp-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.wp-pulse {
+  animation: wp-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wp-transition {
+    transition-duration: 0ms;
+  }
+  .wp-pulse {
+    animation: none;
+  }
+}
+
+/* Truncation is everywhere in this panel: long names, URIs, string values. */
+.wp-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

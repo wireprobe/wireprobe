@@ -1,0 +1,14 @@
+/**
+ * Icon vocabulary (M5 §1). One coherent inline-SVG set on a 16px grid; the
+ * symbols live in IconSprite.vue and are referenced by these names only, so
+ * a typo is a type error rather than an empty box.
+ */
+
+export const ICON_NAMES = [
+  'search', 'cr', 'cd', 'copy', 'refresh', 'locate', 'corners', 'expand',
+  'collapse', 'check', 'x', 'warn', 'clock', 'skip', 'stop', 'dot', 'quest',
+  'server', 'dom', 'flag', 'edit', 'back', 'info', 'layers', 'link', 'grip',
+  'probe',
+] as const;
+
+export type IconName = (typeof ICON_NAMES)[number];

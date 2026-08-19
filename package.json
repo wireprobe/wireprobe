@@ -1,7 +1,7 @@
 {
   "name": "wireprobe",
   "version": "0.1.0",
-  "description": "Wireprobe — Livewire DevTools browser extension",
+  "description": "Wireprobe \u2014 Livewire DevTools browser extension",
   "private": true,
   "type": "module",
   "engines": {
@@ -15,6 +15,7 @@
     "run:firefox": "web-ext run --source-dir .output/firefox-mv3 --start-url http://localhost:${DEMO_PORT:-8080}",
     "build": "wxt build -b chrome && wxt build -b firefox && node scripts/verify-manifests.mjs",
     "typecheck": "vue-tsc --noEmit",
+    "verify:tokens": "node scripts/verify-tokens.mjs",
     "test": "vitest run",
     "e2e": "pnpm --filter wireprobe-e2e test"
   },
