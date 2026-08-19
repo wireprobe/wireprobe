@@ -24,12 +24,13 @@ import WpIcon from '../components/ui/WpIcon.vue';
 import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
 import { absoluteTimeMs, bytes, duration, shortId } from '../viewmodel/format';
+import StateNode from '../components/StateNode.vue';
 import {
   callLines,
   deriveRequestRows,
   diffRequestRow,
   dispatchedEventLines,
-  effectLines,
+  effectTreeEntries,
   isSlow,
   requestSearchText,
   updateLines,
@@ -322,17 +323,28 @@ const DIFF_CLASS = {
                       >
                         Effects · updates returned
                       </p>
-                      <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
-                        <p v-if="effectLines(returned.effects).length === 0" class="text-text-muted">
+                      <div class="mt-1 rounded-control bg-surface-inset py-1 pl-1">
+                        <p
+                          v-if="effectTreeEntries(returned.effects).length === 0"
+                          class="px-1 font-mono text-micro text-text-muted"
+                        >
                           —
                         </p>
-                        <p
-                          v-for="(line, i) in effectLines(returned.effects)"
-                          :key="i"
-                          class="wp-truncate text-text-secondary"
-                        >
-                          {{ line }}
-                        </p>
+                        <!-- The same recursive tree the state inspector uses:
+                             a returned `Array(47)` opens like anything else. -->
+                        <StateNode
+                          v-for="effect in effectTreeEntries(returned.effects)"
+                          :key="effect.key"
+                          :component-id="`${selected.requestId}:${entryIndex}:${r}`"
+                          :name="effect.key"
+                          :path="effect.key"
+                          :value="effect.value"
+                          :badges="{}"
+                          :depth="0"
+                          :editable="false"
+                          :allow-inspect="false"
+                          :read-inspection-cache="false"
+                        />
                       </div>
                     </div>
                     <div>

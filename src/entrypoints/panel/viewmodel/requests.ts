@@ -12,7 +12,6 @@ import type {
 } from '../../../protocol';
 import { REQUEST_SIZE_WARNING_BYTES } from '../../../shared/requests/constants';
 import { isSerializedStub, joinPath } from '../../../shared/serialization';
-import { bytes as formatBytes } from './format';
 
 export interface RequestRow {
   requestId: string;
@@ -239,30 +238,46 @@ export function callLines(calls: readonly { method: string; params: JsonValue }[
 }
 
 /**
- * `manifest → Array(47)` · `html → [morph fragment — 14 KB]`.
- * `dispatches` is deliberately excluded: it gets its own labelled block.
+ * Returned effects as an EXPANDABLE tree, not a summary line.
+ *
+ * The capture already holds the whole serialized value — an `Array(47)` that
+ * cannot be opened is data we collected and then hid. These entries feed the
+ * same recursive value tree the state inspector and the Events payload use,
+ * so a returned effect opens exactly like component state does.
+ *
+ * Two keys are handled rather than passed through:
+ * - `dispatches` is dropped; it has its own labelled block beside this one.
+ * - `htmlBytes` becomes an `html` row carrying a size stub. The morph
+ *   fragment genuinely is size-only here (its bounded excerpt has its own
+ *   section), and a stub is how this panel says "elided, N bytes" everywhere
+ *   else — so it renders italic and non-expandable, truthfully.
  */
-export function effectLines(effects: JsonRecord | undefined): string[] {
+export function effectTreeEntries(
+  effects: JsonRecord | undefined,
+): { key: string; value: JsonValue }[] {
   if (!effects) return [];
-  const lines: string[] = [];
+  const entries: { key: string; value: JsonValue }[] = [];
   for (const [key, value] of Object.entries(effects)) {
     if (key === 'dispatches') continue;
     if (key === 'htmlBytes' && typeof value === 'number') {
-      lines.push(`html → [morph fragment — ${formatBytes(value)}]`);
+      entries.push({ key: 'html', value: morphFragmentStub(value) });
       continue;
     }
-    lines.push(`${key} → ${summarize(value)}`);
-    if (lines.length >= MAX_LINES) break;
+    entries.push({ key, value });
+    if (entries.length >= MAX_LINES) break;
   }
-  return lines;
+  return entries;
 }
 
-function summarize(value: JsonValue): string {
-  if (isSerializedStub(value)) return scalar(value);
-  if (Array.isArray(value)) return `Array(${value.length})`;
-  if (typeof value === 'object' && value !== null) return `Object{${Object.keys(value).length}}`;
-  return scalar(value);
-}
+/** Reuses the serializer's stub shape so the tree renders it like any other
+ * elided value: `[morph fragment capped — 14336 bytes]`, italic, no caret. */
+const morphFragmentStub = (bytes: number): JsonValue => ({
+  __lw_stub: true,
+  type: 'morph fragment',
+  size: bytes,
+  path: 'html',
+  reason: 'size',
+});
 
 /** `beacon-pinged {pings: 4}` — read straight off the captured effect. */
 export function dispatchedEventLines(effects: JsonRecord | undefined): string[] {

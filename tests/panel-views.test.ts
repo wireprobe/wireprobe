@@ -221,9 +221,29 @@ describe('Requests view', () => {
     expect(text).toContain('Calls · method + params');
     expect(text).toContain('jettison(3)');
     expect(text).toContain('Effects · updates returned');
-    expect(text).toContain('[morph fragment — 240 KB]');
+    // The morph fragment is genuinely size-only and says so as a stub.
+    expect(text).toContain('[morph fragment capped — 245760 bytes]');
     expect(text).toContain('Dispatched events');
     expect(text).toContain('beacon-pinged {"pings":4}');
+    view.unmount();
+  });
+
+  it('makes a returned effect expandable instead of summarising it away', async () => {
+    const view = await render(
+      RequestsView,
+      withEffects({ effects: { htmlBytes: 245_760, returns: [{ ok: true, rows: [1, 2] }] } }),
+    );
+    // Collapsed: the container reads as a container, not as a dead end.
+    expect(view.text()).toContain('Array(1)');
+    expect(view.text()).not.toContain('ok');
+
+    const caret = [...view.target.querySelectorAll('button')].find(
+      (node) => node.getAttribute('aria-label') === 'Expand returns',
+    );
+    expect(caret).toBeDefined();
+    caret!.click();
+    await nextTick();
+    expect(view.text()).toContain('Object{2}');
     view.unmount();
   });
 
