@@ -19,6 +19,7 @@
     <livewire:contact-form />
     <livewire:parent-panel />
     <livewire:event-beacon />
+    <livewire:beacon-relay />
     <livewire:cargo-hold />
 
     <livewire:semaphore />
