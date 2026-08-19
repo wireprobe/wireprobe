@@ -7,6 +7,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { createApp, nextTick, type Component } from 'vue';
 import { beforeEach, describe, expect, it } from 'vitest';
 import ComponentsView from '../src/entrypoints/panel/views/ComponentsView.vue';
+import DiagnosticsView from '../src/entrypoints/panel/views/DiagnosticsView.vue';
 import EventsView from '../src/entrypoints/panel/views/EventsView.vue';
 import RequestsView from '../src/entrypoints/panel/views/RequestsView.vue';
 import { PrefsStore } from '../src/entrypoints/panel/prefs';
@@ -296,5 +297,34 @@ describe('Requests view', () => {
     });
     expect(fast.target.querySelector('[aria-label="Slower than 1000 ms"]')).toBeNull();
     fast.unmount();
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+describe('Diagnostics version row', () => {
+  it('states that the major is all the browser is told', async () => {
+    const view = await render(DiagnosticsView, () => {
+      useMirrorStore().livewireVersion = 4;
+    });
+    expect(view.text()).toContain('v4');
+    expect(view.text()).toContain('major only — Livewire publishes no version to the browser');
+    view.unmount();
+  });
+
+  it('marks a legacy runtime as detection-only', async () => {
+    const view = await render(DiagnosticsView, () => {
+      useMirrorStore().livewireVersion = 'legacy';
+    });
+    expect(view.text()).toContain('v2 or older');
+    expect(view.text()).toContain('detection only');
+    view.unmount();
+  });
+
+  it('says nothing about a version it never detected', async () => {
+    const view = await render(DiagnosticsView, () => {});
+    expect(view.text()).toContain('not detected');
+    expect(view.text()).not.toContain('major only');
+    view.unmount();
   });
 });

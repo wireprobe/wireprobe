@@ -24,19 +24,50 @@ const connection = useConnectionStore();
 const mirror = useMirrorStore();
 const ui = useUiStore();
 
+/**
+ * The exact Livewire version is NOT obtainable here, and the row says so
+ * rather than implying `v4` is all there is to know.
+ *
+ * Verified against both pinned runtimes (3.8.2 and 4.3.3): `window.Livewire`
+ * exposes no version property, `window.livewireScriptConfig` carries none,
+ * and the asset URL's `?id=` is a build hash, not a release. Reading that
+ * hash would mean parsing Livewire's own script tag — an undocumented
+ * internal that changes between minor releases (hard constraint #3) — and
+ * fetching the asset to read a banner would be a network request the
+ * extension is not allowed to make (constraint #5).
+ *
+ * The exact version is a server-side fact. It reaches the panel when the
+ * companion package publishes it, and this row renders it the moment it does.
+ */
+const livewireVersion = computed(() => {
+  switch (mirror.livewireVersion) {
+    case null:
+      return { value: 'not detected', note: null };
+    case 'legacy':
+      return { value: 'v2 or older', note: 'unsupported — detection only' };
+    default:
+      return {
+        value: `v${mirror.livewireVersion}`,
+        note: 'major only — Livewire publishes no version to the browser',
+      };
+  }
+});
+
 const rows = computed(() => [
-  { label: 'session id', value: mirror.sessionId ?? '—', copy: mirror.sessionId },
+  { label: 'session id', value: mirror.sessionId ?? '—', note: null, copy: mirror.sessionId },
   {
     label: 'Livewire version',
-    value: mirror.livewireVersion === null ? 'not detected' : `v${mirror.livewireVersion}`,
+    value: livewireVersion.value.value,
+    note: livewireVersion.value.note,
     copy: null,
   },
-  { label: 'components', value: String(mirror.components.length), copy: null },
-  { label: 'buffered events', value: String(mirror.events.length), copy: null },
-  { label: 'buffered size', value: bytes(mirror.eventBytes), copy: null },
+  { label: 'components', value: String(mirror.components.length), note: null, copy: null },
+  { label: 'buffered events', value: String(mirror.events.length), note: null, copy: null },
+  { label: 'buffered size', value: bytes(mirror.eventBytes), note: null, copy: null },
   {
     label: 'panel preferences',
     value: ui.prefsPersistent ? 'saved in this browser' : 'in memory only',
+    note: null,
     copy: null,
   },
 ]);
@@ -48,7 +79,8 @@ const rows = computed(() => [
     <div class="px-2.5 py-1">
       <div v-for="row in rows" :key="row.label" class="flex h-5.5 items-center gap-2">
         <span class="w-[130px] shrink-0 text-small text-text-secondary">{{ row.label }}</span>
-        <span class="wp-truncate font-mono text-small tabular-nums">{{ row.value }}</span>
+        <span class="shrink-0 font-mono text-small tabular-nums">{{ row.value }}</span>
+        <span v-if="row.note" class="wp-truncate text-small text-text-muted">{{ row.note }}</span>
         <CopyButton
           v-if="row.copy"
           :value="row.copy"
