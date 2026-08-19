@@ -7,7 +7,7 @@
  */
 
 import { DISPATCH_NAME_MAX_CHARS } from './events';
-import { PV, type Frame } from './frames';
+import { PV, RUNTIME_VERSION_MAX_CHARS, type Frame } from './frames';
 import { isComponentSnapshot } from './component';
 import { isNormalizedEvent } from './events';
 import { isJsonValue } from './json';
@@ -32,9 +32,14 @@ export function isFrame(value: unknown): value is Frame {
       return Object.keys(data).length === 0;
     case 'agent:announce': {
       const v = data['livewireVersion'];
+      const alpine = data['alpineVersion'];
       return (
         typeof data['sessionId'] === 'string' &&
-        (v === 3 || v === 4 || v === 'legacy' || v === null)
+        (v === 3 || v === 4 || v === 'legacy' || v === null) &&
+        (alpine === undefined ||
+          (typeof alpine === 'string' &&
+            alpine.length > 0 &&
+            alpine.length <= RUNTIME_VERSION_MAX_CHARS))
       );
     }
     case 'sync:full':

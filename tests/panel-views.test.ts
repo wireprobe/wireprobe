@@ -327,4 +327,29 @@ describe('Diagnostics version row', () => {
     expect(view.text()).not.toContain('major only');
     view.unmount();
   });
+
+  it('shows Alpine EXACTLY, because Alpine actually publishes it', async () => {
+    const view = await render(DiagnosticsView, () => {
+      useMirrorStore().setAnnounce({
+        sessionId: 's',
+        livewireVersion: 4,
+        alpineVersion: '3.15.12',
+      });
+    });
+    expect(view.text()).toContain('Alpine version');
+    expect(view.text()).toContain('3.15.12');
+    view.unmount();
+  });
+
+  it('keeps an Alpine version an earlier announce established', async () => {
+    const view = await render(DiagnosticsView, () => {
+      const mirror = useMirrorStore();
+      mirror.setAnnounce({ sessionId: 's', livewireVersion: 4, alpineVersion: '3.15.12' });
+      // A re-announce before Alpine reloads carries no version; it must not
+      // erase the one we already know.
+      mirror.setAnnounce({ sessionId: 's', livewireVersion: 4 });
+    });
+    expect(view.text()).toContain('3.15.12');
+    view.unmount();
+  });
 });

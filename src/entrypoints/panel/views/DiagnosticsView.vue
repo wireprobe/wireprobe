@@ -61,6 +61,14 @@ const rows = computed(() => [
     note: livewireVersion.value.note,
     copy: null,
   },
+  {
+    // Alpine, unlike Livewire, does publish its exact version — so this row
+    // needs no apology beside it.
+    label: 'Alpine version',
+    value: mirror.alpineVersion ?? 'not detected',
+    note: null,
+    copy: null,
+  },
   { label: 'components', value: String(mirror.components.length), note: null, copy: null },
   { label: 'buffered events', value: String(mirror.events.length), note: null, copy: null },
   { label: 'buffered size', value: bytes(mirror.eventBytes), note: null, copy: null },

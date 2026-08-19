@@ -23,6 +23,8 @@ export const useMirrorStore = defineStore('mirror', {
   state: () => ({
     sessionId: null as string | null,
     livewireVersion: null as LivewireVersion,
+    /** Alpine's exact version when it published one (M5). */
+    alpineVersion: null as string | null,
     events: [] as NormalizedEvent[],
     /** Byte size of each retained event, measured once at insertion —
      * appending a batch never re-measures the retained history. */
@@ -32,9 +34,16 @@ export const useMirrorStore = defineStore('mirror', {
     queuedBatches: [] as EvtFrame[],
   }),
   actions: {
-    setAnnounce(data: { sessionId: string; livewireVersion: LivewireVersion }) {
+    setAnnounce(data: {
+      sessionId: string;
+      livewireVersion: LivewireVersion;
+      alpineVersion?: string;
+    }) {
       this.sessionId = data.sessionId;
       this.livewireVersion = data.livewireVersion;
+      // An announce that predates Alpine's boot must not erase a version a
+      // later one already established.
+      if (data.alpineVersion !== undefined) this.alpineVersion = data.alpineVersion;
     },
     /** Replacement semantics — clear and rebuild, never merge (spec §6). */
     replaceFromSync(data: SyncFullFrame['data']) {

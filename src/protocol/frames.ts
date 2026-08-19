@@ -14,6 +14,9 @@ import type { JsonValue } from './json';
 
 export const PV = 1 as const;
 
+/** A semver string plus room for a pre-release tag; longer is noise. */
+export const RUNTIME_VERSION_MAX_CHARS = 32;
+
 export interface HelloFrame {
   pv: typeof PV;
   kind: 'hello';
@@ -26,6 +29,16 @@ export interface AgentAnnounceFrame {
   data: {
     sessionId: string;
     livewireVersion: LivewireVersion;
+    /**
+     * Alpine's exact version, from its documented `Alpine.version` global
+     * (M5). Optional and additive: absent before Alpine loads, absent on
+     * pages that have none, and absent on every pre-M5 announce — all of
+     * which render as "not detected".
+     *
+     * Livewire has no equivalent. It publishes no version to the browser, so
+     * there is deliberately no `livewireVersionExact` beside this.
+     */
+    alpineVersion?: string;
   };
 }
 
@@ -173,10 +186,15 @@ export const hello = (): HelloFrame => ({ pv: PV, kind: 'hello', data: {} });
 export const agentAnnounce = (
   sessionId: string,
   livewireVersion: LivewireVersion,
+  alpineVersion?: string,
 ): AgentAnnounceFrame => ({
   pv: PV,
   kind: 'agent:announce',
-  data: { sessionId, livewireVersion },
+  data: {
+    sessionId,
+    livewireVersion,
+    ...(alpineVersion !== undefined ? { alpineVersion } : {}),
+  },
 });
 
 export const syncRequest = (): SyncRequestFrame => ({ pv: PV, kind: 'sync:request', data: {} });

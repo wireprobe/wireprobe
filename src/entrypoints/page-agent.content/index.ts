@@ -33,6 +33,7 @@ import {
   AlpineInteractionObserver,
   captureAlpineScopes,
   projectEventForReplay,
+  readAlpineVersion,
 } from '../../shared/alpine';
 import { installLifecycleListeners } from '../../shared/lifecycle';
 import { PageOverlay } from '../../shared/overlay';
@@ -94,7 +95,10 @@ export default defineContentScript({
       // Lazy re-detection catches legacy pages (no `livewire:init`) when the
       // panel asks — detection only, never hooks (spec §2).
       if (version === null) version = detectVersion(window as never);
-      post(agentAnnounce(sessionId, version));
+      // Read on every announce, not once: the first announce can precede
+      // Alpine's own boot, and the `livewire:init` announce that follows
+      // then carries it.
+      post(agentAnnounce(sessionId, version, readAlpineVersion(window)));
     }
 
     window.addEventListener('message', (e: MessageEvent) => {

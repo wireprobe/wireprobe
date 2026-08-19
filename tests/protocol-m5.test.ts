@@ -2,7 +2,9 @@
  * dispatch-target fields, and the additive request-entry fields. */
 
 import { describe, expect, it } from 'vitest';
+import { readAlpineVersion } from '../src/shared/alpine/version';
 import {
+  agentAnnounce,
   cmdDispatch,
   cmdHighlight,
   DISPATCH_NAME_MAX_CHARS,
@@ -22,6 +24,7 @@ import {
   lifecycleEvent,
   PV,
   requestSuccess,
+  RUNTIME_VERSION_MAX_CHARS,
   type FrameKind,
   type RequestSuccessEntry,
 } from '../src/protocol';
@@ -250,5 +253,64 @@ describe('additive request-entry fields', () => {
     expect(isRequestEvent(success([entry({ redirectUsingNavigate: 'yes' as never })]))).toBe(false);
     expect(isRequestEvent(success([entry({ download: 'file.csv' as never })]))).toBe(false);
     expect(isRequestEvent(success([entry({ download: { name: 7 as never } })]))).toBe(false);
+  });
+});
+
+describe('agent:announce alpineVersion', () => {
+  const base = { pv: PV, kind: 'agent:announce' as const };
+
+  it('is optional — a pre-M5 announce still validates', () => {
+    expect(isFrame({ ...base, data: { sessionId: 's', livewireVersion: 4 } })).toBe(true);
+    expect(agentAnnounce('s', 4).data).not.toHaveProperty('alpineVersion');
+  });
+
+  it('carries an exact version when Alpine published one', () => {
+    const frame = agentAnnounce('s', 4, '3.15.12');
+    expect(frame.data).toEqual({ sessionId: 's', livewireVersion: 4, alpineVersion: '3.15.12' });
+    expect(isFrame(frame)).toBe(true);
+  });
+
+  it('rejects an empty, over-long, or non-string version', () => {
+    for (const alpineVersion of ['', 'v'.repeat(RUNTIME_VERSION_MAX_CHARS + 1), 7, null]) {
+      expect(isFrame({ ...base, data: { sessionId: 's', livewireVersion: 4, alpineVersion } })).toBe(
+        false,
+      );
+    }
+    expect(
+      isFrame({
+        ...base,
+        data: { sessionId: 's', livewireVersion: 4, alpineVersion: 'v'.repeat(RUNTIME_VERSION_MAX_CHARS) },
+      }),
+    ).toBe(true);
+  });
+});
+
+describe('readAlpineVersion', () => {
+  it('reads the documented global — the value both pinned runtimes return', () => {
+    expect(readAlpineVersion({ Alpine: { version: '3.15.12' } })).toBe('3.15.12');
+  });
+
+  it('reports nothing when Alpine is absent or versionless', () => {
+    expect(readAlpineVersion({})).toBeUndefined();
+    expect(readAlpineVersion(null)).toBeUndefined();
+    expect(readAlpineVersion(undefined)).toBeUndefined();
+    expect(readAlpineVersion({ Alpine: {} })).toBeUndefined();
+    expect(readAlpineVersion({ Alpine: { version: 3 } })).toBeUndefined();
+    expect(readAlpineVersion({ Alpine: { version: '   ' } })).toBeUndefined();
+  });
+
+  it('bounds a hostile value instead of relaying it', () => {
+    expect(readAlpineVersion({ Alpine: { version: 'x'.repeat(500) } })).toHaveLength(
+      RUNTIME_VERSION_MAX_CHARS,
+    );
+  });
+
+  it('survives a throwing getter rather than breaking the announce', () => {
+    const hostile = {
+      get Alpine(): never {
+        throw new Error('nope');
+      },
+    };
+    expect(readAlpineVersion(hostile)).toBeUndefined();
   });
 });
