@@ -20,15 +20,7 @@ import type { LivewireAdapter } from '../../adapters/livewire/contract';
 import { createV3Adapter } from '../../adapters/livewire/v3';
 import { createV4Adapter } from '../../adapters/livewire/v4';
 import type { Frame, LivewireVersion, NormalizedEvent } from '../../protocol';
-import {
-  agentAnnounce,
-  cmdResult,
-  componentInit,
-  isCommandFrame,
-  LIFECYCLE_EVENT_NAMES,
-  lifecycleEvent,
-  syncFull,
-} from '../../protocol';
+import { agentAnnounce, cmdResult, componentInit, isCommandFrame, syncFull } from '../../protocol';
 import {
   EVENT_BUFFER_BYTE_BUDGET,
   EVENT_BUFFER_CAPACITY,
@@ -42,6 +34,7 @@ import {
   captureAlpineScopes,
   projectEventForReplay,
 } from '../../shared/alpine';
+import { installLifecycleListeners } from '../../shared/lifecycle';
 import { PageOverlay } from '../../shared/overlay';
 
 export default defineContentScript({
@@ -159,7 +152,9 @@ export default defineContentScript({
           announce();
         }
         if (version === 3 || version === 4) {
-          installLifecycleListeners();
+          // Installed only after detection, so an Alpine-only page never
+          // produces lifecycle rows (M5 §3).
+          installLifecycleListeners(document, emit);
           registry.setAlpineCapture((root, componentId) =>
             captureAlpineScopes(
               root,
@@ -189,25 +184,6 @@ export default defineContentScript({
       },
       { once: true },
     );
-
-    /**
-     * Documented lifecycle document events (M5 §3) — the CLOSED set pinned
-     * from both runtimes. Installed only after Livewire is detected, so an
-     * Alpine-only page never produces rows, and iterated from the frozen
-     * literal, so the agent cannot grow the set at runtime.
-     *
-     * `livewire:init` is emitted explicitly: we are inside that very event
-     * when this runs, so a listener would be too late to see it.
-     */
-    function installLifecycleListeners(): void {
-      emit(lifecycleEvent(Date.now(), 'livewire:init'));
-      for (const name of LIFECYCLE_EVENT_NAMES) {
-        if (name === 'livewire:init') continue;
-        document.addEventListener(name, () => emit(lifecycleEvent(Date.now(), name)), {
-          passive: true,
-        });
-      }
-    }
 
     // Boot-order handshake: if the bridge loaded first, ask it to repeat
     // bridge-hello so we obtain the token.
