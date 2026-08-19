@@ -27,7 +27,7 @@ import { PANEL_TABS, useUiStore, type PanelTab } from './stores/ui';
 import { applyTheme, readThemeSignal } from './theme';
 import { buildEventRows, filterEventRows } from './viewmodel/events';
 import { deriveRequestRows } from './viewmodel/requests';
-import { buildTimeline } from './viewmodel/timeline';
+import { buildTimeline, filterTimelineRows } from './viewmodel/timeline';
 import ComponentsView from './views/ComponentsView.vue';
 import DiagnosticsView from './views/DiagnosticsView.vue';
 import EventsView from './views/EventsView.vue';
@@ -96,15 +96,18 @@ const eventCount = computed(
     }).length,
 );
 
+/** Both count badges report what the tab WILL list under the current durable
+ * settings — the lifecycle toggle, the kind filters, the clear watermark.
+ * Transient text/component filters are excluded on purpose: a badge that
+ * moved while you typed would be noise, but one that disagreed with the list
+ * in front of you would be a lie. */
 const timelineCount = computed(
-  () => buildTimeline(mirror.events).filter((row) => rowTs(row) > ui.timelineClearedAt).length,
+  () =>
+    filterTimelineRows(buildTimeline(mirror.events), {
+      kinds: ui.prefs.timelineKinds,
+      clearedAt: ui.timelineClearedAt,
+    }).length,
 );
-
-function rowTs(row: ReturnType<typeof buildTimeline>[number]): number {
-  if (row.kind === 'commit') return row.startTs ?? 0;
-  if (row.kind === 'action') return row.startTs ?? row.terminalTs ?? 0;
-  return row.ts;
-}
 
 const requestCount = computed(() => deriveRequestRows(mirror.events).length);
 

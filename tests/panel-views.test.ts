@@ -236,9 +236,28 @@ describe('Requests view', () => {
       withEffects({ htmlExcerpt: '<div wire:id="c1"></div>' }),
     );
     expect(withExcerpt.text()).toContain('Response HTML');
-    expect(withExcerpt.text()).toContain('showing the first 16 KB of 240 KB');
+    // The banner reports the REAL excerpt size, not the cap.
+    expect(withExcerpt.text()).toContain('showing the first 24 B of 240 KB');
     expect(withExcerpt.text()).toContain('<div wire:id="c1"></div>');
     withExcerpt.unmount();
+
+    // A fragment that fitted whole must NOT claim to be truncated.
+    const whole = await render(
+      RequestsView,
+      () => {
+        useMirrorStore().appendEvents([
+          requestStart(1, 'r2', '/livewire/update', 'POST', 100, [], [
+            { componentId: 'c1', name: 'Counter', bytes: 40 },
+          ]),
+          requestSuccess(2, 'r2', 200, 12, 200, [
+            { componentId: 'c1', bytes: 40, effects: { htmlBytes: 24 }, htmlExcerpt: '<div wire:id="c1"></div>' },
+          ]),
+        ]);
+      },
+    );
+    expect(whole.text()).toContain('complete response HTML · 24 B');
+    expect(whole.text()).not.toContain('showing the first');
+    whole.unmount();
   });
 
   it('renders redirect and download rows only when the runtime provided them', async () => {

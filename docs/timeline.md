@@ -147,3 +147,39 @@ Check the detected Livewire version in the panel status bar:
 - Very old activity may have left the bounded replay history.
 - A cancellation that occurred before Wireprobe could observe the action is
   not reconstructed or guessed.
+
+## Filtering the stream
+
+The filter bar hides rows; it never rewrites or reinterprets them.
+
+- **Kind chips** — commits, actions, morphs, events, DOM, lifecycle. Turning
+  off `actions` or `events` also hides those lines nested under a commit.
+  Lifecycle rows start hidden: a page load fires several of them before
+  anything you did.
+- **Component** and **text search** narrow the stream further.
+- **relative / absolute** switches every timestamp at once, and is shared with
+  the Events tab.
+- **Clear** hides everything currently listed. Nothing is deleted — the
+  hidden rows stay hidden through reconnects and re-syncs.
+
+Navigation markers are never filtered out: they are the boundary that tells
+you the stream restarted.
+
+## Opening the request behind a commit
+
+Where Livewire itself tells Wireprobe which request carried a commit, that
+commit row offers **open request**, which jumps to the row in **Requests**.
+
+Livewire v4 provides that link; Livewire v3 does not. On v3 the affordance is
+simply absent — Wireprobe will not pair a commit with a request because their
+timings happen to line up.
+
+## Lifecycle rows
+
+With the `lifecycle` chip on, the stream also shows the documented Livewire
+and Alpine document events: `livewire:init`, `livewire:initializing`,
+`livewire:initialized`, `livewire:navigate`, `livewire:navigating`,
+`livewire:navigated`, and the four matching `alpine:` events.
+
+That list is fixed. Wireprobe listens for exactly those names and no others,
+so turning the chip on cannot flood the stream with unknown traffic.

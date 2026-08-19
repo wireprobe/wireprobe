@@ -13,6 +13,17 @@ page — and verifying it requires only the manifest.
 - **What the panel shows is already yours.** Everything Wireprobe displays
   comes from the Livewire page in the tab you are inspecting, via Livewire's
   own public JavaScript APIs, and it never leaves your machine.
+- **Panel settings stay on your machine.** Split positions, filters, the
+  timestamp format and the theme override live in the panel page's own web
+  storage. That needs no extension permission, and it holds settings only —
+  never anything captured from your page.
+- **The on-page outline is ours, not yours.** Highlight and Locate draw
+  Wireprobe's own elements on top of the page. Nothing is inserted into your
+  components, no element of yours is modified, and the outline cannot receive
+  clicks. Turning it off removes every trace of it.
+- **Large content is measured, not carried.** Responses are summarized: sizes
+  are exact, and content is bounded. A file download returned by a component
+  contributes only its filename and content type — never the file itself.
 - **Open source.** The full source is available to audit, and the built
   manifests are verified in CI to keep the permissions empty.
 

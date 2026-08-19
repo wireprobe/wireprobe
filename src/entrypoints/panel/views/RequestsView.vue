@@ -21,7 +21,6 @@ import SplitPane from '../components/ui/SplitPane.vue';
 import StatusChip from '../components/ui/StatusChip.vue';
 import type { StatusTone } from '../components/ui/types';
 import WpIcon from '../components/ui/WpIcon.vue';
-import { HTML_EFFECT_EXCERPT_CAP } from '../../../protocol';
 import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
 import { absoluteTimeMs, bytes, duration, shortId } from '../viewmodel/format';
@@ -100,6 +99,14 @@ const htmlTotalBytes = computed(() => {
   const total = effects?.['htmlBytes'];
   return typeof total === 'number' ? total : 0;
 });
+
+/** The banner must claim truncation only when truncation happened — a
+ * fragment that fitted whole says so, at its real size. */
+const htmlExcerptBytes = computed(() => {
+  const excerpt = htmlExcerptEntry.value?.htmlExcerpt;
+  return excerpt === undefined ? 0 : new TextEncoder().encode(excerpt).length;
+});
+const htmlTruncated = computed(() => htmlExcerptBytes.value < htmlTotalBytes.value);
 
 const redirects = computed(() => {
   if (selected.value?.terminal?.type !== 'request:success') return [];
@@ -419,8 +426,11 @@ const DIFF_CLASS = {
                   <p
                     class="rounded-control bg-surface-inset px-1.5 py-1 text-micro text-text-secondary"
                   >
-                    showing the first {{ bytes(HTML_EFFECT_EXCERPT_CAP) }} of
-                    {{ bytes(htmlTotalBytes) }}
+                    <template v-if="htmlTruncated"
+                      >showing the first {{ bytes(htmlExcerptBytes) }} of
+                      {{ bytes(htmlTotalBytes) }}</template
+                    >
+                    <template v-else>complete response HTML · {{ bytes(htmlTotalBytes) }}</template>
                   </p>
                   <pre
                     class="mt-1 max-h-64 overflow-auto rounded-control bg-surface-inset p-1.5 font-mono text-micro text-text-secondary"

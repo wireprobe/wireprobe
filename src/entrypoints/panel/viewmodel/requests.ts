@@ -179,12 +179,31 @@ const scalar = (value: JsonValue): string => {
     }
   }
   if (typeof value === 'string') return JSON.stringify(value);
+  // A container reaching here is empty, or is an argument shown inline:
+  // print its JSON, never `[object Object]`.
+  if (typeof value === 'object' && value !== null) {
+    try {
+      return JSON.stringify(value) ?? String(value);
+    } catch {
+      return Array.isArray(value) ? 'Array' : 'Object';
+    }
+  }
   return String(value);
 };
 
-/** `manifest.0.qty = 14` — one line per changed leaf the client sent up. */
+/** `manifest.0.qty = 14` — one line per changed leaf the client sent up. An
+ * empty updates bag yields no lines at all: the block then reads "—", which
+ * is the truth, rather than a `(root)` line that says nothing. */
 export function updateLines(updates: JsonValue | undefined): string[] {
   if (updates === undefined) return [];
+  if (
+    typeof updates === 'object' &&
+    updates !== null &&
+    !isSerializedStub(updates) &&
+    Object.keys(updates).length === 0
+  ) {
+    return [];
+  }
   const lines: string[] = [];
   const walk = (value: JsonValue, path: string): void => {
     if (lines.length >= MAX_LINES) return;

@@ -56,7 +56,9 @@ export const DEFAULT_PREFS: PanelPrefs = {
   splitRequests: 440,
   timestampMode: 'relative',
   showLifecycleEvents: false,
-  timelineKinds: [...TIMELINE_KINDS],
+  // Lifecycle rows are opt-in here for the same reason they are in Events:
+  // a page load fires seven of them before anything interesting happens.
+  timelineKinds: TIMELINE_KINDS.filter((kind) => kind !== 'lifecycle'),
   slowRequestMs: 1000,
 };
 

@@ -13,7 +13,7 @@
     "dev:firefox": "wxt -b firefox",
     "run:chrome": "web-ext run --target chromium --source-dir .output/chrome-mv3 --start-url http://localhost:${DEMO_PORT:-8080}",
     "run:firefox": "web-ext run --source-dir .output/firefox-mv3 --start-url http://localhost:${DEMO_PORT:-8080}",
-    "build": "wxt build -b chrome && wxt build -b firefox && node scripts/verify-manifests.mjs",
+    "build": "node scripts/verify-tokens.mjs && wxt build -b chrome && wxt build -b firefox && node scripts/verify-manifests.mjs",
     "typecheck": "vue-tsc --noEmit",
     "verify:tokens": "node scripts/verify-tokens.mjs",
     "test": "vitest run",
