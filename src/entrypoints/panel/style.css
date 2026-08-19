@@ -261,6 +261,17 @@ body {
   }
 }
 
+/* The tab strip scrolls when the panel is docked narrow, but its scrollbar
+ * would cost a third of the header's height — the tabs still scroll by wheel
+ * and by keyboard focus. */
+.wp-no-scrollbar {
+  scrollbar-width: none;
+}
+
+.wp-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Truncation is everywhere in this panel: long names, URIs, string values. */
 .wp-truncate {
   overflow: hidden;

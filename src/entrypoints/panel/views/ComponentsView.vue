@@ -34,6 +34,7 @@ import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
 import { canDispatchCommands, parseCallParams } from '../viewmodel/editing';
 import { bytes, shortId } from '../viewmodel/format';
+import { NARROW_WIDTH, useContainerWidth } from '../components/ui/use-container-width';
 import { collapseTree, filterTree, flattenTree, hasChildren } from '../viewmodel/tree';
 
 const props = defineProps<{ toggleAutoRefresh: (componentId: string) => void }>();
@@ -42,6 +43,11 @@ const mirror = useMirrorStore();
 const ui = useUiStore();
 const commands = useCommandsStore();
 const connection = useConnectionStore();
+
+// The call/Alpine rail stacks under the state inspector once the detail pane
+// is too narrow to carry both — a 150px-wide state tree is not a state tree.
+const { width: detailWidth, bind: bindDetail } = useContainerWidth();
+const stackRail = computed(() => detailWidth.value < NARROW_WIDTH);
 
 interface CallDraft {
   method: string;
@@ -281,8 +287,8 @@ const alpinePath = (scopeIndex: number, key: string): string =>
       />
       <template v-else>
         <div class="shrink-0 border-b border-border-subtle px-2.5 py-2">
-          <div class="flex items-center gap-2">
-            <span class="font-mono text-emphasis font-semibold">{{ selected.name }}</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="wp-truncate font-mono text-emphasis font-semibold">{{ selected.name }}</span>
             <CopyButton :value="selected.name" label="Copy component name" />
             <span
               v-if="selected.descriptor"
@@ -291,7 +297,7 @@ const alpinePath = (scopeIndex: number, key: string): string =>
             >
 
             <span
-              class="ml-auto flex items-center gap-1"
+              class="ml-auto flex flex-wrap items-center gap-1"
               role="group"
               aria-label="Component actions"
             >
@@ -321,8 +327,8 @@ const alpinePath = (scopeIndex: number, key: string): string =>
             </span>
           </div>
 
-          <div class="mt-1 flex items-center gap-2">
-            <span class="font-mono text-micro text-text-muted">{{ selected.id }}</span>
+          <div class="mt-1 flex flex-wrap items-center gap-2">
+            <span class="wp-truncate font-mono text-micro text-text-muted">{{ selected.id }}</span>
             <CopyButton :value="selected.id" label="Copy component id" />
             <CopyButton :value="stateJson" label="Copy state JSON" text="Copy state JSON" />
           </div>
@@ -337,7 +343,11 @@ const alpinePath = (scopeIndex: number, key: string): string =>
           </p>
         </div>
 
-        <div class="flex min-h-0 flex-1">
+        <div
+          :ref="(el) => bindDetail(el as Element | null)"
+          class="flex min-h-0 flex-1"
+          :class="stackRail ? 'flex-col overflow-auto' : ''"
+        >
           <section class="flex min-h-0 min-w-0 flex-1 flex-col">
             <SectionHeader
               title="State"
@@ -360,7 +370,14 @@ const alpinePath = (scopeIndex: number, key: string): string =>
             </div>
           </section>
 
-          <aside class="flex w-[330px] shrink-0 flex-col border-l border-border-subtle">
+          <aside
+            class="flex flex-col"
+            :class="
+              stackRail
+                ? 'w-full shrink-0 border-t border-border-subtle'
+                : 'w-[330px] shrink-0 border-l border-border-subtle'
+            "
+          >
             <SectionHeader title="Call a method" />
             <div class="shrink-0 px-2.5 py-2" role="group" aria-label="Custom method call">
               <div class="flex items-end gap-1.5">

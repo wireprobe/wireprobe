@@ -18,6 +18,7 @@ import PulseDot from './components/ui/PulseDot.vue';
 import SegmentedControl from './components/ui/SegmentedControl.vue';
 import WpButton from './components/ui/WpButton.vue';
 import WpIcon from './components/ui/WpIcon.vue';
+import { COMPACT_HEADER_WIDTH, useContainerWidth } from './components/ui/use-container-width';
 import { HighlightDriver } from './highlight';
 import { panel } from './port';
 import { useCommandsStore } from './stores/commands';
@@ -38,6 +39,11 @@ const connection = useConnectionStore();
 const mirror = useMirrorStore();
 const commands = useCommandsStore();
 const ui = useUiStore();
+
+// Layout follows the CONTAINER, not a media query: the same panel is 1440px
+// docked to the bottom and 400px docked to the side.
+const { width: shellWidth, bind: bindShell } = useContainerWidth();
+const compactHeader = computed(() => shellWidth.value < COMPACT_HEADER_WIDTH);
 
 // --- connection presentation ----------------------------------------------
 
@@ -237,21 +243,28 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight });
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col bg-surface-app text-body text-text-primary">
+  <div
+    :ref="(el) => bindShell(el as Element | null)"
+    class="flex h-full min-h-0 flex-col overflow-hidden bg-surface-app text-body text-text-primary"
+  >
     <IconSprite />
 
     <header
-      class="wp-focus-app flex h-8 shrink-0 items-center gap-3 border-b border-border-subtle px-2"
+      class="wp-focus-app flex h-8 shrink-0 items-center gap-2 border-b border-border-subtle px-2"
     >
-      <span class="flex items-center gap-1.5 font-semibold">
+      <!-- Narrow: the header keeps its glyph, its dot and the tabs. The
+           status text moves into the tooltip rather than wrapping. -->
+      <span class="flex shrink-0 items-center gap-1.5 font-semibold">
         <WpIcon name="probe" :size="14" class="text-accent" />
-        Wireprobe
+        <template v-if="!compactHeader">Wireprobe</template>
       </span>
-      <span class="h-4 w-px bg-border-subtle" />
+      <span v-if="!compactHeader" class="h-4 w-px shrink-0 bg-border-subtle" />
 
-      <span class="flex items-center gap-1.5">
+      <span class="flex shrink-0 items-center gap-1.5" :title="statusLabel">
         <PulseDot :tone="statusTone" :pulse="statusPulses" />
-        <span class="text-small text-text-secondary">{{ statusLabel }}</span>
+        <span v-if="!compactHeader" class="whitespace-nowrap text-small text-text-secondary">{{
+          statusLabel
+        }}</span>
       </span>
       <WpButton
         v-if="connection.status === 'inaccessible'"
@@ -260,12 +273,15 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight });
         >Retry</WpButton
       >
 
-      <nav class="flex h-full items-stretch" aria-label="Panel sections">
+      <nav
+        class="wp-no-scrollbar flex h-full min-w-0 items-stretch overflow-x-auto overflow-y-hidden"
+        aria-label="Panel sections"
+      >
         <template v-for="(tab, index) in PANEL_TABS" :key="tab.id">
           <span v-if="tab.id === 'diagnostics'" class="my-1.5 mx-1 w-px bg-border-subtle" />
           <button
             type="button"
-            class="wp-focus wp-focus-app wp-transition flex cursor-default items-center gap-1.5 px-[11px] text-body"
+            class="wp-focus wp-focus-app wp-transition flex shrink-0 cursor-default items-center gap-1.5 px-[11px] text-body"
             :class="[
               ui.activeTab === tab.id
                 ? 'text-accent-text shadow-[inset_0_-2px_0_var(--color-accent)]'
@@ -283,14 +299,14 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight });
         </template>
       </nav>
 
-      <span class="ml-auto flex items-center gap-2">
+      <span class="ml-auto flex shrink-0 items-center gap-2">
         <span
           v-if="ui.autoRefreshing.length > 0"
-          class="flex h-5 items-center gap-1.5 rounded-control border border-border-strong px-2 text-small tabular-nums text-text-secondary"
+          class="flex h-5 shrink-0 items-center gap-1.5 rounded-control border border-border-strong px-2 text-small tabular-nums text-text-secondary"
           :title="`${ui.autoRefreshing.length} of ${MAX_CONCURRENT} components auto-refreshing`"
         >
           <PulseDot tone="bg-accent" :size="6" pulse />
-          auto-refreshing {{ ui.autoRefreshing.length }}
+          <template v-if="!compactHeader">auto-refreshing </template>{{ ui.autoRefreshing.length }}
         </span>
         <SegmentedControl
           v-if="!ui.themeFollowsDevtools"

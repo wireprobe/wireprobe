@@ -20,6 +20,3 @@ export type Provenance = 'server' | 'dom' | 'lifecycle';
 
 /** `degraded` is deliberately not a warning: capture notices are normal. */
 export type CalloutTone = 'info' | 'warning' | 'error' | 'degraded';
-
-/** Below this, master-detail stacks instead of shrinking into unusability. */
-export const NARROW_WIDTH = 560;

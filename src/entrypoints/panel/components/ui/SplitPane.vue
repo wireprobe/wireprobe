@@ -9,8 +9,8 @@
  * detail behind a back bar. No drawers, no overlays — the panel is already
  * inside someone else's chrome.
  */
-import { computed, onBeforeUnmount, ref } from 'vue';
-import { NARROW_WIDTH } from './types';
+import { computed, ref } from 'vue';
+import { NARROW_WIDTH, useContainerWidth } from './use-container-width';
 import WpIcon from './WpIcon.vue';
 
 const props = withDefaults(
@@ -28,7 +28,7 @@ const props = withDefaults(
 const emit = defineEmits<{ 'update:modelValue': [number]; back: [] }>();
 
 const host = ref<HTMLElement | null>(null);
-const hostWidth = ref(Number.POSITIVE_INFINITY);
+const { width: hostWidth, bind } = useContainerWidth();
 const dragging = ref(false);
 
 const narrow = computed(() => hostWidth.value < NARROW_WIDTH);
@@ -40,20 +40,10 @@ const listWidth = computed(() => {
   return Math.min(Math.max(props.modelValue, props.min), ceiling);
 });
 
-const observer =
-  typeof ResizeObserver === 'undefined'
-    ? null
-    : new ResizeObserver((entries) => {
-        const width = entries[0]?.contentRect.width;
-        if (typeof width === 'number' && width > 0) hostWidth.value = width;
-      });
-
 function mount(element: HTMLElement | null): void {
   host.value = element;
-  if (element && observer) observer.observe(element);
+  bind(element);
 }
-
-onBeforeUnmount(() => observer?.disconnect());
 
 function startDrag(event: PointerEvent): void {
   if (narrow.value) return;
