@@ -5,6 +5,8 @@
  * - parent/child derivation from DOM containment of `[wire:id]` roots
  *   (never `memo.children` — internal data, off-limits);
  * - document order (roots and children alike);
+ * - the DOM census (`wire:id` roots seen vs components registered) the panel
+ *   shows as "what was scanned";
  * - live-state capture from the component object / `$wire` — NEVER from the
  *   `wire:snapshot` attribute (hard constraint #4), which is parsed exactly
  *   once per initialization for metadata (names + badges) only;
@@ -14,7 +16,12 @@
  * these calls (M2 §4).
  */
 
-import type { AlpineScopeForest, ComponentSnapshot, JsonRecord } from '../../protocol';
+import type {
+  AlpineScopeForest,
+  ComponentSnapshot,
+  JsonRecord,
+  RegistryScan,
+} from '../../protocol';
 import { elementLabel } from '../../shared/dom/element-label';
 import type { OverlayTarget } from '../../shared/overlay';
 import { HIGHLIGHT_ALL } from '../../shared/overlay';
@@ -47,6 +54,17 @@ interface Entry {
 
 const WIRE_ID_SELECTOR = '[wire\\:id]';
 
+/** Distinct `wire:id` values in the document — the census's DOM half, read
+ * without the parentage work a full rescan does. */
+function countDomRoots(): number {
+  const ids = new Set<string>();
+  document.querySelectorAll(WIRE_ID_SELECTOR).forEach((el) => {
+    const id = el.getAttribute('wire:id');
+    if (id !== null) ids.add(id);
+  });
+  return ids.size;
+}
+
 export interface RegistryHooks {
   /**
    * Existing entries whose parentId changed during a rescan (a child
@@ -56,10 +74,18 @@ export interface RegistryHooks {
    * until the next full sync.
    */
   onReparented?: (ids: string[]) => void;
+  /**
+   * The census changed. Fired from `rescan`, so both numbers are read at the
+   * same instant — the panel never has to compare across sources. A rescan
+   * that leaves both numbers alone (the common re-render) fires nothing.
+   */
+  onScan?: (scan: RegistryScan) => void;
 }
 
 export class ComponentRegistry {
   private entries = new Map<string, Entry>();
+  /** Last census handed to `onScan` — the dedupe that keeps rescans quiet. */
+  private census: RegistryScan = { domRoots: 0, registered: 0 };
   private captureAlpine:
     | ((root: Element, componentId: string) => AlpineScopeForest | undefined)
     | undefined;
@@ -119,13 +145,31 @@ export class ComponentRegistry {
     return removed;
   }
 
-  /** Navigation: the replacement DOM re-enumerates from scratch (M2 §3). */
+  /** Navigation: the replacement DOM re-enumerates from scratch (M2 §3).
+   * Rescans so a page whose replacement has NO components still reports its
+   * census — nothing else would run to correct the outgoing page's numbers. */
   clear(): void {
     this.entries.clear();
+    this.rescan();
   }
 
   has(id: string): boolean {
     return this.entries.has(id);
+  }
+
+  /**
+   * Current census — what `sync:full` carries authoritatively.
+   *
+   * Counted FRESH, because the pathological case has no other trigger: a
+   * page whose roots never register runs no `observe`, so no rescan ever
+   * happens, and a cached census would report zero roots — hiding the exact
+   * discovery gap this exists to reveal. Updates silently: the caller is
+   * about to transmit the numbers, so firing `onScan` here would only add a
+   * redundant event to a deliberately ordered sync path.
+   */
+  scanCensus(): RegistryScan {
+    this.census = { domRoots: countDomRoots(), registered: this.entries.size };
+    return { ...this.census };
   }
 
   ids(): string[] {
@@ -263,6 +307,9 @@ export class ComponentRegistry {
       const id = el.getAttribute('wire:id');
       if (id !== null && !order.has(id)) order.set(id, index);
     });
+    // order.size is countDomRoots() by construction — distinct ids, which a
+    // mid-morph duplicate node must not inflate.
+    this.notifyScan({ domRoots: order.size, registered: this.entries.size });
 
     const reparented: string[] = [];
     for (const entry of this.entries.values()) {
@@ -274,6 +321,14 @@ export class ComponentRegistry {
       }
     }
     if (reparented.length > 0) this.hooks.onReparented?.(reparented);
+  }
+
+  private notifyScan(next: RegistryScan): void {
+    if (next.domRoots === this.census.domRoots && next.registered === this.census.registered) {
+      return;
+    }
+    this.census = next;
+    this.hooks.onScan?.({ ...next });
   }
 
   /** Nearest containing ancestor root with a different wire:id (M2 §3). */

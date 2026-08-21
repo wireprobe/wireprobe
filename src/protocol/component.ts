@@ -36,6 +36,36 @@ export interface ComponentSnapshot {
   alpine?: AlpineScopeForest;
 }
 
+/**
+ * Registry census (M5 follow-up) — the two numbers behind the components
+ * tree's "what was scanned" line.
+ *
+ * `domRoots` is deliberately NOT derived from the registry: it counts the
+ * `wire:id` roots Livewire's own markup put in the document, so it is an
+ * INDEPENDENT cross-check. Equality with `registered` is the only honest way
+ * to say "this short list is the whole page"; a shortfall is the only honest
+ * way to show a discovery gap instead of hiding it behind a short list.
+ *
+ * Both numbers are always read at the same instant, so the panel never
+ * compares an agent-side census against its own mirrored count — that race
+ * would flicker a discrepancy that never existed.
+ */
+export interface RegistryScan {
+  /** Distinct `wire:id` values present in the document at the last rescan. */
+  domRoots: number;
+  /** Components in the agent registry at that same moment. */
+  registered: number;
+}
+
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0;
+
+export function isRegistryScan(value: unknown): value is RegistryScan {
+  if (typeof value !== 'object' || value === null) return false;
+  const scan = value as Record<string, unknown>;
+  return isCount(scan['domRoots']) && isCount(scan['registered']);
+}
+
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0;
 

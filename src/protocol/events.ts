@@ -12,8 +12,8 @@
 
 import type { AlpineScopeForest } from './alpine';
 import { isAlpineScopeForest } from './alpine';
-import type { ComponentSnapshot } from './component';
-import { isComponentSnapshot } from './component';
+import type { ComponentSnapshot, RegistryScan } from './component';
+import { isComponentSnapshot, isRegistryScan } from './component';
 import type { JsonValue } from './json';
 import { isJsonValue } from './json';
 import type { RequestEvent } from './requests';
@@ -46,6 +46,24 @@ export interface ComponentInitEvent {
   type: 'component:init';
   ts: number;
   component: ComponentSnapshot;
+}
+
+/**
+ * The registry's DOM census changed (M5 follow-up) — what the components
+ * tree reports as "scanned".
+ *
+ * Emitted ONLY when a number actually moves, so a boot that registers N
+ * components costs at most N of these, riding batches they already share
+ * with their `component:init`s. A re-render that leaves the census alone —
+ * the overwhelmingly common rescan — emits nothing.
+ *
+ * Not a timeline fact: the Events and Timeline views build rows from
+ * explicit type switches, so this type is invisible there by construction.
+ */
+export interface RegistryScanEvent {
+  type: 'registry:scan';
+  ts: number;
+  scan: RegistryScan;
 }
 
 /** Cleanup removed a component from the registry (M2 §3). */
@@ -239,6 +257,7 @@ export type NormalizedEvent =
   | PageNavigatedEvent
   | ComponentInitEvent
   | ComponentDestroyEvent
+  | RegistryScanEvent
   | CommitStartEvent
   | CommitSuccessEvent
   | CommitErrorEvent
@@ -267,6 +286,12 @@ export const componentDestroy = (ts: number, componentId: string): ComponentDest
   type: 'component:destroy',
   ts,
   componentId,
+});
+
+export const registryScan = (ts: number, scan: RegistryScan): RegistryScanEvent => ({
+  type: 'registry:scan',
+  ts,
+  scan,
 });
 
 export const commitStart = (
@@ -482,6 +507,8 @@ export function isNormalizedEvent(value: unknown): value is NormalizedEvent {
       return isComponentSnapshot(ev['component']);
     case 'component:destroy':
       return isId(ev['componentId']);
+    case 'registry:scan':
+      return isRegistryScan(ev['scan']);
     case 'commit:start':
       return (
         isId(ev['commitId']) &&

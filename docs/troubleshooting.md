@@ -21,6 +21,37 @@ Transient — Wireprobe reconnects on its own with backoff, including after
 the browser suspends the extension's background process. If it persists for
 more than a few seconds on a normal page, reload the tab.
 
+## A component I expected is missing
+
+Wireprobe lists one component per `wire:id` root — the marker Livewire
+renders for each of its own components. The **Page scan** line under the
+component tree reports how many roots the page actually had, so a short list
+tells you whether anything was missed:
+
+- `Page scan: 2 wire:id roots · all registered` — the list is the whole page.
+- `Page scan: 3 wire:id roots · 1 not registered` — Wireprobe missed one.
+  That is a bug; please report it (see below).
+
+Markup that is **not** a Livewire component never appears, however
+component-like it looks:
+
+- Blade components (`<x-…>`), anonymous ones included
+- Alpine-only markup (`x-data`)
+- Component libraries built on Blade. Flux, for example, registers its
+  `<flux:…>` tags as anonymous Blade components, so they carry no `wire:id`
+  and have no server-side state to inspect.
+
+Alpine state *inside* a Livewire component's subtree is captured, and shows
+on that component rather than as a component of its own.
+
+To check the page yourself, in the browser console:
+
+```js
+document.querySelectorAll('[wire\\:id]').length
+```
+
+If that number is larger than the one Wireprobe shows, it is a bug.
+
 ## Events seem missing after a reload
 
 A full page reload starts a fresh session: the panel replaces its state with

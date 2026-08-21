@@ -14,6 +14,7 @@ import type {
   EvtFrame,
   LivewireVersion,
   NormalizedEvent,
+  RegistryScan,
   SyncFullFrame,
 } from '../../../protocol';
 import { appendBoundedInPlace } from '../../../shared/buffer/ring-buffer';
@@ -31,6 +32,13 @@ export const useMirrorStore = defineStore('mirror', {
     eventSizes: [] as number[],
     eventBytes: 0,
     components: [] as ComponentSnapshot[],
+    /**
+     * The agent's registry census — `wire:id` roots seen vs components
+     * registered, both read on the page at the same instant. Null until an
+     * agent reports one; the tree then simply shows no scan line rather
+     * than inventing numbers from `components.length`.
+     */
+    scan: null as RegistryScan | null,
     queuedBatches: [] as EvtFrame[],
   }),
   actions: {
@@ -56,6 +64,7 @@ export const useMirrorStore = defineStore('mirror', {
       this.events = events;
       this.eventSizes = sizes;
       this.components = [...data.components];
+      this.scan = data.scan ?? null;
     },
     /** Post-gate batches: append to history AND reduce into the registry. */
     appendEvents(events: NormalizedEvent[]) {
@@ -77,6 +86,9 @@ export const useMirrorStore = defineStore('mirror', {
         case 'component:destroy':
           useCommandsStore().invalidateComponent(event.componentId);
           this.components = this.components.filter((c) => c.id !== event.componentId);
+          break;
+        case 'registry:scan':
+          this.scan = event.scan;
           break;
         case 'commit:success':
           useCommandsStore().invalidateComponent(event.componentId);

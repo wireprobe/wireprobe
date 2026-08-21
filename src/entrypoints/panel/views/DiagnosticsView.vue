@@ -70,6 +70,15 @@ const rows = computed(() => [
     copy: null,
   },
   { label: 'components', value: String(mirror.components.length), note: null, copy: null },
+  {
+    // The page-side census, so a bug report can state what the DOM held
+    // rather than only what the panel drew.
+    label: 'page scan',
+    value:
+      mirror.scan === null ? '—' : `${mirror.scan.domRoots} / ${mirror.scan.registered}`,
+    note: mirror.scan === null ? null : 'wire:id roots / registered',
+    copy: null,
+  },
   { label: 'buffered events', value: String(mirror.events.length), note: null, copy: null },
   { label: 'buffered size', value: bytes(mirror.eventBytes), note: null, copy: null },
   {

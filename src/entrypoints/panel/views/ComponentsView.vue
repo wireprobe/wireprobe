@@ -11,7 +11,7 @@
  * hover state and the page overlay are ONE gesture, which is why the row
  * shows the accent crosshair while hovered.
  */
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { joinPath } from '../../../shared/serialization';
 import StateNode from '../components/StateNode.vue';
 import CalloutBanner from '../components/ui/CalloutBanner.vue';
@@ -25,7 +25,7 @@ import TextInput from '../components/ui/TextInput.vue';
 import WpButton from '../components/ui/WpButton.vue';
 import WpIcon from '../components/ui/WpIcon.vue';
 import WpToggle from '../components/ui/WpToggle.vue';
-import { docsUrl } from '../docs';
+import { DOC_ANCHORS, docsUrl } from '../docs';
 import { MAX_CONCURRENT } from '../auto-refresh';
 import { panel } from '../port';
 import { useCommandsStore } from '../stores/commands';
@@ -55,6 +55,51 @@ interface CallDraft {
   error: string | null;
 }
 const callDrafts = reactive(new Map<string, CallDraft>());
+
+/**
+ * "What was scanned" (M5 follow-up).
+ *
+ * A short component list is ambiguous: two rows read exactly the same
+ * whether the page really has two components or Wireprobe missed three.
+ * Only ONE number resolves that, and it is the one the registry did not
+ * produce — `wire:id` roots counted straight out of the document. So this
+ * strip reports the agent's census verbatim and never recomputes a number
+ * from `mirror.components`, which would just be the tree agreeing with
+ * itself.
+ */
+const missingComponentDocs = docsUrl('troubleshooting', DOC_ANCHORS.missingComponent);
+const scanExplainerOpen = ref(false);
+
+const unregisteredRoots = computed(() =>
+  mirror.scan === null ? 0 : Math.max(0, mirror.scan.domRoots - mirror.scan.registered),
+);
+const detachedComponents = computed(() =>
+  mirror.scan === null ? 0 : Math.max(0, mirror.scan.registered - mirror.scan.domRoots),
+);
+const scanLine = computed(() => {
+  const scan = mirror.scan;
+  if (scan === null) return null;
+  if (scan.domRoots === 0) return 'Page scan: no wire:id roots found';
+  const roots = `Page scan: ${scan.domRoots} wire:id root${scan.domRoots === 1 ? '' : 's'}`;
+  if (unregisteredRoots.value > 0) return `${roots} · ${unregisteredRoots.value} not registered`;
+  if (detachedComponents.value > 0) {
+    return `${roots} · ${detachedComponents.value} no longer in the DOM`;
+  }
+  return `${roots} · all registered`;
+});
+
+/** The empty tree is where the ambiguity hurts most, so it answers the
+ * question outright instead of leaving "found nothing" to interpretation. */
+const emptyBody = computed(() => {
+  const scan = mirror.scan;
+  if (scan === null) {
+    return 'When this page runs Livewire, its components appear here with live state. Just enabled it? Reload the page.';
+  }
+  if (scan.domRoots === 0) {
+    return 'Wireprobe scanned the page and found no wire:id roots, so nothing on it is a Livewire component — Blade and Alpine-only markup never appears here. Just enabled Livewire? Reload the page.';
+  }
+  return `This page has ${scan.domRoots} wire:id root${scan.domRoots === 1 ? '' : 's'}, but none of them registered with Wireprobe. That is a bug — please report it.`;
+});
 
 const allRows = computed(() => flattenTree(mirror.components));
 const filteredRows = computed(() => filterTree(allRows.value, ui.componentFilter));
@@ -228,9 +273,9 @@ const alpinePath = (scopeIndex: number, key: string): string =>
           v-if="mirror.components.length === 0"
           icon="corners"
           title="No Livewire components found"
-          body="When this page runs Livewire, its components appear here with live state. Just enabled it? Reload the page."
-          link-label="Getting started"
-          :link-href="docsUrl('gettingStarted')"
+          :body="emptyBody"
+          :link-label="unregisteredRoots > 0 ? 'Troubleshooting' : 'Getting started'"
+          :link-href="unregisteredRoots > 0 ? missingComponentDocs : docsUrl('gettingStarted')"
         />
         <p
           v-else-if="rows.length === 0"
@@ -274,6 +319,44 @@ const alpinePath = (scopeIndex: number, key: string): string =>
             shortId(row.component.id)
           }}</span>
         </button>
+      </div>
+
+      <!-- What was scanned ------------------------------------------- -->
+      <div v-if="scanLine !== null" class="shrink-0 border-t border-border-subtle">
+        <div v-if="scanExplainerOpen" class="border-b border-border-subtle px-2 py-2">
+          <p class="text-small leading-[1.45] text-text-secondary">
+            One row per <span class="font-mono">wire:id</span> root — the marker Livewire
+            renders for each of its own components. Blade and Alpine-only markup has none,
+            component libraries built on Blade included, so it never appears here.
+          </p>
+          <p
+            v-if="unregisteredRoots > 0"
+            class="mt-1.5 text-small leading-[1.45] text-text-secondary"
+          >
+            A root that never registered means Wireprobe missed a component — please report it.
+          </p>
+          <a
+            :href="missingComponentDocs"
+            target="_blank"
+            rel="noreferrer"
+            class="wp-focus mt-1.5 inline-block rounded-badge text-small text-text-link hover:underline"
+            >Troubleshooting</a
+          >
+        </div>
+        <div class="flex h-6.5 items-center gap-1 px-2 text-micro">
+          <span
+            class="wp-truncate flex-1 tabular-nums"
+            :class="unregisteredRoots > 0 ? 'text-status-warning-text' : 'text-text-muted'"
+            :title="scanLine"
+            >{{ scanLine }}</span
+          >
+          <IconButton
+            icon="info"
+            :active="scanExplainerOpen"
+            label="What Wireprobe scanned"
+            @click="scanExplainerOpen = !scanExplainerOpen"
+          />
+        </div>
       </div>
     </template>
 

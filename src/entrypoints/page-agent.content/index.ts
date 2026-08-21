@@ -20,7 +20,14 @@ import type { LivewireAdapter } from '../../adapters/livewire/contract';
 import { createV3Adapter } from '../../adapters/livewire/v3';
 import { createV4Adapter } from '../../adapters/livewire/v4';
 import type { Frame, LivewireVersion, NormalizedEvent } from '../../protocol';
-import { agentAnnounce, cmdResult, componentInit, isCommandFrame, syncFull } from '../../protocol';
+import {
+  agentAnnounce,
+  cmdResult,
+  componentInit,
+  isCommandFrame,
+  registryScan,
+  syncFull,
+} from '../../protocol';
 import {
   EVENT_BUFFER_BYTE_BUDGET,
   EVENT_BUFFER_CAPACITY,
@@ -85,6 +92,10 @@ export default defineContentScript({
           if (snap) emit(componentInit(Date.now(), snap));
         }
       },
+      // The census is a fact about the PAGE, not about one component, so it
+      // travels as an event: a panel that attaches mid-session then learns
+      // it from the batch stream without waiting for a reason to re-sync.
+      onScan: (scan) => emit(registryScan(Date.now(), scan)),
     });
 
     // Version-independent, like the M4 Alpine capture: it works off registry
@@ -125,7 +136,15 @@ export default defineContentScript({
           // snapshot (M2 §1).
           const throughSeq = batcher.forceFlush();
           alpineObserver?.rescan();
-          post(syncFull(sessionId, throughSeq, buffer.toArray(), registry.snapshots()));
+          post(
+            syncFull(
+              sessionId,
+              throughSeq,
+              buffer.toArray(),
+              registry.snapshots(),
+              registry.scanCensus(),
+            ),
+          );
         } else if (frame.kind === 'cmd:highlight') {
           // Version-independent, so it never reaches a version adapter.
           const ok = overlay.apply(frame.data.target, frame.data.scroll === true);

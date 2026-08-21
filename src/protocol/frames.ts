@@ -7,7 +7,7 @@
  * sequencing (`sessionId`, per-batch `seq`, `throughSeq` watermark).
  */
 
-import type { ComponentSnapshot } from './component';
+import type { ComponentSnapshot, RegistryScan } from './component';
 import { DISPATCH_NAME_MAX_CHARS } from './events';
 import type { LivewireVersion, NormalizedEvent } from './events';
 import type { JsonValue } from './json';
@@ -67,6 +67,16 @@ export interface SyncFullFrame {
     throughSeq: number;
     events: NormalizedEvent[];
     components: ComponentSnapshot[];
+    /**
+     * The registry census at snapshot time (M5 follow-up). Authoritative
+     * like `components`, and carried here for the same reason: replayed
+     * `events` are never reduced into the mirrored registry, so a
+     * `registry:scan` riding this frame's history would be ignored and the
+     * panel would show no scan line until the next census change.
+     *
+     * Additive and optional — a frame without it renders exactly as before.
+     */
+    scan?: RegistryScan;
   };
 }
 
@@ -204,10 +214,11 @@ export const syncFull = (
   throughSeq: number,
   events: NormalizedEvent[],
   components: ComponentSnapshot[],
+  scan?: RegistryScan,
 ): SyncFullFrame => ({
   pv: PV,
   kind: 'sync:full',
-  data: { sessionId, throughSeq, events, components },
+  data: { sessionId, throughSeq, events, components, ...(scan !== undefined ? { scan } : {}) },
 });
 
 export const evt = (sessionId: string, seq: number, events: NormalizedEvent[]): EvtFrame => ({
