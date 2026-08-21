@@ -33,10 +33,17 @@ pnpm dev            # WXT dev mode (Chrome), HMR for panel
 pnpm build          # production build: chrome + firefox outputs
 pnpm test           # Vitest unit tests
 pnpm e2e            # Playwright, native on host, against the demo container (requires scripts/demo up)
-# demo app:
+# load the built extension into a real browser, against a running demo:
+pnpm run:chrome     # Chrome  + the v3 demo    (scripts/run-extension chrome v3)
+pnpm run:chrome:v4  # Chrome  + the v4 demo
+pnpm run:firefox    # Firefox + the v3 demo
+pnpm run:firefox:v4 # Firefox + the v4 demo
+# Ports resolve shell env -> .env -> default (8080 / 8081), the same order
+# scripts/demo uses. pnpm does NOT read .env, so these delegate to
+# scripts/run-extension rather than inlining the port in the package script.
 # demo app — the host has NO PHP; everything PHP goes through Docker:
 scripts/bootstrap.sh        # once per worktree: .env files, pnpm install, demo image + composer install
-scripts/demo up             # serve demo (Livewire v3 fixtures) on DEMO_PORT
+scripts/demo up [v3|v4|all] # serve the demo(s) on DEMO_PORT / DEMO_V4_PORT
 scripts/php artisan …       # any artisan command, in the container
 scripts/composer …          # composer, in the container
 ```

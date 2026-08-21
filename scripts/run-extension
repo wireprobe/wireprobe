@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Load the built extension into a real browser against a demo app:
+#   scripts/run-extension chrome|firefox [v3|v4]      (spec §5.2, §5.3)
+#
+# Ports resolve shell env → .env → default, the SAME order scripts/demo uses,
+# so a worktree that bumped its ports is followed here too. This indirection
+# exists because pnpm does not read .env: a bare `${DEMO_PORT:-8080}` inside a
+# package script silently ignores the file the repo treats as the source of
+# ports, and opens the wrong app.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+browser="${1:-}"
+version="${2:-v3}"
+
+usage() {
+  echo "usage: scripts/run-extension chrome|firefox [v3|v4]" >&2
+  exit 64
+}
+
+case "$browser" in
+  chrome)  source_dir=".output/chrome-mv3";  target_args=(--target chromium) ;;
+  firefox) source_dir=".output/firefox-mv3"; target_args=() ;;
+  *) usage ;;
+esac
+
+case "$version" in
+  v3) port_var="DEMO_PORT";    fallback=8080 ;;
+  v4) port_var="DEMO_V4_PORT"; fallback=8081 ;;
+  *) usage ;;
+esac
+
+port="${!port_var:-}"
+if [[ -z "$port" ]]; then
+  port="$(awk -F= -v key="$port_var" '$1 == key { print $2; exit }' .env 2>/dev/null || true)"
+fi
+port="${port:-$fallback}"
+url="http://localhost:${port}"
+
+if [[ ! -d "$source_dir" ]]; then
+  echo "missing $source_dir — run 'pnpm build' first" >&2
+  exit 1
+fi
+
+# A dead port would otherwise open a browser onto an error page and leave the
+# cause to guesswork. Warn, don't fail: the app may be served some other way.
+if ! (exec 3<>"/dev/tcp/localhost/${port}") 2>/dev/null; then
+  echo "warning: nothing is listening on ${url} — try 'scripts/demo up ${version}'" >&2
+fi
+
+echo "loading ${source_dir} (${version}) against ${url}"
+PATH="$PWD/node_modules/.bin:$PATH"
+exec web-ext run "${target_args[@]}" --source-dir "$source_dir" --start-url "$url"
