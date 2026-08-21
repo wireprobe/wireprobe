@@ -24,9 +24,9 @@ more than a few seconds on a normal page, reload the tab.
 ## A component I expected is missing
 
 Wireprobe lists one component per `wire:id` root — the marker Livewire
-renders for each of its own components. The **Page scan** line under the
-component tree reports how many roots the page actually had, so a short list
-tells you whether anything was missed:
+renders for each of its own components. The **Page scan** line, directly
+under the component count, reports how many roots the page actually had, so a
+short list tells you whether anything was missed:
 
 - `Page scan: 2 wire:id roots · all registered` — the list is the whole page.
 - `Page scan: 3 wire:id roots · 1 not registered` — Wireprobe missed one.

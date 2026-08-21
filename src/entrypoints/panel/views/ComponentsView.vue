@@ -242,30 +242,71 @@ const alpinePath = (scopeIndex: number, key: string): string =>
           placeholder="Filter components…"
         />
       </div>
-      <div
-        class="flex h-6.5 shrink-0 items-center gap-1 border-b border-border-subtle px-2 text-micro text-text-muted"
-      >
-        <span class="tabular-nums"
-          >{{ filteredRows.length }} component{{ filteredRows.length === 1 ? '' : 's' }}</span
-        >
-        <IconButton
-          icon="expand"
-          label="Expand all components"
-          @click="ui.expandAllComponents()"
-        />
-        <IconButton
-          icon="collapse"
-          label="Collapse all components"
-          @click="ui.collapseAllComponents(mirror.components.map((c) => c.id))"
-        />
-        <span class="ml-auto flex items-center gap-1.5">
-          <span>Highlight all</span>
-          <WpToggle
-            :model-value="ui.highlightAll"
-            label="Highlight all components on the page"
-            @update:model-value="ui.setHighlightAll($event)"
+      <div class="shrink-0 border-b border-border-subtle">
+        <div class="flex h-6.5 items-center gap-1 px-2 text-micro text-text-muted">
+          <span class="tabular-nums"
+            >{{ filteredRows.length }} component{{ filteredRows.length === 1 ? '' : 's' }}</span
+          >
+          <IconButton
+            icon="expand"
+            label="Expand all components"
+            @click="ui.expandAllComponents()"
           />
-        </span>
+          <IconButton
+            icon="collapse"
+            label="Collapse all components"
+            @click="ui.collapseAllComponents(mirror.components.map((c) => c.id))"
+          />
+          <span class="ml-auto flex items-center gap-1.5">
+            <span>Highlight all</span>
+            <WpToggle
+              :model-value="ui.highlightAll"
+              label="Highlight all components on the page"
+              @update:model-value="ui.setHighlightAll($event)"
+            />
+          </span>
+        </div>
+
+        <!-- What was scanned — directly under the count it corroborates, because
+             the doubt it answers ("is that all of them?") arrives while reading
+             that count. At the foot of the pane it sat below the eye line. -->
+        <div v-if="scanLine !== null" class="flex h-6.5 items-center gap-1 px-2 text-micro">
+          <span
+            class="wp-truncate flex-1 tabular-nums"
+            :class="unregisteredRoots > 0 ? 'text-status-warning-text' : 'text-text-muted'"
+            :title="scanLine"
+            >{{ scanLine }}</span
+          >
+          <IconButton
+            icon="info"
+            :active="scanExplainerOpen"
+            label="What Wireprobe scanned"
+            @click="scanExplainerOpen = !scanExplainerOpen"
+          />
+        </div>
+        <div
+          v-if="scanExplainerOpen && scanLine !== null"
+          class="border-t border-border-subtle px-2 py-2"
+        >
+          <p class="text-small leading-[1.45] text-text-secondary">
+            One row per <span class="font-mono">wire:id</span> root — the marker Livewire
+            renders for each of its own components. Blade and Alpine-only markup has none,
+            component libraries built on Blade included, so it never appears here.
+          </p>
+          <p
+            v-if="unregisteredRoots > 0"
+            class="mt-1.5 text-small leading-[1.45] text-text-secondary"
+          >
+            A root that never registered means Wireprobe missed a component — please report it.
+          </p>
+          <a
+            :href="missingComponentDocs"
+            target="_blank"
+            rel="noreferrer"
+            class="wp-focus mt-1.5 inline-block rounded-badge text-small text-text-link hover:underline"
+            >Troubleshooting</a
+          >
+        </div>
       </div>
 
       <div class="min-h-0 flex-1 overflow-auto" @pointerleave="ui.setHovered(null)">
@@ -319,44 +360,6 @@ const alpinePath = (scopeIndex: number, key: string): string =>
             shortId(row.component.id)
           }}</span>
         </button>
-      </div>
-
-      <!-- What was scanned ------------------------------------------- -->
-      <div v-if="scanLine !== null" class="shrink-0 border-t border-border-subtle">
-        <div v-if="scanExplainerOpen" class="border-b border-border-subtle px-2 py-2">
-          <p class="text-small leading-[1.45] text-text-secondary">
-            One row per <span class="font-mono">wire:id</span> root — the marker Livewire
-            renders for each of its own components. Blade and Alpine-only markup has none,
-            component libraries built on Blade included, so it never appears here.
-          </p>
-          <p
-            v-if="unregisteredRoots > 0"
-            class="mt-1.5 text-small leading-[1.45] text-text-secondary"
-          >
-            A root that never registered means Wireprobe missed a component — please report it.
-          </p>
-          <a
-            :href="missingComponentDocs"
-            target="_blank"
-            rel="noreferrer"
-            class="wp-focus mt-1.5 inline-block rounded-badge text-small text-text-link hover:underline"
-            >Troubleshooting</a
-          >
-        </div>
-        <div class="flex h-6.5 items-center gap-1 px-2 text-micro">
-          <span
-            class="wp-truncate flex-1 tabular-nums"
-            :class="unregisteredRoots > 0 ? 'text-status-warning-text' : 'text-text-muted'"
-            :title="scanLine"
-            >{{ scanLine }}</span
-          >
-          <IconButton
-            icon="info"
-            :active="scanExplainerOpen"
-            label="What Wireprobe scanned"
-            @click="scanExplainerOpen = !scanExplainerOpen"
-          />
-        </div>
       </div>
     </template>
 
