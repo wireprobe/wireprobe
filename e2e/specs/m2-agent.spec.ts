@@ -27,6 +27,7 @@ interface CapturedFrame {
       durationMs?: number;
       name?: string;
       component?: { id: string; name: string; parentId: string | null; state: Record<string, unknown> };
+      scan?: { domRoots: number; registered: number };
     }[];
   };
 }
@@ -151,6 +152,38 @@ test('agent emits sequenced component/commit events through the demo flows', asy
     const seqs = evtFrames.map((f) => f.data.seq!);
     expect([...seqs].sort((a, b) => a - b)).toEqual(seqs);
     expect(new Set(seqs).size).toBe(seqs.length);
+
+    expect(errors).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the page scan census counts the real DOM and agrees with the registry', async () => {
+  // The census is the panel's answer to "did you miss anything?", so its
+  // domRoots half must come from the document itself — a number derived from
+  // the registry would agree with the registry no matter what was missed.
+  const { context, page, errors } = await launch();
+  try {
+    await page.goto(DEMO_URL, { waitUntil: 'networkidle' });
+
+    const domRoots = await page.evaluate(
+      () =>
+        new Set(
+          [...document.querySelectorAll('[wire\\:id]')].map((el) => el.getAttribute('wire:id')),
+        ).size,
+    );
+    expect(domRoots).toBeGreaterThan(0);
+
+    await expect
+      .poll(
+        async () => {
+          const scans = (await capturedEvents(page)).filter((e) => e.type === 'registry:scan');
+          return scans.at(-1)?.scan ?? null;
+        },
+        { timeout: 10_000 },
+      )
+      .toEqual({ domRoots, registered: domRoots });
 
     expect(errors).toEqual([]);
   } finally {
