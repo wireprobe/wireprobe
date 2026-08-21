@@ -1,7 +1,9 @@
 # Wireprobe
 
-Browser DevTools extension for Laravel Livewire (v3 + v4): component tree,
-live state editing, commit/request timeline, payload inspector.
+Browser DevTools extension for Laravel Livewire (v3 + v4): a component tree
+with on-page highlighting, live state editing, an events view with replay, a
+commit/request timeline, and a payload inspector — in light and dark, following
+your DevTools theme.
 
 - Documentation: [`docs/`](docs/README.md) — installation, getting started, troubleshooting, privacy
 - Working on the code (humans and agents): [`AGENTS.md`](AGENTS.md)
@@ -17,14 +19,35 @@ scripts/demo up        # demo Laravel 13 + Livewire 3 app on DEMO_PORT (Docker)
 The host needs Node ≥ 20.19 + pnpm 9 + Docker — no PHP: everything PHP runs
 in the demo container via `scripts/php` / `scripts/composer`.
 
+## Build and run
+
 ```bash
-pnpm build             # production build: chrome + firefox (both MV3) + manifest verification
-pnpm run:chrome        # launch Chromium (throwaway profile) with .output/chrome-mv3, opens the demo
-pnpm run:firefox       # launch Firefox (throwaway profile) with .output/firefox-mv3, opens the demo
-pnpm test              # Vitest unit tests
+pnpm build             # chrome + firefox (both MV3), token + manifest verification
 pnpm typecheck         # vue-tsc
-pnpm e2e               # Playwright, native on host, against the demo container
 ```
+
+To load a build into a real browser against a running demo, the version
+argument picks the demo *and* its port:
+
+```bash
+scripts/demo up v4     # Livewire 4 demo on DEMO_V4_PORT   (v3 | v4 | all)
+pnpm run:chrome:v4     # Chromium, throwaway profile, .output/chrome-mv3
+pnpm run:firefox:v4    # Firefox, throwaway profile, .output/firefox-mv3
+```
+
+Drop the `:v4` for the Livewire 3 demo. Ports resolve shell env → `.env` →
+default (8080 / 8081), so `DEMO_PORT=9000 pnpm run:chrome` works too.
+
+## Tests
+
+```bash
+pnpm test                                # Vitest unit tests
+pnpm e2e                                 # Playwright, against the v3 demo
+DEMO_PORT=8081 DEMO_LIVEWIRE=4 pnpm e2e  # ... against the v4 demo
+```
+
+Playwright runs natively on the host against the demo container, so bring the
+matching demo up first. Both lanes run in CI.
 
 ## License
 
