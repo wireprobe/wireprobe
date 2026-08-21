@@ -53,7 +53,10 @@ export const DEFAULT_PREFS: PanelPrefs = {
   themeOverride: null,
   splitComponents: 300,
   splitEvents: 470,
-  splitRequests: 440,
+  // Every Livewire request hits the same endpoint, so the URI is the least
+  // distinguishing column: it truncates first while status, size, time and
+  // the flag glyphs keep their width. 320 hands the detail ~110px more.
+  splitRequests: 320,
   timestampMode: 'relative',
   showLifecycleEvents: false,
   // Lifecycle rows are opt-in here for the same reason they are in Events:

@@ -52,6 +52,32 @@ async function render(
   return { target, text: () => target.textContent ?? '', unmount: () => app.unmount() };
 }
 
+/**
+ * happy-dom ships no ResizeObserver, so `useContainerWidth` never measures and
+ * every pane keeps its Infinity default (the roomy first paint). Installing a
+ * controllable one lets a test drive a real pane width.
+ */
+function withPaneWidth(width: number): () => void {
+  const callbacks: ResizeObserverCallback[] = [];
+  const original = (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+  class FakeResizeObserver {
+    constructor(callback: ResizeObserverCallback) {
+      callbacks.push(callback);
+    }
+    observe(): void {
+      for (const callback of callbacks) {
+        callback([{ contentRect: { width } } as ResizeObserverEntry], this as never);
+      }
+    }
+    disconnect(): void {}
+    unobserve(): void {}
+  }
+  (globalThis as { ResizeObserver?: unknown }).ResizeObserver = FakeResizeObserver;
+  return () => {
+    (globalThis as { ResizeObserver?: unknown }).ResizeObserver = original;
+  };
+}
+
 beforeEach(() => {
   document.body.innerHTML = '';
 });
@@ -300,6 +326,56 @@ describe('Requests view', () => {
     expect(view.text()).toContain('via navigate');
     expect(view.text()).toContain('manifest.csv');
     expect(view.text()).toContain('text/csv');
+    view.unmount();
+  });
+
+  it('keeps the rail beside the components when the pane can afford it', async () => {
+    const restore = withPaneWidth(1200);
+    const view = await render(RequestsView, withEffects({}));
+    await nextTick();
+    const rail = view.target.querySelector('aside')!;
+    expect(rail.className).toContain('w-[340px]');
+    expect(rail.className).toContain('border-l');
+    view.unmount();
+    restore();
+  });
+
+  it('reflows the rail below the components once the pane cannot', async () => {
+    const restore = withPaneWidth(718); // the reported crush width
+    const view = await render(RequestsView, withEffects({}));
+    await nextTick();
+    const rail = view.target.querySelector('aside')!;
+    expect(rail.className).toContain('w-full');
+    expect(rail.className).toContain('border-t');
+    expect(rail.className).not.toContain('border-l');
+    view.unmount();
+    restore();
+  });
+
+  it('gives the bounded blocks a floor width, so a ~190px cell cannot recur', async () => {
+    const view = await render(RequestsView, withEffects({}));
+    const row = [...view.target.querySelectorAll('div')].find((node) =>
+      node.className.includes('grid-cols-[repeat(auto-fit,minmax(240px,1fr))]'),
+    );
+    expect(row).toBeDefined();
+    // Updates, calls and dispatched events — effects is NOT among them.
+    expect(row!.children).toHaveLength(3);
+    expect(row!.textContent).toContain('Updates · client→server');
+    expect(row!.textContent).toContain('Calls · method + params');
+    expect(row!.textContent).toContain('Dispatched events');
+    expect(row!.textContent).not.toContain('Effects · updates returned');
+    view.unmount();
+  });
+
+  it('soft-wraps the response excerpt rather than scrolling it sideways', async () => {
+    const view = await render(
+      RequestsView,
+      withEffects({ htmlExcerpt: '<div wire:id="c1"></div>' }),
+    );
+    const pre = view.target.querySelector('pre')!;
+    expect(pre.className).toContain('whitespace-pre-wrap');
+    expect(pre.className).toContain('[overflow-wrap:anywhere]');
+    expect(pre.className).not.toContain('overflow-auto');
     view.unmount();
   });
 

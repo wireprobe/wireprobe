@@ -25,6 +25,7 @@ import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
 import { absoluteTimeMs, bytes, duration, shortId } from '../viewmodel/format';
 import StateNode from '../components/StateNode.vue';
+import { RAIL_BESIDE_WIDTH, useContainerWidth } from '../components/ui/use-container-width';
 import {
   callLines,
   deriveRequestRows,
@@ -40,6 +41,17 @@ import {
 const mirror = useMirrorStore();
 const ui = useUiStore();
 const now = ref(Date.now());
+
+/**
+ * Outcome A — reflow by shape. The exchange rail (headers · redirect ·
+ * download · response HTML) sits BESIDE the components only while the detail
+ * pane can afford it; below RAIL_BESIDE_WIDTH its sections join the single
+ * column at full width, so the pane's height carries the overflow instead of
+ * its width absorbing three panes. Keyed on the pane, so dragging the split
+ * divider re-evaluates it.
+ */
+const { width: detailWidth, bind: bindDetail } = useContainerWidth();
+const railBeside = computed(() => detailWidth.value >= RAIL_BESIDE_WIDTH);
 
 const allRows = computed(() => deriveRequestRows(mirror.events));
 const rows = computed(() => {
@@ -69,6 +81,13 @@ const degraded = computed(
     selected.value?.start?.degraded === true ||
     (selected.value?.terminal?.type === 'request:success' && selected.value.terminal.degraded),
 );
+
+/** Dispatched events across every returned entry for one component. */
+function dispatchedFor(row: RequestRow, componentId: string | undefined): string[] {
+  return returnedFor(row, componentId).flatMap((returned) =>
+    dispatchedEventLines(returned.effects),
+  );
+}
 
 /** Response entries for one request-start entry, matched by component id. */
 function returnedFor(row: RequestRow, componentId: string | undefined) {
@@ -256,13 +275,23 @@ const DIFF_CLASS = {
           </div>
         </div>
 
-        <div class="flex min-h-0 flex-1">
-          <section class="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div
+          :ref="(el) => bindDetail(el as Element | null)"
+          class="flex min-h-0 flex-1"
+          :class="railBeside ? '' : 'flex-col overflow-auto'"
+        >
+          <!-- Beside: the section is a flex child that scrolls itself.
+               Stacked: it must size to its CONTENT, or it stretches and
+               reopens the very gap the reflow exists to close. -->
+          <section
+            class="flex min-w-0 flex-col"
+            :class="railBeside ? 'min-h-0 flex-1' : 'shrink-0'"
+          >
             <SectionHeader
               title="Components in this request"
               :meta="String(selected.start?.entries.length ?? 0)"
             />
-            <div class="min-h-0 flex-1 overflow-auto px-2.5 py-2">
+            <div class="px-2.5 py-2" :class="railBeside ? 'min-h-0 flex-1 overflow-auto' : ''">
               <!-- Positional keys: entry lists are immutable snapshots per
                    selected request (componentId can be missing or repeat). -->
               <article
@@ -284,7 +313,10 @@ const DIFF_CLASS = {
                   >
                 </p>
 
-                <div class="mt-1.5 grid grid-cols-2 gap-1.5">
+                <!-- The three BOUNDED blocks share one auto-fit row: 3-up when
+                     wide, then 2-up, then 1-up. A ~190px cell can no longer
+                     happen, at any pane width. -->
+                <div class="mt-1.5 grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-1.5">
                   <div>
                     <p class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">
                       Updates · client→server
@@ -315,61 +347,60 @@ const DIFF_CLASS = {
                       </p>
                     </div>
                   </div>
+                  <div>
+                    <p class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">
+                      Dispatched events
+                    </p>
+                    <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
+                      <p
+                        v-if="dispatchedFor(selected, entry.componentId).length === 0"
+                        class="text-text-muted"
+                      >
+                        —
+                      </p>
+                      <p
+                        v-for="(line, i) in dispatchedFor(selected, entry.componentId)"
+                        :key="i"
+                        class="wp-truncate text-text-secondary"
+                      >
+                        {{ line }}
+                      </p>
+                    </div>
+                  </div>
+                </div>
 
-                  <template v-for="(returned, r) in returnedFor(selected, entry.componentId)" :key="r">
-                    <div>
-                      <p
-                        class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted"
-                      >
-                        Effects · updates returned
-                      </p>
-                      <div class="mt-1 rounded-control bg-surface-inset py-1 pl-1">
-                        <p
-                          v-if="effectTreeEntries(returned.effects).length === 0"
-                          class="px-1 font-mono text-micro text-text-muted"
-                        >
-                          —
-                        </p>
-                        <!-- The same recursive tree the state inspector uses:
-                             a returned `Array(47)` opens like anything else. -->
-                        <StateNode
-                          v-for="effect in effectTreeEntries(returned.effects)"
-                          :key="effect.key"
-                          :component-id="`${selected.requestId}:${entryIndex}:${r}`"
-                          :name="effect.key"
-                          :path="effect.key"
-                          :value="effect.value"
-                          :badges="{}"
-                          :depth="0"
-                          :editable="false"
-                          :allow-inspect="false"
-                          :read-inspection-cache="false"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <p
-                        class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted"
-                      >
-                        Dispatched events
-                      </p>
-                      <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
-                        <p
-                          v-if="dispatchedEventLines(returned.effects).length === 0"
-                          class="text-text-muted"
-                        >
-                          —
-                        </p>
-                        <p
-                          v-for="(line, i) in dispatchedEventLines(returned.effects)"
-                          :key="i"
-                          class="wp-truncate text-text-secondary"
-                        >
-                          {{ line }}
-                        </p>
-                      </div>
-                    </div>
-                  </template>
+                <!-- Effects is the inspector tree and therefore UNBOUNDED: it
+                     takes full width and sits last, so growing it on click only
+                     ever pushes downward, never sideways into a neighbour. -->
+                <div
+                  v-for="(returned, r) in returnedFor(selected, entry.componentId)"
+                  :key="`fx-${r}`"
+                  class="mt-1.5"
+                >
+                  <p class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">
+                    Effects · updates returned
+                  </p>
+                  <div class="mt-1 rounded-control bg-surface-inset py-1 pl-1">
+                    <p
+                      v-if="effectTreeEntries(returned.effects).length === 0"
+                      class="px-1 font-mono text-micro text-text-muted"
+                    >
+                      —
+                    </p>
+                    <StateNode
+                      v-for="effect in effectTreeEntries(returned.effects)"
+                      :key="effect.key"
+                      :component-id="`${selected.requestId}:${entryIndex}:${r}`"
+                      :name="effect.key"
+                      :path="effect.key"
+                      :value="effect.value"
+                      :badges="{}"
+                      :depth="0"
+                      :editable="false"
+                      :allow-inspect="false"
+                      :read-inspection-cache="false"
+                    />
+                  </div>
                 </div>
               </article>
 
@@ -394,10 +425,23 @@ const DIFF_CLASS = {
             </div>
           </section>
 
-          <aside class="flex w-[320px] shrink-0 flex-col border-l border-border-subtle">
-            <div class="min-h-0 flex-1 overflow-auto">
-              <SectionHeader title="Request headers" />
-              <div class="px-2.5 py-1.5">
+          <aside
+            class="flex shrink-0 flex-col"
+            :class="
+              railBeside
+                ? 'w-[340px] border-l border-border-subtle'
+                : 'w-full border-t border-border-subtle'
+            "
+          >
+            <div :class="railBeside ? 'min-h-0 flex-1 overflow-auto' : ''">
+              <SectionHeader
+                title="Request headers"
+                :meta="String(selected.start?.headers.length ?? 0)"
+              />
+              <!-- Two-up once there is room; the rail's 340px keeps it 1-up. -->
+              <div
+                class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-x-4 px-2.5 py-1.5"
+              >
                 <p
                   v-if="(selected.start?.headers.length ?? 0) === 0"
                   class="text-micro text-text-muted"
@@ -444,8 +488,11 @@ const DIFF_CLASS = {
                     >
                     <template v-else>complete response HTML · {{ bytes(htmlTotalBytes) }}</template>
                   </p>
+                  <!-- Markup, so it soft-wraps: a horizontal scrollbar on a
+                       fragment you are trying to read is not a reading surface. -->
                   <pre
-                    class="mt-1 max-h-64 overflow-auto rounded-control bg-surface-inset p-1.5 font-mono text-micro text-text-secondary"
+                    class="mt-1 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-control bg-surface-inset px-2 py-1.5 font-mono text-micro leading-[1.55] text-text-secondary"
+                    :class="railBeside ? 'max-h-64' : ''"
                     >{{ htmlExcerptEntry.htmlExcerpt }}</pre
                   >
                 </div>
