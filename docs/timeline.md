@@ -45,6 +45,9 @@ A `page navigated` divider marks a `wire:navigate` transition. Timeline
 history continues across this soft navigation. A full browser reload starts a
 new Wireprobe session and replaces the previous page's timeline.
 
+The same rule governs the Events and Requests tabs — see
+[What survives a navigation](getting-started.md#what-survives-a-navigation).
+
 ## Livewire v3 behavior
 
 Livewire v3 exposes commit-level lifecycle hooks, so its Timeline contains

@@ -38,6 +38,37 @@ buffers the most recent activity and replays it when the panel connects.
 Reloading the page while the panel is open is fine — Wireprobe reconnects
 and re-synchronizes automatically.
 
+## What survives a navigation
+
+Livewire apps move between pages in two different ways, and Wireprobe treats
+them differently on purpose.
+
+**A `wire:navigate` transition** (a link with `wire:navigate`, or a redirect
+sent with `navigate: true`) never reloads the document, so Wireprobe's session
+survives it:
+
+- **Events**, **Timeline** and **Requests** keep their history. The Timeline
+  marks the moment with a `page navigated` divider.
+- **Components** is rebuilt for the page you arrived on. The previous page's
+  components are gone from the tree because they are gone from the page.
+- History therefore accumulates as you move around the app. That is the
+  point — it is what lets you look at what happened *before* the navigation.
+  Press **Clear** when you want a fresh slate; the buffer is bounded in any
+  case, and drops the oldest activity first.
+
+**A full page load** — a plain link, a form post, or a redirect without
+`navigate` — replaces the document. Wireprobe starts a new session, and the
+previous page's history goes with the old one. Diagnostics logs it as
+"session replaced — page fully reloaded".
+
+**A Livewire action that does not redirect** — saving a form, deleting a
+record, closing a modal — is neither of these. Nothing navigated, so nothing
+is reset.
+
+If one app's history clears after every action and another's never does, this
+is almost always why: the first navigates for real, the second stays on one
+document.
+
 ## Keyboard navigation
 
 The three master-detail lists — **Components**, **Events** and **Requests** —
