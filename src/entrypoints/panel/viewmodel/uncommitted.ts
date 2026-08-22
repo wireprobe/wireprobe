@@ -14,8 +14,15 @@
  * when its current value differs from the committed value at the same path,
  * or when the committed side has nothing there. Keys the committed side has
  * and the current state does not are still counted — they roll up into the
- * visible ancestor — but they never inflate the header count, which reports
- * only top-level properties that actually have a row on screen.
+ * visible ancestor — except at the top level, where there is no ancestor row
+ * for them to roll up into and counting them would claim more than the pane
+ * shows.
+ *
+ * The count is of VALUES, not of properties. A count of properties disagrees
+ * with what the reader can see: three changed fields inside one object are
+ * three marks in the tree, and a header saying "1" next to them reads as a
+ * bug. Values is also the unit an ancestor's tooltip already speaks
+ * ("3 uncommitted values inside"), so the two now always agree.
  */
 
 import type { JsonRecord, JsonValue } from '../../../protocol';
@@ -28,11 +35,11 @@ export interface UncommittedMarks {
    * object still show that something inside it has changed.
    */
   counts: ReadonlyMap<string, number>;
-  /** Top-level properties with at least one uncommitted value under them. */
-  properties: number;
+  /** Uncommitted values reachable from a rendered row — the header's count. */
+  values: number;
 }
 
-export const NO_UNCOMMITTED: UncommittedMarks = { counts: new Map(), properties: 0 };
+export const NO_UNCOMMITTED: UncommittedMarks = { counts: new Map(), values: 0 };
 
 const isContainer = (value: JsonValue): value is JsonValue[] | Record<string, JsonValue> =>
   typeof value === 'object' && value !== null && !isSerializedStub(value);
@@ -112,7 +119,7 @@ export function deriveUncommitted(
 ): UncommittedMarks {
   if (committed === null || committed === state) return NO_UNCOMMITTED;
   const counts = new Map<string, number>();
-  let properties = 0;
+  let values = 0;
   for (const key of Object.keys(state)) {
     const path = joinPath('', key);
     walk(
@@ -122,7 +129,9 @@ export function deriveUncommitted(
       [],
       counts,
     );
-    if (counts.has(path)) properties += 1;
+    // Every ancestor accumulates one per leaf beneath it, so a top-level
+    // entry's own count IS the number of uncommitted values under it.
+    values += counts.get(path) ?? 0;
   }
   // Keys the committed side has and this one does not: counted into the
   // total so the marks stay truthful, but never into the property count —
@@ -133,5 +142,5 @@ export function deriveUncommitted(
       counts.set(joinPath('', key), (counts.get(joinPath('', key)) ?? 0) + 1);
     }
   }
-  return { counts, properties };
+  return { counts, values };
 }

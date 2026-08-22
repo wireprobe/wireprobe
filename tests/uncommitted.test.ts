@@ -63,16 +63,16 @@ beforeEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('deriveUncommitted', () => {
-  it('marks a changed scalar and counts it as one property', () => {
+  it('marks a changed scalar and counts it as one value', () => {
     const marks = deriveUncommitted({ name: 'ada', email: 'new' }, { name: 'ada', email: '' });
     expect([...marks.counts]).toEqual([['email', 1]]);
-    expect(marks.properties).toBe(1);
+    expect(marks.values).toBe(1);
   });
 
   it('reports nothing when the two sides agree', () => {
     const marks = deriveUncommitted({ name: 'ada' }, { name: 'ada' });
     expect(marks.counts.size).toBe(0);
-    expect(marks.properties).toBe(0);
+    expect(marks.values).toBe(0);
   });
 
   it('rolls a nested change up into every ancestor so a collapsed row still shows it', () => {
@@ -84,7 +84,25 @@ describe('deriveUncommitted', () => {
     expect(marks.counts.get('form.contact')).toBe(1);
     expect(marks.counts.get('form')).toBe(1);
     expect(marks.counts.has('form.contact.phone')).toBe(false);
-    expect(marks.properties).toBe(1);
+    expect(marks.values).toBe(1);
+  });
+
+  it('counts every changed value inside one property, not the property', () => {
+    // The field case: three fields of one form object, three marks in the
+    // tree. A header saying "1" beside them reads as a bug, and was one.
+    const marks = deriveUncommitted(
+      {
+        form: { client_uuid: 'u', payment_type: 'receipt', payment_date: '2026-08-06', amount: '200' },
+        payment_received_uuid: null,
+      },
+      {
+        form: { client_uuid: 'u', payment_type: null, payment_date: null, amount: null },
+        payment_received_uuid: null,
+      },
+    );
+    expect(marks.values).toBe(3);
+    expect(marks.counts.get('form')).toBe(3);
+    expect(marks.counts.has('form.client_uuid')).toBe(false);
   });
 
   it('sums sibling changes into the ancestor count', () => {
@@ -94,34 +112,35 @@ describe('deriveUncommitted', () => {
     );
     expect(marks.counts.get('rows')).toBe(2);
     expect(marks.counts.get('rows.0.qty')).toBe(1);
-    expect(marks.properties).toBe(1);
+    expect(marks.values).toBe(2);
   });
 
   it('treats a key the baseline never had as uncommitted', () => {
     const marks = deriveUncommitted({ a: 1, b: 2 }, { a: 1 });
     expect(marks.counts.get('b')).toBe(1);
-    expect(marks.properties).toBe(1);
+    expect(marks.values).toBe(1);
   });
 
   it('counts a key that vanished but never lets it outrun the visible marks', () => {
     const marks = deriveUncommitted({ a: 1 }, { a: 1, gone: 2 });
     expect(marks.counts.get('gone')).toBe(1);
-    // No row renders for `gone`, so the header count stays at what is on
-    // screen — a count claiming more than the pane shows would be a lie.
-    expect(marks.properties).toBe(0);
+    // No row renders for `gone` and no ancestor rolls it up, so the header
+    // stays at what is on screen — a count claiming more than the pane shows
+    // would be a lie.
+    expect(marks.values).toBe(0);
   });
 
   it('rolls a vanished nested key into the container that does have a row', () => {
     const marks = deriveUncommitted({ bag: { a: 1 } }, { bag: { a: 1, b: 2 } });
     expect(marks.counts.get('bag')).toBe(1);
     expect(marks.counts.get('bag.b')).toBe(1);
-    expect(marks.properties).toBe(1);
+    expect(marks.values).toBe(1);
   });
 
   it('compares capped values by size, the only honest discriminator', () => {
-    expect(deriveUncommitted({ blob: stub(1_000) }, { blob: stub(1_000) }).properties).toBe(0);
-    expect(deriveUncommitted({ blob: stub(1_001) }, { blob: stub(1_000) }).properties).toBe(1);
-    expect(deriveUncommitted({ blob: stub(1_000) }, { blob: 'plain' }).properties).toBe(1);
+    expect(deriveUncommitted({ blob: stub(1_000) }, { blob: stub(1_000) }).values).toBe(0);
+    expect(deriveUncommitted({ blob: stub(1_001) }, { blob: stub(1_000) }).values).toBe(1);
+    expect(deriveUncommitted({ blob: stub(1_000) }, { blob: 'plain' }).values).toBe(1);
   });
 
   it('marks a container whose kind changed without descending into it', () => {
@@ -131,11 +150,11 @@ describe('deriveUncommitted', () => {
   });
 
   it('reports no marks at all when there is no committed baseline', () => {
-    expect(deriveUncommitted({ a: 1 }, null)).toEqual({ counts: new Map(), properties: 0 });
+    expect(deriveUncommitted({ a: 1 }, null)).toEqual({ counts: new Map(), values: 0 });
   });
 
   it('does not report a phantom change between -0 and 0', () => {
-    expect(deriveUncommitted({ n: -0 }, { n: 0 }).properties).toBe(0);
+    expect(deriveUncommitted({ n: -0 }, { n: 0 }).values).toBe(0);
   });
 });
 
@@ -152,7 +171,7 @@ describe('mirror store — the committed baseline', () => {
     expect(mirror.committedFor('form')).toEqual({ email: 'sent' });
   });
 
-  it('is written by sync:full — which is what resets the marks', () => {
+  it('falls back to current state for a component never seen committed', () => {
     const mirror = useMirrorStore();
     mirror.replaceFromSync({
       sessionId: 's',
@@ -160,9 +179,72 @@ describe('mirror store — the committed baseline', () => {
       events: [],
       components: [snap({ email: 'typed-but-unsent' })],
     });
+    // No commit is known, so nothing may be claimed uncommitted — the marks
+    // then mean "changed since this sync", which under-claims rather than
+    // inventing a baseline.
     expect(mirror.committedFor('form')).toEqual({ email: 'typed-but-unsent' });
-    const component = mirror.components[0]!;
-    expect(deriveUncommitted(component.state, mirror.committedFor('form')).properties).toBe(0);
+    expect(deriveUncommitted(mirror.components[0]!.state, mirror.committedFor('form')).values)
+      .toBe(0);
+  });
+
+  it('SURVIVES a same-session re-sync — the routine MV3 reconnect', () => {
+    const mirror = useMirrorStore();
+    // The real sequence: announce, sync, then live events.
+    mirror.replaceFromSync({
+      sessionId: 's',
+      throughSeq: 1,
+      events: [componentInit(1, snap({ email: '' }))],
+      components: [snap({ email: '' })],
+    });
+    mirror.reduce(componentState(2, snap({ email: 'typed' })));
+    expect(deriveUncommitted(mirror.components[0]!.state, mirror.committedFor('form')).values)
+      .toBe(1);
+
+    // Chrome idle-kills the service worker; the panel reconnects and re-syncs
+    // although nothing happened on the page. The typed value is still unsent.
+    mirror.replaceFromSync({
+      sessionId: 's',
+      throughSeq: 9,
+      events: [],
+      components: [snap({ email: 'typed' })],
+    });
+    expect(mirror.committedFor('form')).toEqual({ email: '' });
+    expect(deriveUncommitted(mirror.components[0]!.state, mirror.committedFor('form')).values)
+      .toBe(1);
+  });
+
+  it('takes a newer baseline from the replayed history over the carried one', () => {
+    const mirror = useMirrorStore();
+    mirror.reduce(componentInit(1, snap({ email: '' })));
+    // A commit landed while the panel was disconnected; the sync replays it.
+    mirror.replaceFromSync({
+      sessionId: 's',
+      throughSeq: 9,
+      events: [commitSuccess(5, 'k1', 'form', 3, snap({ email: 'sent@example.com' }))],
+      components: [snap({ email: 'sent@example.com' })],
+    });
+    expect(mirror.committedFor('form')).toEqual({ email: 'sent@example.com' });
+    expect(deriveUncommitted(mirror.components[0]!.state, mirror.committedFor('form')).values)
+      .toBe(0);
+  });
+
+  it('drops the baseline when the session is replaced — it belonged to a dead page', () => {
+    const mirror = useMirrorStore();
+    mirror.replaceFromSync({
+      sessionId: 'first',
+      throughSeq: 1,
+      events: [componentInit(1, snap({ email: '' }))],
+      components: [snap({ email: 'typed' })],
+    });
+    expect(mirror.committedFor('form')).toEqual({ email: '' });
+
+    mirror.replaceFromSync({
+      sessionId: 'second',
+      throughSeq: 1,
+      events: [],
+      components: [snap({ email: 'fresh' })],
+    });
+    expect(mirror.committedFor('form')).toEqual({ email: 'fresh' });
   });
 
   it('is NOT written by component:state — the displayed value moves alone', () => {
@@ -172,7 +254,7 @@ describe('mirror store — the committed baseline', () => {
     expect(mirror.components[0]!.state).toEqual({ email: 'deferred@example.com' });
     expect(mirror.committedFor('form')).toEqual({ email: '' });
     expect(
-      deriveUncommitted(mirror.components[0]!.state, mirror.committedFor('form')).properties,
+      deriveUncommitted(mirror.components[0]!.state, mirror.committedFor('form')).values,
     ).toBe(1);
   });
 
@@ -220,7 +302,7 @@ describe('state pane rendering', () => {
         useMirrorStore().reduce(componentState(2, snap({ name: 'ada', email: 'typed' })));
       }),
     );
-    expect(view.text()).toContain('1 uncommitted');
+    expect(view.text()).toContain('1 uncommitted value');
     expect(view.text()).toContain('2 properties');
     expect(view.target.querySelectorAll(`[title="${MARK_TITLE}"]`)).toHaveLength(1);
     // The word `pending` is reserved for in-flight work and must not appear.
@@ -234,7 +316,7 @@ describe('state pane rendering', () => {
         useMirrorStore().reduce(componentState(2, snap({ name: 'ada', email: 'typed' })));
       }),
     );
-    expect(view.text()).toContain('1 uncommitted');
+    expect(view.text()).toContain('1 uncommitted value');
 
     useMirrorStore().reduce(commitSuccess(3, 'k1', 'form', 4, snap({ name: 'ada', email: 'typed' })));
     await nextTick();

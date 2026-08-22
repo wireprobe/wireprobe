@@ -71,10 +71,17 @@ with a `~`, and the State header counts them:
 - The marks clear by themselves on the next successful commit.
 - A collapsed object or array shows the mark too, so a change never hides
   inside a folded row.
-- After Wireprobe re-synchronizes — a reload, or a reconnect — there is no
-  committed baseline left to compare against, so the marks reset until the
-  next commit. Diagnostics says so in the connection log rather than showing
-  you a pane that merely looks clean.
+- The marks survive a reconnect. Browsers stop an extension's background
+  worker when it has been idle, and the panel reconnects and re-synchronizes
+  on its own; none of that is a commit, so none of it changes what is
+  uncommitted.
+- They reset when the **page reloads**, where your typed values are gone from
+  the page as well. Diagnostics says so in the connection log rather than
+  showing you a pane that merely looks clean.
+- If you open the panel *after* changing something, Wireprobe cannot know
+  what the server was last told, so those earlier changes go unmarked until
+  the next commit. It errs toward saying too little rather than claiming a
+  value is unsent when it may not be.
 
 ## Refreshing a component
 

@@ -39,17 +39,29 @@ export const useMirrorStore = defineStore('mirror', {
      *
      * Written by `component:init`, `commit:success` and `sync:full`; NOT by
      * `component:state`, which is a local re-read and carries no claim about
-     * what the server holds. A `sync:full` therefore resets the marks: it
-     * carries current (possibly dirty) client state and no committed
-     * baseline, and inventing one by re-reading `wire:snapshot` is forbidden
-     * (spec §2.2, hard constraint #4). The panel says so in the connection
-     * log rather than showing a silently clean pane.
+     * what the server holds.
+     *
+     * A `sync:full` does NOT reset it within the same session. Chrome kills
+     * the MV3 service worker after ~30s idle, so the panel reconnects and
+     * re-syncs routinely while nothing at all has happened on the page —
+     * discarding the baseline there would silently drop the marks every half
+     * minute of typing. A re-sync tells us what the state IS, never what was
+     * committed, so it is no reason to forget what we already saw committed.
+     * See `replaceFromSync` for how the three sources are layered.
      *
      * Null prototype: component ids are page-controlled, and a
      * `wire:id="__proto__"` must not reach Object.prototype through the
      * reactive proxy.
      */
     committedState: Object.create(null) as Record<string, JsonRecord>,
+    /**
+     * The session those baselines belong to. Tracked separately from
+     * `sessionId` on purpose: `setAnnounce` writes `sessionId` as soon as a
+     * reconnect announces, which on a reloaded page is already the NEW id by
+     * the time the sync arrives — comparing against it would carry a dead
+     * page's baselines into a fresh one.
+     */
+    committedSession: null as string | null,
     /**
      * The agent's registry census — `wire:id` roots seen vs components
      * registered, both read on the page at the same instant. Null until an
@@ -74,6 +86,13 @@ export const useMirrorStore = defineStore('mirror', {
     /** Replacement semantics — clear and rebuild, never merge (spec §6). */
     replaceFromSync(data: SyncFullFrame['data']) {
       useCommandsStore().invalidateAllInspection();
+      // A baseline belongs to the document that produced it: a new session
+      // means a reloaded page, and every commit we remember refers to a dead
+      // one. Within the same session it stays valid — see `committedState`.
+      const carried =
+        this.committedSession === data.sessionId
+          ? this.committedState
+          : (Object.create(null) as Record<string, JsonRecord>);
       this.sessionId = data.sessionId;
       // Measure the raw frame data before it becomes reactive state.
       const events: NormalizedEvent[] = [];
@@ -82,13 +101,53 @@ export const useMirrorStore = defineStore('mirror', {
       this.events = events;
       this.eventSizes = sizes;
       this.components = [...data.components];
+      this.committedState = this.rebuildCommitted(data, carried);
+      this.committedSession = data.sessionId;
+      this.scan = data.scan ?? null;
+    },
+    /**
+     * The committed baseline after a `sync:full`, layered most-authoritative
+     * last:
+     *
+     * 1. what we already knew, carried forward (same session only);
+     * 2. what the replayed history proves — the newest `component:init` or
+     *    `commit:success` per component. This is NOT reducing replayed events
+     *    into the registry (spec §6 forbids that, and `components` above is
+     *    untouched by this): those events are records of commits, which is
+     *    exactly what a committed baseline is. They arrive in order and the
+     *    ring buffer evicts oldest-first, so a later event can never be
+     *    overwritten by an earlier one. `component:state` cannot appear here
+     *    at all — it is shed from replay by construction.
+     * 3. current state, for a component we have never seen committed. The
+     *    marks then mean "changed since this sync" rather than "since the
+     *    last commit", which under-claims (a value typed before the sync goes
+     *    unmarked) and so errs toward saying too little. Inventing a real
+     *    baseline by re-reading `wire:snapshot` is forbidden — spec §2.2,
+     *    hard constraint #4.
+     */
+    rebuildCommitted(
+      data: SyncFullFrame['data'],
+      carried: Record<string, JsonRecord>,
+    ): Record<string, JsonRecord> {
       const committed: Record<string, JsonRecord> = Object.create(null) as Record<
         string,
         JsonRecord
       >;
-      for (const component of data.components) committed[component.id] = component.state;
-      this.committedState = committed;
-      this.scan = data.scan ?? null;
+      for (const component of data.components) {
+        const prior = carried[component.id];
+        if (prior !== undefined) committed[component.id] = prior;
+      }
+      for (const event of data.events) {
+        if (event.type === 'component:init') {
+          committed[event.component.id] = event.component.state;
+        } else if (event.type === 'commit:success' && event.component !== undefined) {
+          committed[event.component.id] = event.component.state;
+        }
+      }
+      for (const component of data.components) {
+        if (committed[component.id] === undefined) committed[component.id] = component.state;
+      }
+      return committed;
     },
     /** Post-gate batches: append to history AND reduce into the registry. */
     appendEvents(events: NormalizedEvent[]) {

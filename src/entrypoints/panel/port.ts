@@ -180,7 +180,7 @@ export function startPanelConnection(): PanelConnection {
         const selected = mirror.components.find((c) => c.id === ui.selectedComponentId);
         const hadUncommitted =
           selected !== undefined &&
-          deriveUncommitted(selected.state, mirror.committedFor(selected.id)).properties > 0;
+          deriveUncommitted(selected.state, mirror.committedFor(selected.id)).values > 0;
         const { sessionChanged } = gate.acceptSyncFull(
           frame.data.sessionId,
           frame.data.throughSeq,
@@ -206,11 +206,12 @@ export function startPanelConnection(): PanelConnection {
         } else {
           connection.log(`synced (throughSeq ${frame.data.throughSeq})`);
         }
-        // A sync carries current client state with no committed baseline to
-        // diff against, so the marks reset. Saying so beats showing a pane
-        // that looks clean while the values are still unsent (M5.1 §2).
-        if (hadUncommitted) {
-          connection.log('re-sync replaced the baseline — uncommitted marks reset until the next commit');
+        // Only a REPLACED SESSION resets the marks now: the baseline survives
+        // the routine reconnect-driven re-sync (see the mirror store). When it
+        // does reset, say so rather than showing a pane that merely looks
+        // clean while the values are still unsent (M5.1 §2).
+        if (sessionChanged && hadUncommitted) {
+          connection.log('page reloaded — uncommitted marks reset until the next commit');
         }
         // Re-assert the watch: a replaced session has no memory of it.
         watched.reassert(ui.selectedComponentId);

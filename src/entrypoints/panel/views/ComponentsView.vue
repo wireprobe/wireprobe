@@ -460,10 +460,11 @@ const alpinePath = (scopeIndex: number, key: string): string =>
               <!-- Never a chip: a filled chip in a section header reads as a
                    status outcome, and these values have no outcome yet. -->
               <span
-                v-if="uncommitted && uncommitted.properties > 0"
+                v-if="uncommitted && uncommitted.values > 0"
                 class="text-micro text-status-warning-text"
                 title="changed here and not sent to the server yet"
-                >· {{ uncommitted.properties }} uncommitted</span
+                >· {{ uncommitted.values }} uncommitted
+                {{ uncommitted.values === 1 ? 'value' : 'values' }}</span
               >
             </SectionHeader>
             <div class="min-h-0 flex-1 overflow-auto py-1 pl-2">
