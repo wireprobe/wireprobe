@@ -12,9 +12,11 @@ import { statePathExists } from '../viewmodel/state-paths';
 
 export type PendingCommandStatus = 'pending' | 'resolved' | 'error' | 'indeterminate';
 
-/** `cmd:highlight` is deliberately absent: hover re-asserts it about once a
- * second, so tracking it would evict real command history within seconds. It
- * is still acked by the agent; the panel simply does not record it. */
+/** `cmd:highlight` and `cmd:watch` are deliberately absent. Both are
+ * subscriptions rather than operations with an outcome the user waits on —
+ * hover re-asserts a highlight about once a second, and a watch follows every
+ * selection change — so tracking either would evict real command history.
+ * The agent still acks them; the panel simply does not record them. */
 export type TrackedCommandKind = 'set' | 'call' | 'inspect' | 'dispatch';
 
 export interface PendingCommand {
@@ -48,7 +50,7 @@ export const useCommandsStore = defineStore('commands', {
   }),
   actions: {
     register(command: CommandFrame, originalId = command.data.id, reissueCount = 0) {
-      if (command.kind === 'cmd:highlight') return; // untracked by design (see above)
+      if (command.kind === 'cmd:highlight' || command.kind === 'cmd:watch') return; // see above
       const kind = command.kind.slice('cmd:'.length) as TrackedCommandKind;
       const data = command.data as Record<string, unknown>;
       this.entries.push({

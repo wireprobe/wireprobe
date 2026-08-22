@@ -1,0 +1,198 @@
+// @vitest-environment happy-dom
+
+/**
+ * M5.1 §1 — watched-component live state re-read.
+ *
+ * The fixture is the case that had NO observation at all before this
+ * milestone: a Livewire form with `wire:model` inputs and no Alpine on it.
+ */
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ComponentRegistry } from '../src/adapters/livewire/registry';
+import type { AlpineScopeForest, NormalizedEvent } from '../src/protocol';
+import { AlpineInteractionObserver, deriveObservedNames } from '../src/shared/alpine';
+
+let active: AlpineInteractionObserver | null = null;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  document.body.innerHTML = `
+    <div wire:id="form">
+      <input id="name" wire:model.live="name">
+      <input id="email" wire:model="email">
+      <button id="send" wire:click="submit"></button>
+    </div>
+    <div wire:id="other"><input id="other-email" wire:model="email"></div>
+  `;
+});
+
+afterEach(() => {
+  active?.dispose();
+  active = null;
+  vi.useRealTimers();
+});
+
+const forest = (value: string): AlpineScopeForest => ({
+  count: 1,
+  degraded: 'none',
+  scopes: [{
+    componentId: 'form', index: 0, parentScope: null, label: 'div#form', size: 10,
+    data: { value },
+  }],
+});
+
+function harness(options: { alpine?: boolean } = {}) {
+  const registry = new ComponentRegistry();
+  const values: Record<string, Record<string, unknown>> = {
+    form: { name: 'ada', email: '' },
+    other: { email: '' },
+  };
+  if (options.alpine === true) registry.setAlpineCapture(() => forest('scope'));
+  for (const id of ['form', 'other']) {
+    registry.observe({
+      id,
+      el: document.querySelector(`[wire\\:id="${id}"]`),
+      $wire: { $get: (name: string) => values[id]![name] },
+      ephemeral: values[id],
+    });
+  }
+  const events: NormalizedEvent[] = [];
+  active = new AlpineInteractionObserver(registry, (event) => events.push(event));
+  active.install();
+  return {
+    registry,
+    events,
+    observer: active,
+    type: (selector: string, value: string, componentId = 'form', property = 'email') => {
+      values[componentId]![property] = value;
+      document.querySelector(selector)!.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    states: () => events.filter((event) => event.type === 'component:state'),
+  };
+}
+
+describe('wire:model as an observed trigger', () => {
+  it('contributes input/change to the refresh names and to no timeline name', () => {
+    const root = document.querySelector('[wire\\:id="form"]')!;
+    expect(deriveObservedNames([root])).toEqual({
+      // `click` comes from wire:click; typing is deliberately not a timeline
+      // fact, so neither `input`, `change` nor `model` appears here.
+      timeline: ['click'],
+      refresh: ['input', 'change', 'click'],
+    });
+  });
+
+  it('reads every modifier form the same way', () => {
+    document.body.innerHTML = `
+      <div wire:id="f">
+        <input wire:model.live.debounce.500ms="a">
+        <input wire:model.blur="b">
+      </div>
+    `;
+    const names = deriveObservedNames([document.querySelector('[wire\\:id="f"]')!]);
+    expect(names.timeline).toEqual([]);
+    expect(names.refresh).toEqual(['input', 'change']);
+  });
+});
+
+describe('re-reading the watched component', () => {
+  it('emits component:state for the watched component after the debounce', async () => {
+    const h = harness();
+    h.observer.setWatched('form');
+    h.type('#email', 'deferred@example.com');
+    expect(h.states()).toHaveLength(0); // nothing before the debounce elapses
+    await vi.advanceTimersByTimeAsync(50);
+
+    expect(h.states()).toHaveLength(1);
+    const event = h.states()[0]!;
+    if (event.type !== 'component:state') throw new Error('wrong event');
+    expect(event.component.id).toBe('form');
+    expect(event.component.state).toEqual({ name: 'ada', email: 'deferred@example.com' });
+    // The component has no Alpine, so the Alpine path stays silent.
+    expect(h.events.filter((item) => item.type === 'alpine:scopes')).toHaveLength(0);
+  });
+
+  it('coalesces a keystroke burst into one re-read', async () => {
+    const h = harness();
+    h.observer.setWatched('form');
+    for (const value of ['d', 'de', 'def', 'defe']) {
+      h.type('#email', value);
+      await vi.advanceTimersByTimeAsync(10);
+    }
+    expect(h.states()).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(h.states()).toHaveLength(1);
+    const event = h.states()[0]!;
+    if (event.type !== 'component:state') throw new Error('wrong event');
+    expect(event.component.state).toMatchObject({ email: 'defe' });
+  });
+
+  it('re-reads only the watched component', async () => {
+    const h = harness();
+    h.observer.setWatched('form');
+    h.type('#other-email', 'x', 'other');
+    await vi.advanceTimersByTimeAsync(50);
+    expect(h.states()).toHaveLength(0);
+  });
+
+  it('replaces the previous watch rather than accumulating watches', async () => {
+    const h = harness();
+    h.observer.setWatched('form');
+    h.observer.setWatched('other');
+    h.type('#email', 'ignored');
+    h.type('#other-email', 'kept', 'other');
+    await vi.advanceTimersByTimeAsync(50);
+
+    expect(h.states()).toHaveLength(1);
+    const event = h.states()[0]!;
+    if (event.type !== 'component:state') throw new Error('wrong event');
+    expect(event.component.id).toBe('other');
+  });
+
+  it('drops a re-read still pending for a watch that has been replaced', async () => {
+    const h = harness();
+    h.observer.setWatched('form');
+    h.type('#email', 'typed');
+    await vi.advanceTimersByTimeAsync(10);
+    h.observer.setWatched(null);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(h.states()).toHaveLength(0);
+  });
+
+  it('emits nothing once the watched component is gone', async () => {
+    const h = harness();
+    h.observer.setWatched('form');
+    h.type('#email', 'typed');
+    h.registry.remove('form');
+    await vi.advanceTimersByTimeAsync(50);
+    expect(h.states()).toHaveLength(0);
+  });
+
+  it('stops re-reading when disposed', async () => {
+    const h = harness();
+    h.observer.setWatched('form');
+    h.type('#email', 'typed');
+    h.observer.dispose();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(h.states()).toHaveLength(0);
+  });
+});
+
+describe('the Alpine gate is untouched (§3.2 stays permanent)', () => {
+  it('refreshes Alpine for an unwatched Alpine component and emits no state re-read', async () => {
+    const h = harness({ alpine: true });
+    h.type('#email', 'typed');
+    await vi.advanceTimersByTimeAsync(50);
+    expect(h.events.filter((event) => event.type === 'alpine:scopes')).toHaveLength(1);
+    expect(h.states()).toHaveLength(0);
+  });
+
+  it('runs both paths for a watched Alpine component', async () => {
+    const h = harness({ alpine: true });
+    h.observer.setWatched('form');
+    h.type('#email', 'typed');
+    await vi.advanceTimersByTimeAsync(50);
+    expect(h.events.filter((event) => event.type === 'alpine:scopes')).toHaveLength(1);
+    expect(h.states()).toHaveLength(1);
+  });
+});

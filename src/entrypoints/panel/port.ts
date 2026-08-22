@@ -32,6 +32,7 @@ import { useMirrorStore } from './stores/mirror';
 import { useUiStore } from './stores/ui';
 import { canDispatchCommands } from './viewmodel/editing';
 import { deriveUncommitted } from './viewmodel/uncommitted';
+import { WatchDriver } from './watch';
 
 type Port = ReturnType<typeof browser.runtime.connect>;
 
@@ -87,6 +88,9 @@ export const panel: PanelConnection = {
   dispatch: () => false,
   watch: () => false,
 };
+
+/** Shared by the shell (selection, visibility) and the re-sync path below. */
+export const watched = new WatchDriver(panel);
 
 export function startPanelConnection(): PanelConnection {
   const connection = useConnectionStore();
@@ -173,10 +177,10 @@ export function startPanelConnection(): PanelConnection {
         const previousSessionId = gate.currentSessionId;
         // Only the watched component can carry marks — it is the only one a
         // local re-read ever touches — so the honesty check costs one diff.
-        const watched = mirror.components.find((c) => c.id === ui.selectedComponentId);
+        const selected = mirror.components.find((c) => c.id === ui.selectedComponentId);
         const hadUncommitted =
-          watched !== undefined &&
-          deriveUncommitted(watched.state, mirror.committedFor(watched.id)).properties > 0;
+          selected !== undefined &&
+          deriveUncommitted(selected.state, mirror.committedFor(selected.id)).properties > 0;
         const { sessionChanged } = gate.acceptSyncFull(
           frame.data.sessionId,
           frame.data.throughSeq,
@@ -209,7 +213,7 @@ export function startPanelConnection(): PanelConnection {
           connection.log('re-sync replaced the baseline — uncommitted marks reset until the next commit');
         }
         // Re-assert the watch: a replaced session has no memory of it.
-        panel.watch(ui.selectedComponentId);
+        watched.reassert(ui.selectedComponentId);
         // Batches that arrived while this sync was in flight.
         for (const queued of mirror.drainQueued()) {
           if (gate.decideBatch(queued.data.sessionId, queued.data.seq) === 'apply') {

@@ -20,7 +20,7 @@ import WpButton from './components/ui/WpButton.vue';
 import WpIcon from './components/ui/WpIcon.vue';
 import { COMPACT_HEADER_WIDTH, useContainerWidth } from './components/ui/use-container-width';
 import { HighlightDriver } from './highlight';
-import { panel } from './port';
+import { panel, watched } from './port';
 import { useCommandsStore } from './stores/commands';
 import { useConnectionStore } from './stores/connection';
 import { useMirrorStore } from './stores/mirror';
@@ -174,7 +174,7 @@ function onVisibilityChange(): void {
   if (document.visibilityState !== 'hidden') {
     // Coming back: the state pane is about to be looked at again, so the
     // agent needs its watch back or the values would sit silently stale.
-    panel.watch(ui.selectedComponentId);
+    watched.reassert(ui.selectedComponentId);
     return;
   }
   highlight.stop();
@@ -183,7 +183,7 @@ function onVisibilityChange(): void {
   autoRefresh.stopAll();
   // Nothing is being watched while nothing is being shown — the agent must
   // not keep re-reading a page whose panel is not on screen.
-  panel.watch(null);
+  watched.clear();
 }
 
 // --- watched component (M5.1 §1) -------------------------------------------
@@ -193,7 +193,7 @@ function onVisibilityChange(): void {
 // selection, including the null that clears it on deselect.
 watch(
   () => ui.selectedComponentId,
-  (componentId) => panel.watch(componentId),
+  (componentId) => watched.select(componentId),
 );
 
 // --- auto-refresh ----------------------------------------------------------
@@ -255,7 +255,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange);
   highlight.stop();
   autoRefresh.stopAll();
-  panel.watch(null);
+  watched.clear();
 });
 
 defineExpose({ autoRefresh, toggleAutoRefresh, highlight });

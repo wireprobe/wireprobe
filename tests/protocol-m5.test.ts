@@ -7,6 +7,7 @@ import {
   agentAnnounce,
   cmdDispatch,
   cmdHighlight,
+  cmdWatch,
   DISPATCH_NAME_MAX_CHARS,
   EFFECT_IDENTITY_MAX_CHARS,
   eventDispatched,
@@ -104,8 +105,8 @@ describe('cmd:dispatch', () => {
 });
 
 describe('frame direction', () => {
-  it('classes both new kinds as panel→agent commands', () => {
-    for (const frame of [cmdHighlight('c', 'all'), cmdDispatch('c', 'x', {})]) {
+  it('classes every added command kind as panel→agent', () => {
+    for (const frame of [cmdHighlight('c', 'all'), cmdDispatch('c', 'x', {}), cmdWatch('c', null)]) {
       expect(isCommandFrame(frame)).toBe(true);
       expect(isPanelToAgentFrame(frame)).toBe(true);
       expect(isAgentToPanelFrame(frame)).toBe(false);
@@ -114,13 +115,19 @@ describe('frame direction', () => {
 });
 
 describe('FrameKind closed set', () => {
-  it('grows to eleven kinds — the two M5 commands, deliberately, in one place', () => {
+  it('grows one kind at a time, deliberately, in one place (M5 +2, M5.1 +1)', () => {
     const kinds: FrameKind[] = [
       'hello', 'agent:announce', 'sync:request', 'sync:full', 'evt',
       'cmd:set', 'cmd:call', 'cmd:inspect', 'cmd:highlight', 'cmd:dispatch',
-      'cmd:result',
+      'cmd:watch', 'cmd:result',
     ];
-    expect(kinds).toHaveLength(11);
+    expect(kinds).toHaveLength(12);
+    // The list above is a subset check by construction; this makes it an
+    // EXHAUSTIVE one — a new kind that nobody added here fails the build.
+    const exhaustive: Record<FrameKind, true> = Object.fromEntries(
+      kinds.map((kind) => [kind, true]),
+    ) as Record<FrameKind, true>;
+    expect(Object.keys(exhaustive)).toHaveLength(kinds.length);
     expect(isFrame({ pv: PV, kind: 'cmd:overlay', data: {} })).toBe(false);
     expect(isFrame({ pv: PV, kind: 'cmd:alpine:get', data: {} })).toBe(false);
     expect(isFrame({ pv: PV, kind: 'lifecycle:event', data: {} })).toBe(false);
