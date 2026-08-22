@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 /**
- * Keyboard navigation for the four main lists (Components, Events, Timeline,
+ * Keyboard navigation for the three master-detail lists (Components, Events,
  * Requests).
  *
  * Two behaviours are load-bearing and are asserted per view rather than once
@@ -17,18 +17,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import ComponentsView from '../src/entrypoints/panel/views/ComponentsView.vue';
 import EventsView from '../src/entrypoints/panel/views/EventsView.vue';
 import RequestsView from '../src/entrypoints/panel/views/RequestsView.vue';
-import TimelineView from '../src/entrypoints/panel/views/TimelineView.vue';
 import { ROW_ATTR } from '../src/entrypoints/panel/components/ui/use-list-nav';
 import { PrefsStore } from '../src/entrypoints/panel/prefs';
 import { useMirrorStore } from '../src/entrypoints/panel/stores/mirror';
 import { useUiStore, __setPrefsStoreForTests } from '../src/entrypoints/panel/stores/ui';
 import {
-  commitStart,
-  commitSuccess,
   domEvent,
   eventDispatched,
-  morphDone,
-  pageNavigated,
   requestStart,
   requestSuccess,
   type ComponentSnapshot,
@@ -69,6 +64,21 @@ async function render(component: Component, setup: () => void, props: Record<str
       target.remove();
     },
   };
+}
+
+/**
+ * happy-dom has no layout, so every pane and row measures zero and a page jump
+ * falls back to its unmeasured size. These are the only two measurements a
+ * page jump reads, so stubbing them drives the real, measured path.
+ */
+function withLayout(rows: HTMLElement[], rowHeight: number, paneHeight: number): void {
+  for (const row of rows) {
+    Object.defineProperty(row, 'offsetHeight', { value: rowHeight, configurable: true });
+  }
+  const pane = rows[0]?.parentElement;
+  if (pane !== null && pane !== undefined) {
+    Object.defineProperty(pane, 'clientHeight', { value: paneHeight, configurable: true });
+  }
 }
 
 /** Returns true when the view claimed the keystroke (preventDefault). */
@@ -166,6 +176,49 @@ describe('Components list', () => {
     view.unmount();
   });
 
+  it('jumps a paneful at a time on PageDown and PageUp', async () => {
+    const many = Array.from({ length: 30 }, (_, index) =>
+      snapshot(`c${index}`, `Component${index}`, index),
+    );
+    const view = await render(
+      ComponentsView,
+      () => {
+        useMirrorStore().components = many;
+        useUiStore().select('c0');
+      },
+      { toggleAutoRefresh: () => {} },
+    );
+    // A 240px pane of 24px rows is ten rows, less one of overlap.
+    withLayout(view.rows(), 24, 240);
+
+    expect(press(view.rows()[0]!, 'PageDown')).toBe(true);
+    await nextTick();
+    expect(useUiStore().selectedComponentId).toBe('c9');
+    expect(document.activeElement).toBe(view.rows()[9]);
+
+    press(view.rows()[9]!, 'PageDown');
+    await nextTick();
+    expect(useUiStore().selectedComponentId).toBe('c18');
+
+    press(view.rows()[18]!, 'PageUp');
+    await nextTick();
+    expect(useUiStore().selectedComponentId).toBe('c9');
+    view.unmount();
+  });
+
+  it('stops a page jump at the ends, like every other movement', async () => {
+    const view = await components(() => useUiStore().select('c1'));
+    // Three rows, and an unmeasured pane pages by ten: both ends are short.
+    press(view.rows()[0]!, 'PageDown');
+    await nextTick();
+    expect(useUiStore().selectedComponentId).toBe('b1');
+
+    press(view.rows()[2]!, 'PageUp');
+    await nextTick();
+    expect(useUiStore().selectedComponentId).toBe('c1');
+    view.unmount();
+  });
+
   it('leaves a modified arrow to the browser', async () => {
     const view = await components(() => useUiStore().select('c1'));
     expect(press(view.rows()[0]!, 'ArrowDown', { ctrlKey: true })).toBe(false);
@@ -178,7 +231,7 @@ describe('Components list', () => {
   it('ignores keys it does not own', async () => {
     const view = await components(() => useUiStore().select('c1'));
     expect(press(view.rows()[0]!, 'ArrowLeft')).toBe(false);
-    expect(press(view.rows()[0]!, 'PageDown')).toBe(false);
+    expect(press(view.rows()[0]!, 'Tab')).toBe(false);
     await nextTick();
     expect(useUiStore().selectedComponentId).toBe('c1');
     view.unmount();
@@ -244,65 +297,6 @@ describe('Requests list', () => {
     await nextTick();
     expect(useUiStore().selectedRequestId).toBe('r1');
     expect(document.activeElement).toBe(view.rows()[1]);
-    view.unmount();
-  });
-});
-
-// ---------------------------------------------------------------------------
-
-describe('Timeline list', () => {
-  const setup = () => {
-    useMirrorStore().components = [snapshot('c1', 'Counter', 0)];
-    useMirrorStore().appendEvents([
-      commitStart(1_000, 'commit-1', 'c1', 'Counter'),
-      commitSuccess(1_010, 'commit-1', 'c1', 10),
-      pageNavigated(1_020),
-      morphDone(1_030, 'c1', 3),
-      domEvent(1_040, 'c1', 'saved', 'button#save', {}),
-    ]);
-  };
-
-  it('skips the navigation marker — a boundary is not a row of data', async () => {
-    const view = await render(TimelineView, setup);
-    // Four rows render (commit, marker, morph, dom-event); three are navigable.
-    expect(view.rows()).toHaveLength(3);
-    expect(view.tabIndexes()).toEqual(['0', '-1', '-1']);
-    view.unmount();
-  });
-
-  it('moves a cursor and nothing else — the Timeline selects no component', async () => {
-    const view = await render(TimelineView, setup);
-    press(view.rows()[0]!, 'ArrowDown');
-    await nextTick();
-    expect(useUiStore().focusedTimelineKey).toBe('morph|c1|1030|1');
-    expect(document.activeElement).toBe(view.rows()[1]);
-    expect(useUiStore().selectedComponentId).toBeNull();
-    expect(useUiStore().selectedRequestId).toBeNull();
-    view.unmount();
-  });
-
-  it('runs the cursor to either end with End and Home', async () => {
-    const view = await render(TimelineView, setup);
-    press(view.rows()[0]!, 'End');
-    await nextTick();
-    expect(useUiStore().focusedTimelineKey).toBe('commit|commit-1');
-
-    press(view.rows()[2]!, 'Home');
-    await nextTick();
-    expect(useUiStore().focusedTimelineKey).toBe('dom|c1|saved|1040|1');
-    view.unmount();
-  });
-
-  it('drops the cursor when Clear hides the rows it pointed at', async () => {
-    const view = await render(TimelineView, setup);
-    press(view.rows()[0]!, 'ArrowDown');
-    await nextTick();
-    expect(useUiStore().focusedTimelineKey).not.toBeNull();
-
-    useUiStore().clearTimeline(2_000);
-    await nextTick();
-    expect(useUiStore().focusedTimelineKey).toBeNull();
-    expect(view.rows()).toHaveLength(0);
     view.unmount();
   });
 });

@@ -1,13 +1,13 @@
 /**
- * Keyboard navigation for the panel's main lists (Components, Events,
- * Timeline, Requests).
+ * Keyboard navigation for the panel's master-detail lists (Components, Events,
+ * Requests).
  *
  * Roving tabindex, selection follows focus: exactly ONE row is a tab stop, so
  * Tab enters the list and the next Tab leaves it instead of walking every row
- * in a list that is thousands long by design. From inside, Up/Down step by one
- * and Home/End jump to the ends — clamped at both, never wrapping, because a
- * list that silently teleports from the last row to the first hides the fact
- * that you reached the end.
+ * in a list that is thousands long by design. From inside, Up/Down step by one,
+ * PageUp/PageDown by a paneful, and Home/End jump to the ends — clamped at all
+ * of them, never wrapping, because a list that silently teleports from the last
+ * row to the first hides the fact that you reached the end.
  *
  * The cursor starts from the row that HAS FOCUS, not from the active key: a
  * list can be focused with nothing selected (Requests opens the newest request
@@ -22,9 +22,17 @@
 
 import { computed } from 'vue';
 
-/** Marks a navigable row. Present on top-level rows only — nested rows (a
- * commit's actions, its dispatches) are detail, not stops on the way down. */
+/** Marks a navigable row. Present on top-level rows only — nested rows are
+ * detail, not stops on the way down. */
 export const ROW_ATTR = 'data-wp-row';
+
+/**
+ * How far a page jump moves when the DOM cannot be measured — an unlaid-out
+ * pane, or a DOM implementation with no layout at all. A real pane always
+ * measures, so this is the answer to "how many rows is a pane nobody has drawn
+ * yet", and any answer beats dividing by zero.
+ */
+const UNMEASURED_PAGE_ROWS = 10;
 
 export interface ListNavOptions {
   /** Row keys in rendered order — the order the DOM lays them out. */
@@ -79,6 +87,12 @@ export function useListNav(options: ListNavOptions): ListNav {
       case 'ArrowUp':
         next = Math.max(from - 1, 0);
         break;
+      case 'PageDown':
+        next = Math.min(from + pageRows(container, elements[from]), elements.length - 1);
+        break;
+      case 'PageUp':
+        next = Math.max(from - pageRows(container, elements[from]), 0);
+        break;
       case 'Home':
         next = 0;
         break;
@@ -102,6 +116,19 @@ export function useListNav(options: ListNavOptions): ListNav {
     onKeydown,
     tabIndex: (key) => (key === tabStop.value ? 0 : -1),
   };
+}
+
+/**
+ * A page is what the pane can show, less one row of overlap so the jump keeps
+ * a line of context to land against — the convention every text editor uses.
+ * Measured rather than assumed: the three lists have different row heights,
+ * and the pane's height is whatever the user dragged the split divider to.
+ */
+function pageRows(container: HTMLElement, row: HTMLElement | undefined): number {
+  const rowHeight = row?.offsetHeight ?? 0;
+  const paneHeight = container.clientHeight;
+  if (rowHeight <= 0 || paneHeight <= 0) return UNMEASURED_PAGE_ROWS;
+  return Math.max(1, Math.floor(paneHeight / rowHeight) - 1);
 }
 
 const rowsOf = (container: HTMLElement): HTMLElement[] => [

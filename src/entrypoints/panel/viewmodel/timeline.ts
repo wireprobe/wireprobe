@@ -20,9 +20,6 @@ export interface DispatchSummary {
 
 export interface CommitRow {
   kind: 'commit';
-  /** Stable across re-derivation and buffer eviction — the keyboard
-   * cursor survives new events arriving above it. */
-  key: string;
   commitId: string;
   componentId: string;
   componentName: string;
@@ -45,7 +42,6 @@ export interface CommitRow {
 
 export interface ActionRow {
   kind: 'action';
-  key: string;
   actionId: string;
   commitId: string | null;
   componentId: string;
@@ -61,7 +57,6 @@ export interface ActionRow {
 
 export interface MorphRow {
   kind: 'morph';
-  key: string;
   componentId: string;
   componentName: string;
   ts: number;
@@ -70,21 +65,18 @@ export interface MorphRow {
 
 export interface NavigationRow {
   kind: 'navigated';
-  key: string;
   ts: number;
 }
 
 /** Documented Livewire/Alpine document event (M5 §3), closed name set. */
 export interface LifecycleRow {
   kind: 'lifecycle';
-  key: string;
   ts: number;
   name: string;
 }
 
 export interface DomEventRow {
   kind: 'dom-event';
-  key: string;
   componentId: string;
   componentName: string;
   ts: number;
@@ -136,26 +128,11 @@ export function buildTimeline(
   const commits = new Map<string, CommitRow>();
   const actions = new Map<string, ActionRow>();
 
-  /**
-   * Row keys for the keyboard cursor. Commits and actions already carry a
-   * correlation ID, so theirs is that ID; the timestamp-only kinds get an
-   * ordinal so two morphs of the same component in the same millisecond stay
-   * two distinct rows. Derived from CONTENT, never from array position, so
-   * the same row keeps its key as events arrive and the buffer evicts.
-   */
-  const ordinals = new Map<string, number>();
-  const key = (base: string): string => {
-    const next = (ordinals.get(base) ?? 0) + 1;
-    ordinals.set(base, next);
-    return `${base}|${next}`;
-  };
-
   const commitRow = (commitId: string, componentId: string, name?: string): CommitRow => {
     let row = commits.get(commitId);
     if (row === undefined) {
       row = {
         kind: 'commit',
-        key: `commit|${commitId}`,
         commitId,
         componentId,
         componentName: name ?? nameOf(componentId) ?? componentId,
@@ -180,7 +157,6 @@ export function buildTimeline(
     const commitId = event.commitId ?? null;
     row = {
       kind: 'action',
-      key: `action|${event.actionId}`,
       actionId: event.actionId,
       commitId,
       componentId: event.componentId,
@@ -280,7 +256,6 @@ export function buildTimeline(
       case 'morph:done':
         rows.push({
           kind: 'morph',
-          key: key(`morph|${event.componentId}|${event.ts}`),
           componentId: event.componentId,
           componentName: nameOf(event.componentId) ?? event.componentId,
           ts: event.ts,
@@ -290,7 +265,6 @@ export function buildTimeline(
       case 'dom:event':
         rows.push({
           kind: 'dom-event',
-          key: key(`dom|${event.componentId}|${event.name}|${event.ts}`),
           componentId: event.componentId,
           componentName: nameOf(event.componentId) ?? event.componentId,
           ts: event.ts,
@@ -301,15 +275,10 @@ export function buildTimeline(
         });
         break;
       case 'lifecycle:event':
-        rows.push({
-          kind: 'lifecycle',
-          key: key(`lifecycle|${event.name}|${event.ts}`),
-          ts: event.ts,
-          name: event.name,
-        });
+        rows.push({ kind: 'lifecycle', ts: event.ts, name: event.name });
         break;
       case 'page:navigated':
-        rows.push({ kind: 'navigated', key: key(`navigated|${event.ts}`), ts: event.ts });
+        rows.push({ kind: 'navigated', ts: event.ts });
         break;
       default:
         break; // livewire:detected and component:* are not timeline rows

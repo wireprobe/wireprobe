@@ -23,7 +23,6 @@ import SelectChip from '../components/ui/SelectChip.vue';
 import StatusChip from '../components/ui/StatusChip.vue';
 import WpButton from '../components/ui/WpButton.vue';
 import WpIcon from '../components/ui/WpIcon.vue';
-import { useListNav } from '../components/ui/use-list-nav';
 import { docsUrl } from '../docs';
 import { useMirrorStore } from '../stores/mirror';
 import { TIMELINE_KINDS, useUiStore } from '../stores/ui';
@@ -51,20 +50,6 @@ const allRows = computed(() =>
   buildTimeline(mirror.events, (id) => mirror.componentName(id)),
 );
 const rows = computed(() => filterTimelineRows(allRows.value, filters.value).reverse());
-
-/**
- * Keyboard cursor. The Timeline selects nothing — there is no detail pane to
- * follow — so this moves focus and nothing else. Navigation markers are
- * boundaries rather than rows of data and carry no `data-wp-row`, so the
- * cursor steps over them; the key list omits them for the same reason, which
- * is what keeps index and DOM order in step.
- */
-const navigableRows = computed(() => rows.value.filter((row) => row.kind !== 'navigated'));
-const nav = useListNav({
-  keys: () => navigableRows.value.map((row) => row.key),
-  active: () => ui.focusedTimelineKey,
-  activate: (key) => ui.focusTimelineRow(key),
-});
 
 const componentOptions = computed(() => [
   { value: '', label: 'Component: All' },
@@ -139,7 +124,7 @@ const rowTime = (row: TimelineRow): number | null => {
       </span>
     </div>
 
-    <div class="min-h-0 flex-1 overflow-auto" @keydown="nav.onKeydown">
+    <div class="min-h-0 flex-1 overflow-auto">
       <EmptyState
         v-if="rows.length === 0"
         icon="clock"
@@ -149,7 +134,7 @@ const rowTime = (row: TimelineRow): number | null => {
         :link-href="docsUrl('timeline')"
       />
 
-      <div v-for="row in rows" :key="row.key">
+      <div v-for="(row, index) in rows" :key="index">
         <!-- Navigation marker: a full-width boundary, never filtered away. -->
         <div v-if="row.kind === 'navigated'" class="flex items-center gap-2 px-2 py-1.5">
           <span class="h-px flex-1 bg-border-subtle" />
@@ -161,10 +146,7 @@ const rowTime = (row: TimelineRow): number | null => {
 
         <template v-else>
           <div
-            data-wp-row
-            :tabindex="nav.tabIndex(row.key)"
-            class="wp-focus wp-transition grid h-5.5 grid-cols-[64px_1fr_76px] items-center gap-2 px-2 hover:bg-surface-hover"
-            @focus="ui.focusTimelineRow(row.key)"
+            class="wp-transition grid h-5.5 grid-cols-[64px_1fr_76px] items-center gap-2 px-2 hover:bg-surface-hover"
           >
             <span class="text-right text-micro tabular-nums text-text-muted">{{
               timestamp(rowTime(row), ui.prefs.timestampMode, now)

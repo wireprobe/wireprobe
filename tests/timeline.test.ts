@@ -138,7 +138,7 @@ describe('timeline derivation (M2 §5)', () => {
       { type: 'livewire:detected', version: 3, ts: 1 },
       pageNavigated(50),
     ]);
-    expect(rows).toEqual([{ kind: 'navigated', key: 'navigated|50|1', ts: 50 }]);
+    expect(rows).toEqual([{ kind: 'navigated', ts: 50 }]);
   });
 
   it('interleaves observed DOM CustomEvents as independent timestamp rows', () => {

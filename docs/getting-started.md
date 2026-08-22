@@ -40,17 +40,15 @@ and re-synchronizes automatically.
 
 ## Keyboard navigation
 
-The **Components**, **Events**, **Timeline** and **Requests** lists are
-keyboard-navigable:
+The **Components**, **Events** and **Requests** lists are keyboard-navigable:
 
 - `Tab` moves into the list and lands on the row that is currently open —
   one press, not one per row. The next `Tab` leaves the list.
-- `↑` / `↓` move one row; `Home` / `End` jump to the first / last row. The
-  list stops at its ends rather than wrapping around.
-- In **Components**, **Events** and **Requests** the detail pane follows the
-  cursor, so arrowing down the list reads each row in turn — exactly as
-  clicking each row would. The **Timeline** has no detail pane, so there the
-  keys move focus and nothing else.
+- `↑` / `↓` move one row, `Page Up` / `Page Down` a paneful at a time, and
+  `Home` / `End` jump to the first / last row. The list stops at its ends
+  rather than wrapping around.
+- The detail pane follows the cursor, so arrowing down a list reads each row
+  in turn — exactly as clicking each row would.
 
 ## Finding a component on the page
 
