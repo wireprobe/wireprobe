@@ -239,18 +239,74 @@ describe('Requests view', () => {
     ]);
   };
 
-  it('renders the four labelled per-component reads', async () => {
+  it('renders the four labelled per-component reads, grouped by direction', async () => {
     const view = await render(RequestsView, withEffects({}));
     const text = view.text();
-    expect(text).toContain('Updates · client→server');
+    expect(text).toContain('Sent · client → server');
+    expect(text).toContain('Updates');
     expect(text).toContain('manifest.0.qty = 14');
     expect(text).toContain('Calls · method + params');
     expect(text).toContain('jettison(3)');
-    expect(text).toContain('Effects · updates returned');
+    expect(text).toContain('Returned · server → client');
+    expect(text).toContain('Effects');
     // The morph fragment is genuinely size-only and says so as a stub.
     expect(text).toContain('[morph fragment capped — 245760 bytes]');
     expect(text).toContain('Dispatched events');
     expect(text).toContain('beacon-pinged {"pings":4}');
+    view.unmount();
+  });
+
+  it('puts every read on the side of the exchange it belongs to', async () => {
+    const view = await render(RequestsView, () => {
+      useMirrorStore().appendEvents([
+        requestStart(1, 'r1', '/livewire/update', 'POST', 4_300, [], [
+          {
+            componentId: 'c1',
+            name: 'CargoHold',
+            bytes: 18_432,
+            updates: { manifest: { 0: { qty: 14 } } },
+            calls: [{ method: 'jettison', params: [3] }],
+            data: { crates: 1 },
+          },
+        ]),
+        requestSuccess(2, 'r1', 200, 486, 245_760, [
+          {
+            componentId: 'c1',
+            bytes: 18_000,
+            effects: {
+              htmlBytes: 245_760,
+              dispatches: [{ name: 'beacon-pinged', params: { pings: 4 } }],
+            },
+            redirect: 'https://example.test/next',
+            data: { crates: 2 },
+            htmlExcerpt: '<div wire:id="c1"></div>',
+          },
+        ]),
+      ]);
+    });
+    const text = view.text();
+    const sent = text.indexOf('Sent · client → server');
+    const returned = text.indexOf('Returned · server → client');
+    const diff = text.indexOf('Diff · sent vs returned');
+    expect(sent).toBeGreaterThanOrEqual(0);
+
+    // Request-side reads sit between the sent label and the returned label…
+    for (const label of ['Updates', 'Calls · method + params']) {
+      expect(text.indexOf(label)).toBeGreaterThan(sent);
+      expect(text.indexOf(label)).toBeLessThan(returned);
+    }
+    // …and response-side reads sit after the returned label.
+    for (const label of ['Dispatched events', 'Effects']) {
+      expect(text.indexOf(label)).toBeGreaterThan(returned);
+    }
+    // The diff belongs to neither side: it compares the two, and says so.
+    expect(diff).toBeGreaterThan(returned);
+    expect(text).toContain('changed');
+
+    // Every rail section names its own side, so none of them is ambiguous.
+    expect(text).toContain('Request headers');
+    expect(text).toContain('Response effects');
+    expect(text).toContain('Response HTML');
     view.unmount();
   });
 
@@ -358,12 +414,12 @@ describe('Requests view', () => {
       node.className.includes('grid-cols-[repeat(auto-fit,minmax(240px,1fr))]'),
     );
     expect(row).toBeDefined();
-    // Updates, calls and dispatched events — effects is NOT among them.
-    expect(row!.children).toHaveLength(3);
-    expect(row!.textContent).toContain('Updates · client→server');
+    // The sent group: updates and calls. Everything server-side is elsewhere.
+    expect(row!.children).toHaveLength(2);
+    expect(row!.textContent).toContain('Updates');
     expect(row!.textContent).toContain('Calls · method + params');
-    expect(row!.textContent).toContain('Dispatched events');
-    expect(row!.textContent).not.toContain('Effects · updates returned');
+    expect(row!.textContent).not.toContain('Dispatched events');
+    expect(row!.textContent).not.toContain('Effects');
     view.unmount();
   });
 

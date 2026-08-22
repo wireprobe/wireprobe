@@ -7,6 +7,13 @@
  * plus the diff as glyph-coded paths. Colour is never the only signal there:
  * `~ changed`, `+ added`, `− removed` each carry a glyph and a word.
  *
+ * Those four reads are grouped by DIRECTION, under an indent guide: what the
+ * client sent, then what the server returned. Reading a request detail means
+ * asking "did I send that, or did it come back?", and a flat row of blocks
+ * makes the reader answer it from memory, per block. The diff sits outside
+ * both groups on purpose — it is the one read that spans the exchange,
+ * comparing the state sent up against the state returned.
+ *
  * Redirect, download and the response-HTML excerpt appear ONLY when the
  * runtime actually provided them; a capture made before those existed renders
  * exactly as it always did.
@@ -313,13 +320,20 @@ const DIFF_CLASS = {
                   >
                 </p>
 
-                <!-- The three BOUNDED blocks share one auto-fit row: 3-up when
-                     wide, then 2-up, then 1-up. A ~190px cell can no longer
-                     happen, at any pane width. -->
-                <div class="mt-1.5 grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-1.5">
+                <p
+                  class="mt-2 text-micro font-semibold uppercase tracking-[0.08em] text-text-secondary"
+                >
+                  Sent · client → server
+                </p>
+                <!-- The BOUNDED blocks share one auto-fit row: 2-up when wide,
+                     then 1-up. A ~190px cell can no longer happen, at any pane
+                     width. -->
+                <div
+                  class="mt-1 ml-1 grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-1.5 border-l border-border-subtle pl-2"
+                >
                   <div>
                     <p class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">
-                      Updates · client→server
+                      Updates
                     </p>
                     <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
                       <p v-if="updateLines(entry.updates).length === 0" class="text-text-muted">—</p>
@@ -347,6 +361,14 @@ const DIFF_CLASS = {
                       </p>
                     </div>
                   </div>
+                </div>
+
+                <p
+                  class="mt-2 text-micro font-semibold uppercase tracking-[0.08em] text-text-secondary"
+                >
+                  Returned · server → client
+                </p>
+                <div class="mt-1 ml-1 border-l border-border-subtle pl-2">
                   <div>
                     <p class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">
                       Dispatched events
@@ -367,46 +389,51 @@ const DIFF_CLASS = {
                       </p>
                     </div>
                   </div>
-                </div>
 
-                <!-- Effects is the inspector tree and therefore UNBOUNDED: it
-                     takes full width and sits last, so growing it on click only
-                     ever pushes downward, never sideways into a neighbour. -->
-                <div
-                  v-for="(returned, r) in returnedFor(selected, entry.componentId)"
-                  :key="`fx-${r}`"
-                  class="mt-1.5"
-                >
-                  <p class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">
-                    Effects · updates returned
-                  </p>
-                  <div class="mt-1 rounded-control bg-surface-inset py-1 pl-1">
-                    <p
-                      v-if="effectTreeEntries(returned.effects).length === 0"
-                      class="px-1 font-mono text-micro text-text-muted"
-                    >
-                      —
+                  <!-- Effects is the inspector tree and therefore UNBOUNDED: it
+                       takes full width and sits last, so growing it on click only
+                       ever pushes downward, never sideways into a neighbour. -->
+                  <div
+                    v-for="(returned, r) in returnedFor(selected, entry.componentId)"
+                    :key="`fx-${r}`"
+                    class="mt-1.5"
+                  >
+                    <p class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">
+                      Effects
                     </p>
-                    <StateNode
-                      v-for="effect in effectTreeEntries(returned.effects)"
-                      :key="effect.key"
-                      :component-id="`${selected.requestId}:${entryIndex}:${r}`"
-                      :name="effect.key"
-                      :path="effect.key"
-                      :value="effect.value"
-                      :badges="{}"
-                      :depth="0"
-                      :editable="false"
-                      :allow-inspect="false"
-                      :read-inspection-cache="false"
-                    />
+                    <div class="mt-1 rounded-control bg-surface-inset py-1 pl-1">
+                      <p
+                        v-if="effectTreeEntries(returned.effects).length === 0"
+                        class="px-1 font-mono text-micro text-text-muted"
+                      >
+                        —
+                      </p>
+                      <StateNode
+                        v-for="effect in effectTreeEntries(returned.effects)"
+                        :key="effect.key"
+                        :component-id="`${selected.requestId}:${entryIndex}:${r}`"
+                        :name="effect.key"
+                        :path="effect.key"
+                        :value="effect.value"
+                        :badges="{}"
+                        :depth="0"
+                        :editable="false"
+                        :allow-inspect="false"
+                        :read-inspection-cache="false"
+                      />
+                    </div>
                   </div>
                 </div>
               </article>
 
+              <!-- Deliberately outside both direction groups: this is the one
+                   read that spans the exchange. -->
               <template v-if="diffs.length > 0">
-                <p class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">
-                  Diff
+                <p
+                  class="text-micro font-semibold uppercase tracking-[0.08em] text-text-secondary"
+                  title="What the server returned, compared with the state the client sent up"
+                >
+                  Diff · sent vs returned
                 </p>
                 <div v-for="group in diffs" :key="group.componentId" class="mt-1">
                   <p class="font-mono text-micro text-text-muted">{{ shortId(group.componentId) }}</p>
@@ -459,7 +486,7 @@ const DIFF_CLASS = {
               </div>
 
               <template v-if="redirects.length > 0 || downloads.length > 0">
-                <SectionHeader title="Effects" />
+                <SectionHeader title="Response effects" />
                 <div class="flex flex-col gap-1 px-2.5 py-1.5">
                   <CalloutBanner v-for="(redirect, i) in redirects" :key="`r${i}`" tone="info">
                     A redirect was returned:
