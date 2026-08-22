@@ -16,8 +16,9 @@ Open your browser DevTools (`F12`) on a Livewire page and select the
 **Wireprobe** tab:
 
 - **Status bar** — connection state and the detected Livewire version.
-- **Components** — component hierarchy, live state, editing controls, and
-  Alpine state captured inside Livewire components.
+- **Components** — component hierarchy, live state (with uncommitted values
+  marked), editing controls, and Alpine state captured inside Livewire
+  components.
 - **Events** — every event the page produced, in one place: server-dispatched
   Livewire events, DOM CustomEvents fired inside components, and (optionally)
   Livewire and Alpine lifecycle events.
@@ -50,14 +51,42 @@ The outline is drawn by Wireprobe on top of your page. It never receives
 clicks, never changes your page's layout, and disappears completely when you
 turn it off, navigate, or close the panel.
 
+## Live state and uncommitted values
+
+The state shown for the selected component is its **current client state**.
+Type into a `wire:model` input — including a deferred one, which sends
+nothing to the server until something else commits — and the value updates in
+the panel. No request is made to read it: Wireprobe reads the value locally,
+from the same `$wire` API your own code uses.
+
+Only the component you have selected is read this way, and only just after
+you interact with it.
+
+A property that has changed since the last commit is marked **uncommitted**
+with a `~`, and the State header counts them:
+
+- Uncommitted means *changed here, not sent anywhere*. Wireprobe never claims
+  the server has these values — comparing against what the server holds is
+  not something a browser extension can honestly do.
+- The marks clear by themselves on the next successful commit.
+- A collapsed object or array shows the mark too, so a change never hides
+  inside a folded row.
+- After Wireprobe re-synchronizes — a reload, or a reconnect — there is no
+  committed baseline left to compare against, so the marks reset until the
+  next commit. Diagnostics says so in the connection log rather than showing
+  you a pane that merely looks clean.
+
 ## Refreshing a component
 
-- **Refresh** runs Livewire's `$refresh` on the selected component.
+- **Refresh** runs Livewire's `$refresh` on the selected component. Note that
+  this **sends any uncommitted values** with it: `$refresh` is a real commit,
+  so refreshing to "have a look" also submits what you have typed.
 - **Auto-refresh** repeats that on an interval — 2 seconds by default, never
-  faster than 1 second, and at most 3 components at a time. It is real traffic
-  you asked for, so it stops on its own when the page navigates, the
-  connection drops, the DevTools tab is hidden, a refresh fails, or you close
-  the panel. It never resumes by itself.
+  faster than 1 second, and at most 3 components at a time. Every tick sends
+  uncommitted values, for the same reason. It is real traffic you asked for,
+  so it stops on its own when the page navigates, the connection drops, the
+  DevTools tab is hidden, a refresh fails, or you close the panel. It never
+  resumes by itself.
 
 ## Re-firing an event
 

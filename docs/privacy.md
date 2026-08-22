@@ -21,6 +21,13 @@ page — and verifying it requires only the manifest.
   Wireprobe's own elements on top of the page. Nothing is inserted into your
   components, no element of yours is modified, and the outline cannot receive
   clicks. Turning it off removes every trace of it.
+- **Interaction is a trigger, not a recording.** To keep the selected
+  component's state current, Wireprobe listens passively for the events your
+  components already declare — `wire:model` inputs, `wire:click`, Alpine
+  bindings — and uses them only as a signal to re-read that one component's
+  state through Livewire's own API. Individual keystrokes never become rows,
+  and the listeners never alter, block or delay an event on its way through
+  your page.
 - **Large content is measured, not carried.** Responses are summarized: sizes
   are exact, and content is bounded. A file download returned by a component
   contributes only its filename and content type — never the file itself.
