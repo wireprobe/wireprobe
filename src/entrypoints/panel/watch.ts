@@ -8,6 +8,10 @@
  * selection changes dedupe, a re-sync always re-asserts (a replaced session
  * has no memory of the watch), and anything that takes the pane off screen
  * clears it.
+ *
+ * Only a frame the port ACCEPTED counts as asserted. A refused send (no
+ * Port, a re-sync in flight, the wake latch) never reached the agent, and
+ * recording it would let the dedupe swallow the retry that follows.
  */
 
 export interface WatchPort {
@@ -27,8 +31,7 @@ export class WatchDriver {
   /** Selection changed, including the null that deselection produces. */
   select(componentId: string | null): void {
     if (componentId === this.asserted) return;
-    this.asserted = componentId;
-    this.port.watch(componentId);
+    if (this.port.watch(componentId)) this.asserted = componentId;
   }
 
   /**
@@ -38,14 +41,12 @@ export class WatchDriver {
    */
   reassert(componentId: string | null): void {
     if (componentId === null && this.asserted === null) return;
-    this.asserted = componentId;
-    this.port.watch(componentId);
+    if (this.port.watch(componentId)) this.asserted = componentId;
   }
 
   /** Panel hidden or torn down: nothing is on screen, so nothing is watched. */
   clear(): void {
     if (this.asserted === null) return;
-    this.asserted = null;
-    this.port.watch(null);
+    if (this.port.watch(null)) this.asserted = null;
   }
 }
