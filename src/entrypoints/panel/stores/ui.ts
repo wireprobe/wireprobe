@@ -52,6 +52,13 @@ export const useUiStore = defineStore('ui', {
     selectedComponentId: null as string | null,
     selectedRequestId: null as string | null,
     selectedEventKey: null as string | null,
+    /**
+     * Keyboard-focused Timeline row (roving tabindex). The Timeline has no
+     * detail pane, so this is a cursor and nothing more — it selects nothing
+     * and drives no other surface. A key that no longer resolves simply falls
+     * back to the first row, so nothing needs pruning here.
+     */
+    focusedTimelineKey: null as string | null,
     /** Expanded state-tree paths per component id. Null prototype: ids are
      * page-controlled, and a `wire:id="__proto__"` must not reach the
      * Object.prototype setter through the reactive proxy. */
@@ -120,6 +127,9 @@ export const useUiStore = defineStore('ui', {
     selectEvent(key: string | null) {
       this.selectedEventKey = key;
     },
+    focusTimelineRow(key: string | null) {
+      this.focusedTimelineKey = key;
+    },
     isExpanded(componentId: string, path: string): boolean {
       return this.expanded[componentId]?.includes(path) ?? false;
     },
@@ -185,6 +195,7 @@ export const useUiStore = defineStore('ui', {
     },
     clearTimeline(latestTs: number) {
       this.timelineClearedAt = Math.max(this.timelineClearedAt, latestTs);
+      this.focusedTimelineKey = null;
     },
 
     // --- highlight --------------------------------------------------------

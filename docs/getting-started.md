@@ -38,6 +38,20 @@ buffers the most recent activity and replays it when the panel connects.
 Reloading the page while the panel is open is fine — Wireprobe reconnects
 and re-synchronizes automatically.
 
+## Keyboard navigation
+
+The **Components**, **Events**, **Timeline** and **Requests** lists are
+keyboard-navigable:
+
+- `Tab` moves into the list and lands on the row that is currently open —
+  one press, not one per row. The next `Tab` leaves the list.
+- `↑` / `↓` move one row; `Home` / `End` jump to the first / last row. The
+  list stops at its ends rather than wrapping around.
+- In **Components**, **Events** and **Requests** the detail pane follows the
+  cursor, so arrowing down the list reads each row in turn — exactly as
+  clicking each row would. The **Timeline** has no detail pane, so there the
+  keys move focus and nothing else.
+
 ## Finding a component on the page
 
 In the **Components** tree:

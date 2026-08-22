@@ -26,6 +26,7 @@ import SplitPane from '../components/ui/SplitPane.vue';
 import WpButton from '../components/ui/WpButton.vue';
 import WpIcon from '../components/ui/WpIcon.vue';
 import WpToggle from '../components/ui/WpToggle.vue';
+import { useListNav } from '../components/ui/use-list-nav';
 import { docsUrl } from '../docs';
 import { panel } from '../port';
 import { useCommandsStore } from '../stores/commands';
@@ -58,6 +59,14 @@ const rows = computed(() =>
     }),
   ),
 );
+
+/** Selection follows focus: arrowing the catalog reads each event's payload
+ * and replay state in turn, the same as clicking down the list. */
+const nav = useListNav({
+  keys: () => rows.value.map((row) => row.key),
+  active: () => ui.selectedEventKey,
+  activate: (key) => ui.selectEvent(key),
+});
 
 const selected = computed<EventRow | null>(
   () => rows.value.find((row) => row.key === ui.selectedEventKey) ?? null,
@@ -150,7 +159,7 @@ const payloadEntries = computed(() => {
         </span>
       </div>
 
-      <div class="min-h-0 flex-1 overflow-auto">
+      <div class="min-h-0 flex-1 overflow-auto" @keydown="nav.onKeydown">
         <EmptyState
           v-if="rows.length === 0"
           icon="server"
@@ -163,6 +172,8 @@ const payloadEntries = computed(() => {
           v-for="row in rows"
           :key="row.key"
           type="button"
+          data-wp-row
+          :tabindex="nav.tabIndex(row.key)"
           class="wp-focus wp-transition flex h-6 w-full cursor-default items-center gap-2 px-2 text-left"
           :class="
             row.key === ui.selectedEventKey

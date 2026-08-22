@@ -33,6 +33,7 @@ import { useUiStore } from '../stores/ui';
 import { absoluteTimeMs, bytes, duration, shortId } from '../viewmodel/format';
 import StateNode from '../components/StateNode.vue';
 import { RAIL_BESIDE_WIDTH, useContainerWidth } from '../components/ui/use-container-width';
+import { useListNav } from '../components/ui/use-list-nav';
 import {
   callLines,
   deriveRequestRows,
@@ -71,6 +72,18 @@ const selected = computed(
   () => rows.value.find((row) => row.requestId === ui.selectedRequestId) ?? rows.value[0] ?? null,
 );
 const diffs = computed(() => (selected.value ? diffRequestRow(selected.value) : []));
+
+/**
+ * Selection follows focus. The active row is the one the detail pane is
+ * actually showing, not `ui.selectedRequestId` — with nothing selected the
+ * pane already falls back to the newest request, and the cursor has to start
+ * from the row the user can see is open.
+ */
+const nav = useListNav({
+  keys: () => rows.value.map((row) => row.requestId),
+  active: () => selected.value?.requestId ?? null,
+  activate: (requestId) => ui.selectRequest(requestId),
+});
 
 const statusOf = (row: RequestRow): { tone: StatusTone; label: string } => {
   if (!row.terminal) return { tone: 'pending', label: '—' };
@@ -184,7 +197,7 @@ const DIFF_CLASS = {
         ><span class="text-right">Time</span>
       </div>
 
-      <div class="min-h-0 flex-1 overflow-auto">
+      <div class="min-h-0 flex-1 overflow-auto" @keydown="nav.onKeydown">
         <EmptyState
           v-if="rows.length === 0"
           icon="layers"
@@ -195,6 +208,8 @@ const DIFF_CLASS = {
           v-for="row in rows"
           :key="row.requestId"
           type="button"
+          data-wp-row
+          :tabindex="nav.tabIndex(row.requestId)"
           class="wp-focus wp-transition grid h-6 w-full cursor-default grid-cols-[1fr_auto_auto_auto] items-center gap-2 px-2 text-left"
           :class="
             selected?.requestId === row.requestId

@@ -36,6 +36,7 @@ import { canDispatchCommands, parseCallParams } from '../viewmodel/editing';
 import { deriveUncommitted } from '../viewmodel/uncommitted';
 import { bytes, shortId } from '../viewmodel/format';
 import { NARROW_WIDTH, useContainerWidth } from '../components/ui/use-container-width';
+import { useListNav } from '../components/ui/use-list-nav';
 import { collapseTree, filterTree, flattenTree, hasChildren } from '../viewmodel/tree';
 
 const props = defineProps<{ toggleAutoRefresh: (componentId: string) => void }>();
@@ -107,6 +108,18 @@ const filteredRows = computed(() => filterTree(allRows.value, ui.componentFilter
 const rows = computed(() =>
   collapseTree(filteredRows.value, (id) => ui.isComponentCollapsed(id)),
 );
+
+/**
+ * Keyboard navigation over the visible tree rows — the collapsed and filtered
+ * ones are not there to be walked to. Selection follows focus, so arrowing
+ * down the tree reads each component's state in turn, exactly as clicking
+ * each row would.
+ */
+const nav = useListNav({
+  keys: () => rows.value.map((row) => row.component.id),
+  active: () => ui.selectedComponentId,
+  activate: (id) => ui.select(id),
+});
 
 const selected = computed(
   () => mirror.components.find((c) => c.id === ui.selectedComponentId) ?? null,
@@ -321,7 +334,11 @@ const alpinePath = (scopeIndex: number, key: string): string =>
         </div>
       </div>
 
-      <div class="min-h-0 flex-1 overflow-auto" @pointerleave="ui.setHovered(null)">
+      <div
+        class="min-h-0 flex-1 overflow-auto"
+        @pointerleave="ui.setHovered(null)"
+        @keydown="nav.onKeydown"
+      >
         <EmptyState
           v-if="mirror.components.length === 0"
           icon="corners"
@@ -340,6 +357,8 @@ const alpinePath = (scopeIndex: number, key: string): string =>
           v-for="(row, index) in rows"
           :key="row.component.id"
           type="button"
+          data-wp-row
+          :tabindex="nav.tabIndex(row.component.id)"
           class="wp-focus wp-transition flex h-6 w-full cursor-default items-center gap-1.5 px-2 text-left font-mono text-small"
           :class="
             row.component.id === ui.selectedComponentId
