@@ -66,6 +66,32 @@ export interface RegistryScanEvent {
   scan: RegistryScan;
 }
 
+/**
+ * A local re-read of the WATCHED component's live client state (M5.1 §1).
+ *
+ * Carries the same `ComponentSnapshot` as `component:init`/`commit:success`
+ * so the panel reduces it through the existing upsert with no new mirror
+ * path. It is a DISTINCT type because the panel must be able to tell that
+ * the values it is showing came from a local `$wire.$get` read rather than
+ * from a commit — that difference is the whole point of the uncommitted
+ * marking in M5.1 §2.
+ *
+ * Emitted only for the one component the panel currently watches, only after
+ * a debounced interaction, and NEVER retained for replay (see
+ * `projectEventForReplay`): `sync:full` re-serializes current state
+ * authoritatively, so a buffered local read is at best redundant and at
+ * worst an older value replayed after a fresher sync.
+ *
+ * Not a timeline fact: a keystroke is not a timeline event, and the Events
+ * and Timeline views build rows from explicit type switches, so this type is
+ * invisible there by construction.
+ */
+export interface ComponentStateEvent {
+  type: 'component:state';
+  ts: number;
+  component: ComponentSnapshot;
+}
+
 /** Cleanup removed a component from the registry (M2 §3). */
 export interface ComponentDestroyEvent {
   type: 'component:destroy';
@@ -256,6 +282,7 @@ export type NormalizedEvent =
   | LivewireDetectedEvent
   | PageNavigatedEvent
   | ComponentInitEvent
+  | ComponentStateEvent
   | ComponentDestroyEvent
   | RegistryScanEvent
   | CommitStartEvent
@@ -278,6 +305,12 @@ export type NormalizedEvent =
 
 export const componentInit = (ts: number, component: ComponentSnapshot): ComponentInitEvent => ({
   type: 'component:init',
+  ts,
+  component,
+});
+
+export const componentState = (ts: number, component: ComponentSnapshot): ComponentStateEvent => ({
+  type: 'component:state',
   ts,
   component,
 });
@@ -504,6 +537,7 @@ export function isNormalizedEvent(value: unknown): value is NormalizedEvent {
     case 'page:navigated':
       return true;
     case 'component:init':
+    case 'component:state':
       return isComponentSnapshot(ev['component']);
     case 'component:destroy':
       return isId(ev['componentId']);

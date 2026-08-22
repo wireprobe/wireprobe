@@ -145,6 +145,14 @@ export default defineContentScript({
               registry.scanCensus(),
             ),
           );
+        } else if (frame.kind === 'cmd:watch') {
+          // Version-independent like cmd:highlight, so it never reaches a
+          // version adapter. Acked even with no observer installed (an
+          // Alpine-less v2/legacy page): the watch is simply inert there,
+          // which is a truthful "accepted, nothing to read" rather than an
+          // error the panel would have to explain.
+          alpineObserver?.setWatched(frame.data.componentId);
+          post(cmdResult(frame.data.id, true));
         } else if (frame.kind === 'cmd:highlight') {
           // Version-independent, so it never reaches a version adapter.
           const ok = overlay.apply(frame.data.target, frame.data.scroll === true);

@@ -171,12 +171,30 @@ watch(
 // the devtools tab is hidden or the panel unmounts, nothing may stay drawn on
 // the user's page.
 function onVisibilityChange(): void {
-  if (document.visibilityState !== 'hidden') return;
+  if (document.visibilityState !== 'hidden') {
+    // Coming back: the state pane is about to be looked at again, so the
+    // agent needs its watch back or the values would sit silently stale.
+    panel.watch(ui.selectedComponentId);
+    return;
+  }
   highlight.stop();
   ui.setHovered(null);
   ui.setHighlightAll(false);
   autoRefresh.stopAll();
+  // Nothing is being watched while nothing is being shown — the agent must
+  // not keep re-reading a page whose panel is not on screen.
+  panel.watch(null);
 }
+
+// --- watched component (M5.1 §1) -------------------------------------------
+
+// The pane shows exactly one component, so exactly one is ever re-read. The
+// agent enforces the replacement; this only keeps it pointed at the
+// selection, including the null that clears it on deselect.
+watch(
+  () => ui.selectedComponentId,
+  (componentId) => panel.watch(componentId),
+);
 
 // --- auto-refresh ----------------------------------------------------------
 
@@ -237,6 +255,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange);
   highlight.stop();
   autoRefresh.stopAll();
+  panel.watch(null);
 });
 
 defineExpose({ autoRefresh, toggleAutoRefresh, highlight });
@@ -303,7 +322,7 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight });
         <span
           v-if="ui.autoRefreshing.length > 0"
           class="flex h-5 shrink-0 items-center gap-1.5 rounded-control border border-border-strong px-2 text-small tabular-nums text-text-secondary"
-          :title="`${ui.autoRefreshing.length} of ${MAX_CONCURRENT} components auto-refreshing`"
+          :title="`${ui.autoRefreshing.length} of ${MAX_CONCURRENT} components auto-refreshing — each tick sends that component's uncommitted changes`"
         >
           <PulseDot tone="bg-accent" :size="6" pulse />
           <template v-if="!compactHeader">auto-refreshing </template>{{ ui.autoRefreshing.length }}

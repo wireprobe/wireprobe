@@ -157,6 +157,25 @@ export interface CmdDispatchFrame {
   };
 }
 
+/**
+ * Watch one component's live client state (M5.1 §1) — panel→agent only.
+ *
+ * `componentId` names the single component the panel currently has selected;
+ * `null` clears the watch. A new id REPLACES the previous one: at most one
+ * watched component per session, enforced agent-side rather than by panel
+ * discipline, which is what bounds the whole feature's cost to what is on
+ * screen.
+ *
+ * Version-independent like `cmd:highlight`: it reaches no version adapter,
+ * reads through the same documented `$wire.$get` path `captureState` already
+ * uses, and writes nothing.
+ */
+export interface CmdWatchFrame {
+  pv: typeof PV;
+  kind: 'cmd:watch';
+  data: { id: string; componentId: string | null };
+}
+
 export interface CmdResultFrame {
   pv: typeof PV;
   kind: 'cmd:result';
@@ -168,7 +187,8 @@ export type CommandFrame =
   | CmdCallFrame
   | CmdInspectFrame
   | CmdHighlightFrame
-  | CmdDispatchFrame;
+  | CmdDispatchFrame
+  | CmdWatchFrame;
 
 /** Every `cmd:*` kind, in one place — the direction check and the bridge's
  * "never from the page side" rule both read this. */
@@ -178,6 +198,7 @@ export const COMMAND_KINDS = [
   'cmd:inspect',
   'cmd:highlight',
   'cmd:dispatch',
+  'cmd:watch',
 ] as const;
 
 export type Frame =
@@ -269,6 +290,12 @@ export const cmdDispatch = (
     ...(options.self !== undefined ? { self: options.self } : {}),
     ...(options.targetName !== undefined ? { targetName: options.targetName } : {}),
   },
+});
+
+export const cmdWatch = (id: string, componentId: string | null): CmdWatchFrame => ({
+  pv: PV,
+  kind: 'cmd:watch',
+  data: { id, componentId },
 });
 
 export const cmdResult = (

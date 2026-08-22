@@ -33,6 +33,7 @@ import { useConnectionStore } from '../stores/connection';
 import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
 import { canDispatchCommands, parseCallParams } from '../viewmodel/editing';
+import { deriveUncommitted } from '../viewmodel/uncommitted';
 import { bytes, shortId } from '../viewmodel/format';
 import { NARROW_WIDTH, useContainerWidth } from '../components/ui/use-container-width';
 import { collapseTree, filterTree, flattenTree, hasChildren } from '../viewmodel/tree';
@@ -113,6 +114,17 @@ const selected = computed(
 const stateEntries = computed(() =>
   selected.value === null ? [] : Object.entries(selected.value.state),
 );
+/**
+ * Values that differ from the last committed state (M5.1 §2). Derived, not
+ * stored: the mirror already holds both sides, so nothing here can drift out
+ * of step with what the rows render.
+ */
+const uncommitted = computed(() =>
+  selected.value === null
+    ? null
+    : deriveUncommitted(selected.value.state, mirror.committedFor(selected.value.id)),
+);
+
 const alpineScopes = computed(() => selected.value?.alpine?.scopes ?? []);
 const canDispatch = computed(() => canDispatchCommands(connection.status, connection.syncing));
 
@@ -387,7 +399,12 @@ const alpinePath = (scopeIndex: number, key: string): string =>
               role="group"
               aria-label="Component actions"
             >
-              <WpButton variant="ghost" :disabled="!canDispatch" @click="refreshComponent">
+              <WpButton
+                variant="ghost"
+                :disabled="!canDispatch"
+                title="Re-render on the server — this SENDS any uncommitted changes"
+                @click="refreshComponent"
+              >
                 <WpIcon name="refresh" :size="13" />Refresh
               </WpButton>
               <WpButton variant="ghost" @click="locate">
@@ -402,6 +419,7 @@ const alpinePath = (scopeIndex: number, key: string): string =>
               <WpButton
                 :variant="isAutoRefreshing ? 'primary' : 'secondary'"
                 :disabled="!canDispatch"
+                title="Refresh on a timer — every tick SENDS any uncommitted changes"
                 @click="props.toggleAutoRefresh(selected.id)"
               >
                 <span
@@ -438,7 +456,16 @@ const alpinePath = (scopeIndex: number, key: string): string =>
             <SectionHeader
               title="State"
               :meta="`${stateEntries.length} ${stateEntries.length === 1 ? 'property' : 'properties'}`"
-            />
+            >
+              <!-- Never a chip: a filled chip in a section header reads as a
+                   status outcome, and these values have no outcome yet. -->
+              <span
+                v-if="uncommitted && uncommitted.properties > 0"
+                class="text-micro text-status-warning-text"
+                title="changed here and not sent to the server yet"
+                >· {{ uncommitted.properties }} uncommitted</span
+              >
+            </SectionHeader>
             <div class="min-h-0 flex-1 overflow-auto py-1 pl-2">
               <p v-if="stateEntries.length === 0" class="px-1 py-2 text-body text-text-secondary">
                 No state captured for this component yet.
@@ -452,6 +479,7 @@ const alpinePath = (scopeIndex: number, key: string): string =>
                 :value="value"
                 :badges="selected.badges"
                 :depth="0"
+                :uncommitted="uncommitted?.counts"
               />
             </div>
           </section>

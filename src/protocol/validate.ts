@@ -98,6 +98,13 @@ export function isFrame(value: unknown): value is Frame {
             data['targetName'].length > 0 &&
             data['targetName'].length <= DISPATCH_NAME_MAX_CHARS))
       );
+    case 'cmd:watch':
+      // `null` is the documented clear — not an absent field.
+      return (
+        typeof data['id'] === 'string' && data['id'].length > 0 &&
+        (data['componentId'] === null ||
+          (typeof data['componentId'] === 'string' && data['componentId'].length > 0))
+      );
     case 'cmd:result': {
       if (typeof data['id'] !== 'string' || data['id'].length === 0) return false;
       if (typeof data['ok'] !== 'boolean') return false;

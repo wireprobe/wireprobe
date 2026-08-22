@@ -17,6 +17,7 @@ import {
   cmdHighlight,
   cmdInspect,
   cmdSet,
+  cmdWatch,
   hello,
   isCtlMessage,
   isFrame,
@@ -30,6 +31,7 @@ import { useConnectionStore } from './stores/connection';
 import { useMirrorStore } from './stores/mirror';
 import { useUiStore } from './stores/ui';
 import { canDispatchCommands } from './viewmodel/editing';
+import { deriveUncommitted } from './viewmodel/uncommitted';
 
 type Port = ReturnType<typeof browser.runtime.connect>;
 
@@ -65,6 +67,14 @@ export interface PanelConnection {
   highlight: (target: string, scroll?: boolean) => boolean;
   /** Replay a captured event. Tracked like every other active command. */
   dispatch: (name: string, params: JsonValue, targeting?: DispatchTargeting) => boolean;
+  /**
+   * Point the agent's live-state re-read at one component, or clear it with
+   * `null` (M5.1 §1). UNTRACKED for the same reason `highlight` is: it is a
+   * subscription, not an operation with an outcome the user is waiting on,
+   * and recording it would spend bounded command history on selection
+   * changes. The agent still acks it.
+   */
+  watch: (componentId: string | null) => boolean;
 }
 
 /** Module handle so the UI can trigger the explicit retry (latch clear). */
@@ -75,6 +85,7 @@ export const panel: PanelConnection = {
   inspect: () => false,
   highlight: () => false,
   dispatch: () => false,
+  watch: () => false,
 };
 
 export function startPanelConnection(): PanelConnection {
@@ -160,6 +171,12 @@ export function startPanelConnection(): PanelConnection {
       }
       case 'sync:full': {
         const previousSessionId = gate.currentSessionId;
+        // Only the watched component can carry marks — it is the only one a
+        // local re-read ever touches — so the honesty check costs one diff.
+        const watched = mirror.components.find((c) => c.id === ui.selectedComponentId);
+        const hadUncommitted =
+          watched !== undefined &&
+          deriveUncommitted(watched.state, mirror.committedFor(watched.id)).properties > 0;
         const { sessionChanged } = gate.acceptSyncFull(
           frame.data.sessionId,
           frame.data.throughSeq,
@@ -185,6 +202,14 @@ export function startPanelConnection(): PanelConnection {
         } else {
           connection.log(`synced (throughSeq ${frame.data.throughSeq})`);
         }
+        // A sync carries current client state with no committed baseline to
+        // diff against, so the marks reset. Saying so beats showing a pane
+        // that looks clean while the values are still unsent (M5.1 §2).
+        if (hadUncommitted) {
+          connection.log('re-sync replaced the baseline — uncommitted marks reset until the next commit');
+        }
+        // Re-assert the watch: a replaced session has no memory of it.
+        panel.watch(ui.selectedComponentId);
         // Batches that arrived while this sync was in flight.
         for (const queued of mirror.drainQueued()) {
           if (gate.decideBatch(queued.data.sessionId, queued.data.seq) === 'apply') {
@@ -287,5 +312,6 @@ export function startPanelConnection(): PanelConnection {
     dispatch(cmdHighlight(randomId(), target, scroll), false);
   panel.dispatch = (name, params, targeting = {}) =>
     dispatch(cmdDispatch(randomId(), name, params, targeting));
+  panel.watch = (componentId) => dispatch(cmdWatch(randomId(), componentId), false);
   return panel;
 }

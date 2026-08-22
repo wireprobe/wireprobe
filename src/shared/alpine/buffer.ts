@@ -16,6 +16,12 @@ export function projectEventForReplay(
   event: NormalizedEvent,
   availableBytes: number,
 ): NormalizedEvent | null {
+  // Dropped UNCONDITIONALLY, not merely under byte pressure (M5.1 §1): a
+  // local re-read is a fact about right now, and `sync:full` re-serializes
+  // current state authoritatively anyway. Buffering one would spend replay
+  // bytes — which belong to timeline history — on a value that is at best
+  // redundant and at worst an older read replayed after a fresher sync.
+  if (event.type === 'component:state') return null;
   if (approximateJsonBytes(event) <= availableBytes) return event;
   if (event.type === 'alpine:scopes') return null;
   if (event.type === 'component:init' && event.component.alpine !== undefined) {

@@ -15,6 +15,14 @@
  * fetched into a panel-local in-place cache. Every command outcome —
  * pending, error, and the real third state, indeterminate — is attached to
  * the row it belongs to.
+ *
+ * Uncommitted marking (M5.1 §2) rides a fixed 12px gutter LEFT of the
+ * property name, carrying the same `~` + warning tone the Requests diff
+ * already uses for "this path differs". It goes left because the right of
+ * the row is already spoken for — Inspect, the hover affordances, the
+ * inline command outcome — and a marker there would move the value column.
+ * The gutter is reserved whenever a marks map is supplied, so a row never
+ * shifts sideways the moment someone starts typing.
  */
 import { computed, ref } from 'vue';
 import { ALPINE_WIRE_MARKER, type JsonValue } from '../../../protocol';
@@ -38,6 +46,12 @@ const props = withDefaults(defineProps<{
   editable?: boolean;
   allowInspect?: boolean;
   readInspectionCache?: boolean;
+  /**
+   * Uncommitted counts by path (M5.1 §2). Absent for trees where the
+   * distinction does not exist — Alpine scopes, and inspected values fetched
+   * on demand — which is also what suppresses the gutter there.
+   */
+  uncommitted?: ReadonlyMap<string, number>;
 }>(), { editable: true, allowInspect: true, readInspectionCache: true });
 
 const ui = useUiStore();
@@ -130,6 +144,18 @@ const copyValue = computed(() => {
 const canDispatch = computed(() => canDispatchCommands(connection.status, connection.syncing));
 const isEditableScalar = computed(() => props.editable && isEditableLeaf(props.value));
 const setCommand = computed(() => commands.latestFor(props.componentId, 'set', props.path));
+
+const uncommittedCount = computed(() => props.uncommitted?.get(props.path) ?? 0);
+/** A panel edit is a server write: while its `cmd:set` is in flight the row
+ * already says "applying…", and it must never also claim to be unsent. */
+const uncommittedMark = computed(
+  () => uncommittedCount.value > 0 && setCommand.value?.status !== 'pending',
+);
+const uncommittedTitle = computed(() =>
+  isContainer.value
+    ? `${uncommittedCount.value} uncommitted value${uncommittedCount.value === 1 ? '' : 's'} inside`
+    : 'uncommitted — not sent to the server yet',
+);
 const inspectCommand = computed(() => commands.latestFor(props.componentId, 'inspect', props.path));
 const cached = computed(() =>
   props.readInspectionCache ? commands.inspectedValue(props.componentId, props.path) : undefined,
@@ -188,6 +214,19 @@ function toggleBoolean(): void {
         <WpIcon :name="expanded ? 'cd' : 'cr'" :size="12" />
       </button>
       <span v-else class="w-3 shrink-0" />
+
+      <!-- Uncommitted gutter: reserved whenever marks are supplied, so a row
+           never shifts sideways the moment a value changes. -->
+      <template v-if="uncommitted">
+        <span
+          v-if="uncommittedMark"
+          class="w-3 shrink-0 text-center text-status-warning-text"
+          :title="uncommittedTitle"
+          :aria-label="uncommittedTitle"
+          >~</span
+        >
+        <span v-else class="w-3 shrink-0" aria-hidden="true" />
+      </template>
 
       <span class="shrink-0 text-value-prop">{{ name }}</span>
       <TypeBadge v-if="badge" :label="badge" />
@@ -340,6 +379,7 @@ function toggleBoolean(): void {
         :depth="depth + 1"
         :editable="editable"
         :allow-inspect="allowInspect"
+        :uncommitted="uncommitted"
       />
     </div>
   </div>

@@ -1,11 +1,22 @@
 /**
- * Version-independent Alpine interaction observer (M4 §6b/§6d).
+ * Version-independent interaction observer (M4 §6b/§6d; extended in M5.1 §1).
  * It derives a bounded DOM-declared name set, never patches host prototypes,
- * and uses the same passive listener for debounced refresh and CustomEvent
- * timeline rows.
+ * and uses the same passive listener for three things: the debounced Alpine
+ * scope refresh, CustomEvent timeline rows, and — for the ONE component the
+ * panel currently watches — a debounced re-read of live Livewire state.
+ *
+ * The two refresh paths keep separate gates on purpose. Alpine capture stays
+ * behind `hasAlpine` and its existing scope (§3.2 is permanent); the state
+ * re-read is gated on the watched id alone, because a Livewire form with no
+ * Alpine on it is exactly the case that had no observer at all before M5.1.
  */
 
-import { alpineScopes, domEvent, type NormalizedEvent } from '../../protocol';
+import {
+  alpineScopes,
+  componentState,
+  domEvent,
+  type NormalizedEvent,
+} from '../../protocol';
 import type { ComponentRegistry } from '../../adapters/livewire/registry';
 import { serializeProperty } from '../serialization';
 import { elementLabel } from '../dom/element-label';
@@ -17,8 +28,10 @@ export const DOM_EVENT_WINDOW_MS = 1_000;
 export const DOM_EVENT_MAX_PER_WINDOW = 100;
 
 const WIRE_ID_SELECTOR = '[wire\\:id]';
+/** `model` is absent deliberately: `wire:model` is handled by its own branch
+ * in `deriveObservedNames`, which `continue`s before this set is consulted. */
 const NON_EVENT_WIRE_DIRECTIVES = new Set([
-  'id', 'snapshot', 'initial-data', 'key', 'model', 'loading', 'target',
+  'id', 'snapshot', 'initial-data', 'key', 'loading', 'target',
   'dirty', 'offline', 'ignore', 'replace', 'transition', 'navigate', 'poll',
   'init', 'cloak', 'stream', 'show', 'text',
 ]);
@@ -76,7 +89,14 @@ export function deriveObservedNames(
       }
       for (const attribute of attributes) {
         const attr = attribute.name;
-        if (attr === 'x-model' || attr.startsWith('x-model.')) {
+        // A bound input is the trigger for BOTH refresh paths and a timeline
+        // name for neither: a keystroke is not a timeline event.
+        if (
+          attr === 'x-model' ||
+          attr.startsWith('x-model.') ||
+          attr === 'wire:model' ||
+          attr.startsWith('wire:model.')
+        ) {
           refresh.add('input');
           refresh.add('change');
           continue;
@@ -115,6 +135,10 @@ export class AlpineInteractionObserver {
   private listeners = new Map<string, (event: Event) => void>();
   private timelineNames = new Set<string>();
   private refreshTimers = new Map<string, number>();
+  /** The single component the panel is watching, or null (M5.1 §1). */
+  private watchedId: string | null = null;
+  /** One timer, not a map: at most one component is ever watched. */
+  private stateTimer: number | undefined;
   private windowStartedAt: number;
   private emittedInWindow = 0;
   private dropped = 0;
@@ -152,6 +176,21 @@ export class AlpineInteractionObserver {
     this.listeners.clear();
     for (const timer of this.refreshTimers.values()) this.clearTimer(timer);
     this.refreshTimers.clear();
+    this.setWatched(null);
+  }
+
+  /**
+   * Point the state re-read at one component, or clear it with `null`. A new
+   * id REPLACES the previous one — the at-most-one rule lives here, not in
+   * panel discipline — and any re-read still pending for the old id is
+   * dropped with it.
+   */
+  setWatched(componentId: string | null): void {
+    if (this.stateTimer !== undefined) {
+      this.clearTimer(this.stateTimer);
+      this.stateTimer = undefined;
+    }
+    this.watchedId = componentId;
   }
 
   /** Update listeners after registry or morph changes. */
@@ -200,7 +239,13 @@ export class AlpineInteractionObserver {
       const target = eventElement(event);
       const root = target?.closest(WIRE_ID_SELECTOR) ?? null;
       const componentId = root?.getAttribute('wire:id') ?? null;
-      if (!componentId || !this.registry.hasAlpine(componentId)) return;
+      if (!componentId) return;
+
+      // Independent gates: a watched component with no Alpine gets the state
+      // re-read and nothing else; an Alpine component that is not watched
+      // behaves exactly as it did before M5.1.
+      if (componentId === this.watchedId) this.markForStateReread(componentId);
+      if (!this.registry.hasAlpine(componentId)) return;
 
       this.markForRefresh(componentId);
       if (!this.timelineNames.has(event.type) || !(event instanceof CustomEvent)) return;
@@ -223,6 +268,27 @@ export class AlpineInteractionObserver {
   private refresh(componentId: string): void {
     const scopes = this.registry.refreshAlpine(componentId);
     if (scopes) this.emit(alpineScopes(this.epochNow(), componentId, scopes));
+  }
+
+  /** Same debounce discipline and constant as the Alpine path (M5.1 §1). */
+  private markForStateReread(componentId: string): void {
+    if (this.stateTimer !== undefined) this.clearTimer(this.stateTimer);
+    this.stateTimer = this.setTimer(() => {
+      this.stateTimer = undefined;
+      this.rereadState(componentId);
+    }, this.options.refreshDebounceMs ?? ALPINE_REFRESH_DEBOUNCE_MS);
+  }
+
+  /**
+   * Re-read via the same `$wire.$get` path `captureState` already uses — no
+   * new Livewire API, no snapshot-attribute read, and no PHP-computed
+   * property, because the names come from the once-parsed metadata. A
+   * component destroyed during the debounce yields null and emits nothing.
+   */
+  private rereadState(componentId: string): void {
+    if (componentId !== this.watchedId) return;
+    const snapshot = this.registry.refreshState(componentId);
+    if (snapshot) this.emit(componentState(this.epochNow(), snapshot));
   }
 
   private emitCustomEvent(event: CustomEvent, componentId: string, target: Element): void {

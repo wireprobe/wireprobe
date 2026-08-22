@@ -207,9 +207,10 @@ function createCommandExecutor(livewire: CommandLivewire, reservedNames: Readonl
     const { id } = command.data;
 
     if (command.kind === 'cmd:dispatch') return executeDispatch(livewire, command, resolveWire);
-    if (command.kind === 'cmd:highlight') {
-      // Highlight is version-independent and lives in the page agent's shared
-      // overlay surface; it never reaches a version adapter.
+    if (command.kind === 'cmd:highlight' || command.kind === 'cmd:watch') {
+      // Both are version-independent and live in the page agent's shared
+      // surfaces — the overlay and the interaction observer; neither ever
+      // reaches a version adapter.
       return unsupported(id);
     }
 
