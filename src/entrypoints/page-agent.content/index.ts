@@ -34,6 +34,7 @@ import {
   RingBuffer,
 } from '../../shared/buffer/ring-buffer';
 import { AgentBatcher } from '../../shared/messaging/agent-batcher';
+import { claimAgentSlot } from '../../shared/messaging/agent-slot';
 import { isPageMessage, PAGE_SOURCE } from '../../shared/messaging/page-transport';
 import { randomId } from '../../shared/messaging/random-id';
 import {
@@ -50,6 +51,10 @@ export default defineContentScript({
   world: 'MAIN',
   runAt: 'document_start',
   main() {
+    // First thing, before a single listener: an agent already running in this
+    // document keeps it, and this one does nothing at all (see agent-slot.ts).
+    if (!claimAgentSlot(window as unknown as Record<string, unknown>)) return;
+
     // randomId(), not crypto.randomUUID(): the latter is secure-context-only
     // and Livewire dev sites commonly run on plain HTTP (http://app.test).
     const sessionId = randomId();
@@ -171,50 +176,72 @@ export default defineContentScript({
       }
     });
 
-    // One-shot: installs nothing until Livewire announces itself. Repeated
-    // bridge readiness / hello / sync:request frames never reach install —
-    // the adapter guards against reinstallation regardless (M2 §4).
-    document.addEventListener(
-      'livewire:init',
-      () => {
-        version = detectVersion(window as never);
-        if (version === 3 || version === 4 || version === 'legacy') {
-          emit({ type: 'livewire:detected', version, ts: Date.now() });
-          announce();
-        }
-        if (version === 3 || version === 4) {
-          // Installed only after detection, so an Alpine-only page never
-          // produces lifecycle rows (M5 §3).
-          installLifecycleListeners(document, emit);
-          registry.setAlpineCapture((root, componentId) =>
-            captureAlpineScopes(
-              root,
-              componentId,
-              (window as { Alpine?: unknown }).Alpine as never,
-            ),
-          );
-          alpineObserver = new AlpineInteractionObserver(registry, emit);
-          alpineObserver.install();
-        }
-        // Legacy stays detection-only forever.
-        if (version === 3) {
-          adapter = createV3Adapter();
-          adapter.install({
-            emit,
-            registry,
-            livewire: (window as { Livewire?: unknown }).Livewire,
-          });
-        } else if (version === 4) {
-          adapter = createV4Adapter();
-          adapter.install({
-            emit,
-            registry,
-            livewire: (window as { Livewire?: unknown }).Livewire,
-          });
-        }
-      },
-      { once: true },
-    );
+    /**
+     * Installs nothing until Livewire is actually there, and installs at most
+     * once however many signals arrive. Repeated bridge readiness / hello /
+     * sync:request frames never reach it, and the adapter guards against
+     * reinstallation regardless (M2 §4).
+     *
+     * Detection, not the event, is the gate: a no-detection call leaves the
+     * agent uninstalled and still armed, so the `livewire:init` listener below
+     * can boot it the moment Livewire does arrive.
+     */
+    let booted = false;
+    function bootLivewire(): void {
+      if (booted) return;
+      const detected = detectVersion(window as never);
+      if (detected === null) return;
+      booted = true;
+      version = detected;
+      if (version === 3 || version === 4 || version === 'legacy') {
+        emit({ type: 'livewire:detected', version, ts: Date.now() });
+        announce();
+      }
+      if (version === 3 || version === 4) {
+        // Installed only after detection, so an Alpine-only page never
+        // produces lifecycle rows (M5 §3).
+        installLifecycleListeners(document, emit);
+        registry.setAlpineCapture((root, componentId) =>
+          captureAlpineScopes(
+            root,
+            componentId,
+            (window as { Alpine?: unknown }).Alpine as never,
+          ),
+        );
+        alpineObserver = new AlpineInteractionObserver(registry, emit);
+        alpineObserver.install();
+      }
+      // Legacy stays detection-only forever.
+      if (version === 3) {
+        adapter = createV3Adapter();
+        adapter.install({
+          emit,
+          registry,
+          livewire: (window as { Livewire?: unknown }).Livewire,
+        });
+      } else if (version === 4) {
+        adapter = createV4Adapter();
+        adapter.install({
+          emit,
+          registry,
+          livewire: (window as { Livewire?: unknown }).Livewire,
+        });
+      }
+    }
+
+    document.addEventListener('livewire:init', bootLivewire, { once: true });
+
+    // A LATE INJECTION starts in a document where `livewire:init` fired long
+    // ago and will never fire again — Firefox re-injects content scripts into
+    // open tabs when a temporary add-on is reloaded. Livewire is already on
+    // `window` there, which is the same signal `announce()` reads, so boot
+    // from it directly. At document_start on a real page load nothing is
+    // detected yet and this is a no-op, leaving the listener to do the work.
+    //
+    // A late install has still missed every hook that fired before it. The
+    // adapter's own sweep (`Livewire.all()`) makes the component tree whole;
+    // the history genuinely is empty, and stays honestly empty.
+    bootLivewire();
 
     // Boot-order handshake: if the bridge loaded first, ask it to repeat
     // bridge-hello so we obtain the token.

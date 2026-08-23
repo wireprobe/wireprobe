@@ -89,6 +89,22 @@ describe('v3 adapter installation (M2 §4)', () => {
     }
   });
 
+  /**
+   * The path a LATE install depends on: an agent injected into a document
+   * where Livewire booted long ago never sees `livewire:init`, so the sweep
+   * over `all()` is the only thing that makes the tree whole.
+   */
+  it('enumerates the components already on the page at install time', () => {
+    const h = harness();
+    h.lw.components = [h.component('c1', { count: 0 }), h.component('c2', { label: 'x' })];
+    h.install();
+    expect(
+      h.events
+        .filter((event) => event.type === 'component:init')
+        .map((event) => event.component.id),
+    ).toEqual(['c1', 'c2']);
+  });
+
   it('does nothing on a global without hook()', () => {
     const h = harness();
     h.services.livewire = {};
