@@ -505,3 +505,24 @@ describe('Diagnostics version row', () => {
     view.unmount();
   });
 });
+
+describe('Diagnostics connection log', () => {
+  it('lists the newest entry first, like every other list in the panel', async () => {
+    const view = await render(DiagnosticsView, () => {
+      const connection = useConnectionStore();
+      connection.log('oldest');
+      connection.log('middle');
+      connection.log('newest');
+    });
+    const text = view.text();
+    expect(text.indexOf('newest')).toBeLessThan(text.indexOf('middle'));
+    expect(text.indexOf('middle')).toBeLessThan(text.indexOf('oldest'));
+    // Presentation only — the store itself stays append-only.
+    expect(useConnectionStore().lifecycle.map((entry) => entry.text)).toEqual([
+      'oldest',
+      'middle',
+      'newest',
+    ]);
+    view.unmount();
+  });
+});

@@ -25,6 +25,20 @@ const mirror = useMirrorStore();
 const ui = useUiStore();
 
 /**
+ * Newest first, like every other list in the panel — the entry you are
+ * waiting for is the one that just arrived, and on a long-lived panel it
+ * would otherwise be off the bottom of a scrolled log.
+ *
+ * The store stays append-only; the reversal is presentation. Each row keeps
+ * its INSERTION index as its key: the log is only ever appended to, so that
+ * index never changes for an entry, while a position key in a reversed list
+ * would shift under every row on each new line.
+ */
+const logEntries = computed(() =>
+  connection.lifecycle.map((entry, index) => ({ ...entry, index })).reverse(),
+);
+
+/**
  * The exact Livewire version is NOT obtainable here, and the row says so
  * rather than implying `v4` is all there is to know.
  *
@@ -117,11 +131,7 @@ const rows = computed(() => [
       <p v-if="connection.lifecycle.length === 0" class="py-2 text-body text-text-secondary">
         Nothing logged yet — the connection has been quiet.
       </p>
-      <div
-        v-for="(entry, index) in connection.lifecycle"
-        :key="index"
-        class="flex h-5.5 items-center gap-2"
-      >
+      <div v-for="entry in logEntries" :key="entry.index" class="flex h-5.5 items-center gap-2">
         <span class="w-[82px] shrink-0 font-mono text-micro tabular-nums text-text-muted">{{
           absoluteTime(entry.ts)
         }}</span>
