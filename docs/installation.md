@@ -42,6 +42,29 @@ This produces two ready-to-load builds:
 > Firefox temporary add-ons are removed when the browser closes — reload
 > them per session, or use `web-ext run` during development.
 
+### Reloading after a rebuild
+
+`pnpm build` writes fresh output, but a browser that already loaded the
+extension keeps running the old one until you reload it.
+
+**Chrome / Edge** — on `chrome://extensions`, the circular reload arrow on
+the Wireprobe card.
+
+**Firefox** — on `about:debugging#/runtime/this-firefox`, the **Reload**
+button on the Wireprobe entry, beside *Inspect* and *Remove*. Only
+temporarily-loaded add-ons offer it.
+
+Then **reload the pages you are inspecting**. Reloading an extension orphans
+the content scripts already sitting in open tabs, and until the page reloads
+the panel reports it as "page inaccessible or not connected" — see
+[Troubleshooting](troubleshooting.md).
+
+You can skip all of that during development. `pnpm run:chrome` and
+`pnpm run:firefox` (and their `:v4` variants) launch the browser through
+`web-ext`, which watches the build output and reloads the extension itself
+whenever it changes — so a `pnpm build` in another terminal is the reload.
+Pressing `R` in the `web-ext` terminal forces one.
+
 ## Verify it works
 
 Visit any Livewire-powered page. The Wireprobe toolbar icon lights up and
