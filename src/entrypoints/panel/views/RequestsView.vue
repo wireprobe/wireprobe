@@ -147,6 +147,9 @@ const htmlExcerptBytes = computed(() => {
   return excerpt === undefined ? 0 : new TextEncoder().encode(excerpt).length;
 });
 const htmlTruncated = computed(() => htmlExcerptBytes.value < htmlTotalBytes.value);
+/** What Copy hands over is exactly what the pane shows — the captured
+ * excerpt, never the response, which was never here to give. */
+const htmlExcerptText = computed(() => htmlExcerptEntry.value?.htmlExcerpt ?? '');
 
 const redirects = computed(() => {
   if (selected.value?.terminal?.type !== 'request:success') return [];
@@ -519,7 +522,16 @@ const DIFF_CLASS = {
               </template>
 
               <template v-if="htmlExcerptEntry?.htmlExcerpt">
-                <SectionHeader title="Response HTML" />
+                <!-- The label names the excerpt whenever the capture was
+                     bounded: a paste that ends mid-tag should not have been
+                     offered as "the response HTML". -->
+                <SectionHeader title="Response HTML">
+                  <CopyButton
+                    :value="htmlExcerptText"
+                    :label="htmlTruncated ? 'Copy the captured HTML excerpt' : 'Copy the response HTML'"
+                    class="ml-auto"
+                  />
+                </SectionHeader>
                 <div class="px-2.5 py-1.5">
                   <p
                     class="rounded-control bg-surface-inset px-1.5 py-1 text-micro text-text-secondary"

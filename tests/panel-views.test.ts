@@ -239,6 +239,18 @@ describe('Requests view', () => {
     ]);
   };
 
+  /** One component whose HTML effect fitted inside the capture cap whole. */
+  const wholeHtml = () => {
+    useMirrorStore().appendEvents([
+      requestStart(1, 'r2', '/livewire/update', 'POST', 100, [], [
+        { componentId: 'c1', name: 'Counter', bytes: 40 },
+      ]),
+      requestSuccess(2, 'r2', 200, 12, 200, [
+        { componentId: 'c1', bytes: 40, effects: { htmlBytes: 24 }, htmlExcerpt: '<div wire:id="c1"></div>' },
+      ]),
+    ]);
+  };
+
   it('renders the four labelled per-component reads, grouped by direction', async () => {
     const view = await render(RequestsView, withEffects({}));
     const text = view.text();
@@ -345,21 +357,28 @@ describe('Requests view', () => {
     withExcerpt.unmount();
 
     // A fragment that fitted whole must NOT claim to be truncated.
-    const whole = await render(
-      RequestsView,
-      () => {
-        useMirrorStore().appendEvents([
-          requestStart(1, 'r2', '/livewire/update', 'POST', 100, [], [
-            { componentId: 'c1', name: 'Counter', bytes: 40 },
-          ]),
-          requestSuccess(2, 'r2', 200, 12, 200, [
-            { componentId: 'c1', bytes: 40, effects: { htmlBytes: 24 }, htmlExcerpt: '<div wire:id="c1"></div>' },
-          ]),
-        ]);
-      },
-    );
+    const whole = await render(RequestsView, wholeHtml);
     expect(whole.text()).toContain('complete response HTML · 24 B');
     expect(whole.text()).not.toContain('showing the first');
+    whole.unmount();
+  });
+
+  it('offers a copy button, and its label names the excerpt when bounded', async () => {
+    const bounded = await render(
+      RequestsView,
+      withEffects({ htmlExcerpt: '<div wire:id="c1"></div>' }),
+    );
+    // Copying a fragment that ends mid-tag must not be offered as the response.
+    expect(
+      bounded.target.querySelector('button[aria-label="Copy the captured HTML excerpt"]'),
+    ).not.toBeNull();
+    bounded.unmount();
+
+    const whole = await render(RequestsView, wholeHtml);
+    expect(whole.target.querySelector('button[aria-label="Copy the response HTML"]')).not.toBeNull();
+    expect(
+      whole.target.querySelector('button[aria-label="Copy the captured HTML excerpt"]'),
+    ).toBeNull();
     whole.unmount();
   });
 
