@@ -10,10 +10,40 @@
 
 ## The panel says "page inaccessible or not connected"
 
-Wireprobe tried to reach the page and gave up — typical on restricted pages,
-or when the tab was mid-navigation. Fix: make sure a normal web page is
-loaded, then click **Retry** in the panel (navigating the tab also resets
-this state automatically).
+Nothing of Wireprobe is listening in that tab. The message is about the
+extension's connection to the page and says nothing about your app — an
+expired login or a failing Livewire request looks quite different, and shows
+up in **Requests** rather than here. The connection log carries the same line,
+so **Diagnostics** confirms which state you are in.
+
+Usual causes:
+
+- The page is one the browser does not allow extensions to touch.
+- The tab was mid-navigation when the panel connected.
+- The extension was reloaded or updated while the tab was already open — the
+  common one during development, and the one **Retry** cannot fix.
+
+For the first two: make sure a normal web page is loaded, then click
+**Retry** in the panel (navigating the tab also resets this state
+automatically).
+
+### After reloading the extension
+
+Reloading an extension orphans the content scripts already injected into open
+tabs. The old ones are still in the page but no longer belong to the live
+extension, and browsers do not inject the new ones into tabs that are already
+open — only a navigation does that.
+
+Reload the page and the panel recovers by itself; there is nothing to press.
+**Retry** does not help here, because it re-attempts the same connection into
+a tab that still has nothing listening.
+
+To avoid it altogether, reload in this order: the extension, then the pages
+you want to inspect, then DevTools.
+
+Wireprobe cannot re-inject for you — that needs the `scripting` permission,
+and Wireprobe ships with an empty permission list on purpose. See
+[Privacy](privacy.md).
 
 ## The panel shows "Connecting…" or "Disconnected — reconnecting…"
 
