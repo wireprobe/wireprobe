@@ -363,6 +363,46 @@ describe('Requests view', () => {
     whole.unmount();
   });
 
+  it('gives the URI the whole line, with the full string in its tooltip', async () => {
+    const view = await render(RequestsView, withEffects({}));
+    const line = [...view.target.querySelectorAll('span[title]')].find(
+      (node) => node.getAttribute('title') === 'POST /livewire/update',
+    );
+    expect(line).toBeDefined();
+    // The tooltip is what the ellipsis gives back, so it must match the text.
+    expect(line?.textContent?.trim()).toBe('POST /livewire/update');
+    // The status moved to the line below; the copy button stayed on this one.
+    expect(line?.parentElement?.textContent).not.toContain('200');
+    expect(
+      line?.parentElement?.querySelector('button[aria-label="Copy request URI"]'),
+    ).not.toBeNull();
+    view.unmount();
+  });
+
+  it('drops the notice rail when there is no notice, rather than reserving it', async () => {
+    // classList, not a CSS selector: the class is an arbitrary-value utility
+    // and escaping it into a selector is more fragile than reading it back.
+    const hasRail = (root: HTMLElement): boolean =>
+      [...root.querySelectorAll('div')].some((node) => node.classList.contains('w-[320px]'));
+
+    // A small, plain, successful request — nothing to warn about.
+    const quiet = await render(RequestsView, wholeHtml);
+    expect(hasRail(quiet.target)).toBe(false);
+    quiet.unmount();
+
+    const loud = await render(RequestsView, () => {
+      useMirrorStore().appendEvents([
+        requestStart(1, 'r9', '/livewire/update', 'POST', 200_000, [], [
+          { componentId: 'c1', name: 'CargoHold', bytes: 200_000 },
+        ]),
+        requestSuccess(2, 'r9', 200, 12, 200, [{ componentId: 'c1', bytes: 40, effects: {} }]),
+      ]);
+    });
+    expect(hasRail(loud.target)).toBe(true);
+    expect(loud.text()).toContain('Large payload');
+    loud.unmount();
+  });
+
   it('offers a copy button, and its label names the excerpt when bounded', async () => {
     const bounded = await render(
       RequestsView,

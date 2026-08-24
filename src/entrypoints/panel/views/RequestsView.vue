@@ -96,10 +96,30 @@ const statusOf = (row: RequestRow): { tone: StatusTone; label: string } => {
 
 const slow = (row: RequestRow): boolean => isSlow(row, ui.prefs.slowRequestMs);
 
+/** One string for the line AND its tooltip, so what the ellipsis cuts is
+ * exactly what hovering gives back. */
+const requestLine = computed(() => {
+  const start = selected.value?.start;
+  return `${start?.method ?? '?'} ${start?.uri ?? '(request start unavailable)'}`;
+});
+
 const degraded = computed(
   () =>
     selected.value?.start?.degraded === true ||
     (selected.value?.terminal?.type === 'request:success' && selected.value.terminal.degraded),
+);
+
+/**
+ * Whether the header's notice rail has anything to say. An empty rail still
+ * reserved its 320px, and the URI — the one thing in that header worth the
+ * width — paid for it on every request that had nothing to warn about.
+ */
+const headerNotices = computed(
+  () =>
+    selected.value !== null &&
+    (selected.value.warned ||
+      degraded.value ||
+      selected.value.terminal?.type === 'request:error'),
 );
 
 /** Dispatched events across every returned entry for one component. */
@@ -267,25 +287,32 @@ const DIFF_CLASS = {
       <template v-else>
         <div class="flex shrink-0 items-start gap-3 border-b border-border-subtle px-2.5 py-2">
           <div class="min-w-0 flex-1">
+            <!-- The URI gets the whole line: it is the one thing here that
+                 can be too long, and the only one worth the width. -->
             <p class="flex items-center gap-2">
-              <span class="wp-truncate font-mono text-body font-semibold"
-                >{{ selected.start?.method ?? '?' }}
-                {{ selected.start?.uri ?? '(request start unavailable)' }}</span
+              <span
+                class="wp-truncate min-w-0 flex-1 font-mono text-body font-semibold"
+                :title="requestLine"
+                >{{ requestLine }}</span
               >
-              <StatusChip :tone="statusOf(selected).tone" :label="statusOf(selected).label" />
               <CopyButton
                 v-if="selected.start?.uri"
                 :value="selected.start.uri"
                 label="Copy request URI"
               />
             </p>
-            <p class="mt-0.5 font-mono text-micro tabular-nums text-text-muted">
-              {{ absoluteTimeMs(selected.ts) }} · ↑ {{ bytes(selected.start?.payloadBytes) }} · ↓
-              {{ bytes(selected.terminal?.responseBytes) }} ·
-              {{ selected.terminal ? duration(selected.terminal.durationMs) : 'pending' }}
+            <p
+              class="mt-0.5 flex items-center gap-2 font-mono text-micro tabular-nums text-text-muted"
+            >
+              <StatusChip :tone="statusOf(selected).tone" :label="statusOf(selected).label" />
+              <span
+                >{{ absoluteTimeMs(selected.ts) }} · ↑ {{ bytes(selected.start?.payloadBytes) }} · ↓
+                {{ bytes(selected.terminal?.responseBytes) }} ·
+                {{ selected.terminal ? duration(selected.terminal.durationMs) : 'pending' }}</span
+              >
             </p>
           </div>
-          <div class="flex w-[320px] shrink-0 flex-col gap-1">
+          <div v-if="headerNotices" class="flex w-[320px] shrink-0 flex-col gap-1">
             <CalloutBanner v-if="selected.warned" tone="warning">
               Large payload — one direction met the 100 KB threshold. Sizes reflect the full body
               even where detail capture degraded.
