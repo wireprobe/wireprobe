@@ -53,6 +53,17 @@ export interface DispatchTargeting {
   targetName?: string;
 }
 
+/**
+ * `throughSeq` is the one piece of protocol vocabulary that reaches a user's
+ * eyes, and the two questions it actually prompts are "how many of what?" and
+ * "does it line up with the other tabs?" — so the tooltip answers exactly
+ * those, in that order.
+ */
+const THROUGH_SEQ_HINT =
+  'The page agent sends events in batches; this is the last batch number this ' +
+  'snapshot covers. It counts batches, not events, and is unrelated to the row ' +
+  'counts in the other tabs.';
+
 export interface PanelConnection {
   /** Explicit user retry: clears the latch and re-runs the handshake. */
   retry: () => void;
@@ -204,7 +215,7 @@ export function startPanelConnection(): PanelConnection {
         if (sessionChanged) {
           connection.log('session replaced — page fully reloaded');
         } else {
-          connection.log(`synced (throughSeq ${frame.data.throughSeq})`);
+          connection.log(`synced (throughSeq ${frame.data.throughSeq})`, THROUGH_SEQ_HINT);
         }
         // Only a REPLACED SESSION resets the marks now: the baseline survives
         // the routine reconnect-driven re-sync (see the mirror store). When it

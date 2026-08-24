@@ -544,4 +544,22 @@ describe('Diagnostics connection log', () => {
     ]);
     view.unmount();
   });
+
+  it('carries a hint as the row tooltip, and leaves plain lines untouched', async () => {
+    const view = await render(DiagnosticsView, () => {
+      const connection = useConnectionStore();
+      connection.log('synced (throughSeq 5)', 'batches, not events');
+      connection.log('page navigated');
+    });
+    const rows = [...view.target.querySelectorAll('span[title]')].map((node) =>
+      node.getAttribute('title'),
+    );
+    expect(rows).toContain('batches, not events');
+    // A line with nothing to explain must not render an empty tooltip.
+    const plain = [...view.target.querySelectorAll('span')].find(
+      (node) => node.textContent === 'page navigated',
+    );
+    expect(plain?.hasAttribute('title')).toBe(false);
+    view.unmount();
+  });
 });

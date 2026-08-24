@@ -136,7 +136,12 @@ const rows = computed(() => [
           absoluteTime(entry.ts)
         }}</span>
         <PulseDot tone="bg-status-neutral-text" :size="6" />
-        <span class="wp-truncate text-small text-text-secondary">{{ entry.text }}</span>
+        <span
+          class="wp-truncate text-small text-text-secondary"
+          :class="entry.hint ? 'cursor-help' : ''"
+          :title="entry.hint"
+          >{{ entry.text }}</span
+        >
       </div>
     </div>
   </div>
