@@ -187,7 +187,15 @@ export function captureAlpineScopes(
   const elementIndexes = new Map<Element, number>();
   elements.forEach((element, index) => elementIndexes.set(element, index));
 
-  const frames = elements.map((element, index) => {
+  interface ScopeFrame {
+    raw: Record<string, unknown>;
+    unreadKeys: number;
+    parentScope: number | null;
+    inheritedKeys?: number;
+    base: Omit<AlpineScopeSnapshot, 'data' | 'unreadKeys' | 'inheritedKeys'>;
+  }
+
+  const frames: ScopeFrame[] = elements.map((element, index): ScopeFrame => {
     let parentScope: number | null = null;
     try {
       let ancestor = element.parentElement?.closest(X_DATA_SELECTOR) ?? null;
@@ -210,34 +218,68 @@ export function captureAlpineScopes(
       proxy = null;
     }
     const { raw, unreadKeys } = materializeScope(proxy, componentId, monotonicNow, budgetMs);
-    const data = serializeState(raw);
-    const size = approximateJsonBytes(data);
+    const size = approximateJsonBytes(serializeState(raw));
     return {
       raw,
       unreadKeys,
+      parentScope,
       base: {
         componentId,
         index,
         parentScope,
         label: elementLabel(element),
-        // Always the size at the DEFAULT cap: "20 KB" has to mean what this
-        // scope actually costs, not what is left of it after a tightening.
+        // Always the size of the WHOLE merged scope at the default cap: "20 KB"
+        // has to mean what this scope really costs, not what is left of it
+        // after inheritance is factored out or a cap is tightened.
         size: Number.isFinite(size) ? size : 0,
       },
-      data,
     };
   });
+
+  /**
+   * INHERITANCE IS NOT CONTENT. `Alpine.$data(el)` returns the MERGED scope,
+   * so a nested scope repeats every key of every ancestor — on a deep form
+   * the same collections are counted three or four times, and the panel
+   * showed them that many times too. Each scope therefore carries only what
+   * it ADDS, and says how many keys it inherited and from where.
+   *
+   * A key counts as inherited only when the parent holds the IDENTICAL value
+   * (`===`: by value for scalars, by reference for objects, which is what
+   * Alpine's merged read returns). Anything else — a shadowed key, a parent
+   * whose read was cut short by the time budget, a runtime that hands back a
+   * fresh wrapper per read — stays own. The failure mode is keeping a
+   * duplicate, never hiding a difference.
+   */
+  for (const frame of frames) {
+    const parent = frame.parentScope === null ? undefined : frames[frame.parentScope];
+    if (parent === undefined) continue;
+    const own: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    let inherited = 0;
+    for (const key of Object.keys(frame.raw)) {
+      // `$wire` is minted per scope, so identity never matches — but it is
+      // the same binding by construction within one component.
+      const isInherited =
+        key in parent.raw && (key === '$wire' || parent.raw[key] === frame.raw[key]);
+      if (isInherited) inherited += 1;
+      else own[key] = frame.raw[key];
+    }
+    frame.raw = own;
+    frame.inheritedKeys = inherited;
+  }
 
   /** The forest re-serialized with a tighter per-property cap. Keys, types
    * and scalars survive every cap; only oversized values become stubs. */
   const scopesAt = (maxPropertyBytes?: number): AlpineScopeSnapshot[] =>
     frames.map((frame) => ({
       ...frame.base,
-      data:
-        maxPropertyBytes === undefined
-          ? frame.data
-          : serializeState(frame.raw, { maxPropertyBytes }),
+      data: serializeState(
+        frame.raw,
+        maxPropertyBytes === undefined ? {} : { maxPropertyBytes },
+      ),
       ...(frame.unreadKeys > 0 ? { unreadKeys: frame.unreadKeys } : {}),
+      ...(frame.inheritedKeys !== undefined && frame.inheritedKeys > 0
+        ? { inheritedKeys: frame.inheritedKeys }
+        : {}),
     }));
 
   const scopes = scopesAt();

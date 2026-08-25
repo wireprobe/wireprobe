@@ -665,6 +665,14 @@ const alpinePath = (scopeIndex: number, key: string): string =>
                     :allow-inspect="false"
                     :read-inspection-cache="false"
                   />
+                  <!-- What this scope ADDS is its content; what it inherits is
+                       its parent's, shown there and not restated here. -->
+                  <p
+                    v-if="scope.inheritedKeys"
+                    class="mt-1 text-micro text-text-muted"
+                  >
+                    + {{ scope.inheritedKeys }} inherited from scope {{ scope.parentScope }}
+                  </p>
                   <p
                     v-if="scope.unreadKeys"
                     class="mt-1 rounded-control bg-surface-inset px-1.5 py-1 text-micro text-text-secondary"

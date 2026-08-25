@@ -95,6 +95,46 @@ describe('proxy-aware Alpine scope capture', () => {
     expect(forest.scopes[0]!.unreadKeys).toBe(2);
   });
 
+  it('counts an inherited key once, on the scope that owns it', () => {
+    const root = document.querySelector('[wire\\:id="c1"]')!;
+    const parent = document.querySelector('#parent')!;
+    const child = document.querySelector('#child')!;
+    // The merged read a nested scope really gets: its own key plus every
+    // ancestor key, the shared ones being the SAME objects.
+    const countries = ['gr', 'cy'];
+    const shared = { countries, mode: 'edit' };
+    const proxies = new Map<Element, unknown>([
+      [parent, mergedProxy(shared)],
+      [child, mergedProxy({ ...shared, rowIndex: 3 })],
+    ]);
+    const forest = captureAlpineScopes(root, 'c1', {
+      $data: (element) => proxies.get(element),
+    })!;
+
+    expect(forest.scopes[0]!.data).toMatchObject({ countries, mode: 'edit' });
+    // The child restates nothing it merely inherited.
+    expect(forest.scopes[1]!.data).toMatchObject({ rowIndex: 3 });
+    expect(forest.scopes[1]!.data).not.toHaveProperty('countries');
+    expect(forest.scopes[1]!.data).not.toHaveProperty('mode');
+    expect(forest.scopes[1]!.inheritedKeys).toBe(3); // countries, mode, $wire
+    expect(forest.scopes[0]!.inheritedKeys).toBeUndefined();
+  });
+
+  it('keeps a shadowed key rather than mistaking it for inheritance', () => {
+    const root = document.querySelector('[wire\\:id="c1"]')!;
+    const parent = document.querySelector('#parent')!;
+    const child = document.querySelector('#child')!;
+    const proxies = new Map<Element, unknown>([
+      [parent, mergedProxy({ mode: 'edit' })],
+      [child, mergedProxy({ mode: 'readonly' })],
+    ]);
+    const forest = captureAlpineScopes(root, 'c1', {
+      $data: (element) => proxies.get(element),
+    })!;
+    // Same key, different value: a real difference must never be hidden.
+    expect(forest.scopes[1]!.data).toMatchObject({ mode: 'readonly' });
+  });
+
   it('caps values before it drops any scope, so every key survives', () => {
     const root = document.querySelector('[wire\\:id="c1"]')!;
     const parent = document.querySelector('#parent')!;
@@ -143,10 +183,17 @@ describe('proxy-aware Alpine scope capture', () => {
 
   it('degrades to labels and then count only when no cap can save it', () => {
     const root = document.querySelector('[wire\\:id="c1"]')!;
-    // Both scopes wide rather than deep: hundreds of tiny values that no
-    // per-property cap can shrink, which is the only way past the cap tier.
-    const wide = Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`key_${i}`, i]));
-    const alpine = { $data: () => mergedProxy(wide) };
+    // Both scopes wide rather than deep — hundreds of tiny values that no
+    // per-property cap can shrink — and DISTINCT, so neither inherits from
+    // the other. That combination is the only way past the cap tier.
+    const parent = document.querySelector('#parent')!;
+    const wide = (offset: number): Record<string, number> =>
+      Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`key_${i}`, i + offset]));
+    const proxies = new Map<Element, unknown>([
+      [parent, mergedProxy(wide(0))],
+      [document.querySelector('#child')!, mergedProxy(wide(1_000))],
+    ]);
+    const alpine = { $data: (element: Element) => proxies.get(element) };
 
     const labels = captureAlpineScopes(root, 'c1', alpine, { componentMaxBytes: 600 })!;
     expect(labels.degraded).toBe('labels');

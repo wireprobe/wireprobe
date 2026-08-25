@@ -27,6 +27,13 @@ export interface AlpineScopeSnapshot {
   data?: JsonRecord;
   /** Keys not read because this scope exhausted its materialization budget. */
   unreadKeys?: number;
+  /**
+   * Keys this scope inherits unchanged from `parentScope` and therefore does
+   * not repeat. `Alpine.$data` returns the MERGED scope, so without this a
+   * deep scope restates every ancestor key — the same collections counted
+   * once per level, in the payload and on screen alike.
+   */
+  inheritedKeys?: number;
 }
 
 /**
@@ -71,7 +78,8 @@ export function isAlpineScopeSnapshot(value: unknown): value is AlpineScopeSnaps
     typeof value['label'] === 'string' &&
     isFiniteNonNegative(value['size']) &&
     (value['data'] === undefined || isJsonRecord(value['data'])) &&
-    (value['unreadKeys'] === undefined || isNonNegativeInteger(value['unreadKeys']))
+    (value['unreadKeys'] === undefined || isNonNegativeInteger(value['unreadKeys'])) &&
+    (value['inheritedKeys'] === undefined || isNonNegativeInteger(value['inheritedKeys']))
   );
 }
 
