@@ -95,6 +95,26 @@ describe('proxy-aware Alpine scope capture', () => {
     expect(forest.scopes[0]!.unreadKeys).toBe(2);
   });
 
+  it('sheds the largest scopes only, so the small ones keep their values', () => {
+    const root = document.querySelector('[wire\\:id="c1"]')!;
+    const parent = document.querySelector('#parent')!;
+    // One fat scope beside one small one. Dropping the fat one alone is
+    // enough, so the small one must survive intact — the whole point.
+    const alpine = {
+      $data: (element: Element) =>
+        element === parent
+          ? mergedProxy({ blob: 'x'.repeat(4_000) })
+          : mergedProxy({ keep: 'me' }),
+    };
+    const forest = captureAlpineScopes(root, 'c1', alpine, { componentMaxBytes: 1_000 })!;
+
+    expect(forest.degraded).toBe('partial');
+    expect(forest.scopes[0]!.data).toBeUndefined(); // the 4 KB scope
+    expect(forest.scopes[1]!.data).toMatchObject({ keep: 'me' });
+    // A shed scope still reports what it would have cost.
+    expect(forest.scopes[0]!.size).toBeGreaterThan(4_000);
+  });
+
   it('degrades full data to labels and then count under the component budget', () => {
     const root = document.querySelector('[wire\\:id="c1"]')!;
     const alpine = { $data: () => mergedProxy({ blob: 'x'.repeat(4_000) }) };

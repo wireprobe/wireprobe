@@ -29,10 +29,21 @@ export interface AlpineScopeSnapshot {
   unreadKeys?: number;
 }
 
+/**
+ * How much of the forest survived the per-component byte budget:
+ * - `none`    every scope kept its data;
+ * - `partial` the largest scopes gave up their data so the rest could keep
+ *             theirs — in a nested forest those are also the most redundant,
+ *             since `Alpine.$data` merges ancestors into every child;
+ * - `labels`  no scope kept data; labels, sizes and structure remain;
+ * - `count`   not even the labels fitted, so only the count is reported.
+ */
+export type AlpineDegradation = 'none' | 'partial' | 'labels' | 'count';
+
 export interface AlpineScopeForest {
   count: number;
   scopes: AlpineScopeSnapshot[];
-  degraded: 'none' | 'labels' | 'count';
+  degraded: AlpineDegradation;
 }
 
 const isNonEmptyString = (value: unknown): value is string =>
@@ -62,6 +73,7 @@ export function isAlpineScopeForest(value: unknown): value is AlpineScopeForest 
   if (!isNonNegativeInteger(value['count'])) return false;
   if (
     value['degraded'] !== 'none' &&
+    value['degraded'] !== 'partial' &&
     value['degraded'] !== 'labels' &&
     value['degraded'] !== 'count'
   ) return false;
@@ -79,6 +91,17 @@ export function isAlpineScopeForest(value: unknown): value is AlpineScopeForest 
     return false;
   }
   if (value['degraded'] === 'labels' && scopes.some((scope) => scope.data !== undefined)) {
+    return false;
+  }
+  // `partial` is the only level that MIXES: it must have shed at least one
+  // scope and kept at least one, or it is really `none` or `labels` mislabelled.
+  if (
+    value['degraded'] === 'partial' &&
+    !(
+      scopes.some((scope) => scope.data === undefined) &&
+      scopes.some((scope) => scope.data !== undefined)
+    )
+  ) {
     return false;
   }
   return scopes.every(

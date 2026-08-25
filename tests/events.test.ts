@@ -189,6 +189,22 @@ describe('event validation rejections (M2 §1, §7)', () => {
       ...snapshot(),
       alpine: { count: 1, degraded: 'count', scopes: [{ componentId: 'c1', index: 0, parentScope: null, label: 'x', size: 1 }] },
     })).toBe(false);
+
+    // `partial` is the mixed level: it must have shed one and kept one, or it
+    // is `none` or `labels` wearing the wrong name.
+    const shed = { componentId: 'c1', index: 0, parentScope: null, label: 'x', size: 9 };
+    const kept = { componentId: 'c1', index: 1, parentScope: null, label: 'y', size: 1, data: { ok: true } };
+    expect(isComponentSnapshot(snapshot({
+      alpine: { count: 2, degraded: 'partial', scopes: [shed, kept] },
+    }))).toBe(true);
+    expect(isComponentSnapshot({
+      ...snapshot(),
+      alpine: { count: 2, degraded: 'partial', scopes: [{ ...shed, data: {} }, kept] },
+    })).toBe(false);
+    expect(isComponentSnapshot({
+      ...snapshot(),
+      alpine: { count: 2, degraded: 'partial', scopes: [shed, { ...kept, data: undefined }] },
+    })).toBe(false);
   });
 
   it('rejects host objects posing as badge records — even with no enumerable props', () => {

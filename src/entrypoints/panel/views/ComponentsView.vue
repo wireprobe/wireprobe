@@ -35,6 +35,7 @@ import { useUiStore } from '../stores/ui';
 import { canDispatchCommands, parseCallParams } from '../viewmodel/editing';
 import { deriveUncommitted } from '../viewmodel/uncommitted';
 import { bytes, shortId } from '../viewmodel/format';
+import { ALPINE_COMPONENT_MAX_BYTES } from '../../../shared/alpine';
 import { NARROW_WIDTH, useContainerWidth } from '../components/ui/use-container-width';
 import { useListNav } from '../components/ui/use-list-nav';
 import { collapseTree, filterTree, flattenTree, hasChildren } from '../viewmodel/tree';
@@ -139,6 +140,11 @@ const uncommitted = computed(() =>
 );
 
 const alpineScopes = computed(() => selected.value?.alpine?.scopes ?? []);
+/** How many scopes gave up their values, and the budget that forced it. */
+const alpineOmitted = computed(
+  () => alpineScopes.value.filter((scope) => scope.data === undefined).length,
+);
+const alpineBudget = computed(() => bytes(ALPINE_COMPONENT_MAX_BYTES));
 const canDispatch = computed(() => canDispatchCommands(connection.status, connection.syncing));
 
 const stateJson = computed(() => {
@@ -601,6 +607,20 @@ const alpinePath = (scopeIndex: number, key: string): string =>
                 >
                   Scope data and labels were omitted to stay within the capture budget.
                 </CalloutBanner>
+                <!-- Which scopes went, and why those: the largest are dropped
+                     first, and nested scopes repeat their ancestors' keys, so
+                     the biggest is usually the most redundant rather than the
+                     most informative. -->
+                <CalloutBanner
+                  v-else-if="alpineOmitted > 0"
+                  tone="degraded"
+                  class="mt-2"
+                >
+                  {{ alpineScopes.length - alpineOmitted }} of {{ alpineScopes.length }} scopes kept
+                  their values. The {{ alpineOmitted }} largest gave theirs up to fit the
+                  {{ alpineBudget }} per-component budget — in a nested forest those repeat their
+                  ancestors' keys, so little unique data is lost.
+                </CalloutBanner>
                 <article
                   v-for="scope in alpineScopes"
                   :key="scope.index"
@@ -618,7 +638,7 @@ const alpinePath = (scopeIndex: number, key: string): string =>
                     v-if="scope.data === undefined"
                     class="mt-1 rounded-control bg-surface-inset px-1.5 py-1 text-micro text-text-secondary"
                   >
-                    Data omitted to stay within the component capture budget.
+                    Values omitted — {{ bytes(scope.size) }} of the {{ alpineBudget }} budget.
                   </p>
                   <StateNode
                     v-for="[key, value] in Object.entries(scope.data ?? {})"

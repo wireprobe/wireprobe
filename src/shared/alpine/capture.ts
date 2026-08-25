@@ -128,15 +128,23 @@ function materializeScope(
   return { data: serializeState(raw), unreadKeys };
 }
 
-function labelProjection(scopes: readonly AlpineScopeSnapshot[]): AlpineScopeSnapshot[] {
-  return scopes.map(({ componentId, index, parentScope, label, size, unreadKeys }) => ({
+/** The scope minus its values — label, structure and measured size survive. */
+function withoutData({
+  componentId,
+  index,
+  parentScope,
+  label,
+  size,
+  unreadKeys,
+}: AlpineScopeSnapshot): AlpineScopeSnapshot {
+  return {
     componentId,
     index,
     parentScope,
     label,
     size,
     ...(unreadKeys !== undefined ? { unreadKeys } : {}),
-  }));
+  };
 }
 
 /**
@@ -200,11 +208,50 @@ export function captureAlpineScopes(
 
   const maxBytes = options.componentMaxBytes ?? ALPINE_COMPONENT_MAX_BYTES;
   const full: AlpineScopeForest = { count: scopes.length, scopes, degraded: 'none' };
-  if (approximateJsonBytes(full) <= maxBytes) return full;
+  const fullBytes = approximateJsonBytes(full);
+  if (fullBytes <= maxBytes) return full;
+
+  /**
+   * Over budget: shed data LARGEST FIRST, one scope at a time, and stop the
+   * moment the rest fits. The old all-or-nothing fallback made one fat scope
+   * cost every sibling its values; here a 20 KB scope pays for itself and the
+   * small ones around it survive.
+   *
+   * Largest-first is also least-lossy in a nested forest: `Alpine.$data`
+   * returns the MERGED scope, so a deep scope repeats its ancestors' keys and
+   * is the most redundant thing in the tree, not the most informative.
+   *
+   * The running total is arithmetic on the per-scope `size` values — which
+   * are exactly the byte counts of the data being removed — rather than a
+   * re-measure per candidate. Re-measuring would be O(n²) `JSON.stringify`
+   * over the whole forest, on the page's own main thread, at capture time.
+   * The estimate is confirmed by one real measurement below.
+   */
+  const shed = new Set<number>();
+  let remaining = fullBytes;
+  for (const scope of [...scopes].sort((a, b) => b.size - a.size)) {
+    if (remaining <= maxBytes) break;
+    shed.add(scope.index);
+    remaining -= scope.size;
+  }
+
+  const project = (): AlpineScopeSnapshot[] =>
+    scopes.map((scope) => (shed.has(scope.index) ? withoutData(scope) : scope));
+
+  if (shed.size < scopes.length) {
+    const partial: AlpineScopeForest = {
+      count: scopes.length,
+      scopes: project(),
+      degraded: 'partial',
+    };
+    // Arithmetic said it fits; this is the measurement that decides.
+    if (approximateJsonBytes(partial) <= maxBytes) return partial;
+    for (const scope of scopes) shed.add(scope.index);
+  }
 
   const labels: AlpineScopeForest = {
     count: scopes.length,
-    scopes: labelProjection(scopes),
+    scopes: project(),
     degraded: 'labels',
   };
   if (approximateJsonBytes(labels) <= maxBytes) return labels;
