@@ -15,6 +15,15 @@ import { joinPath, serializeState } from '../serialization';
 export const ALPINE_SCOPE_MATERIALIZATION_BUDGET_MS = 10;
 export const ALPINE_COMPONENT_MAX_BYTES = 32 * 1024;
 
+/**
+ * Per-property caps tried, in order, when a forest overflows the component
+ * budget — each one below the 10 KB serialization default. The rungs are
+ * coarse on purpose: every extra rung is another full re-serialization on the
+ * page's main thread, and the difference between 512 B and 400 B of a capped
+ * array is nothing a reader would notice.
+ */
+export const VALUE_CAP_LADDER = [2 * 1024, 512, 128] as const;
+
 /** Pinned Alpine 3.15.12 magic surface. `$wire` is represented separately. */
 export const ALPINE_MAGIC_NAMES = new Set([
   '$anchor',
@@ -94,12 +103,19 @@ function proxyKeys(value: unknown): string[] {
   }
 }
 
+/**
+ * Reads every key once and returns the RAW record. Serialization is the
+ * caller's job precisely so the forest can be re-serialized at a tighter
+ * per-property cap without re-reading a single property — re-reading would
+ * run the page's `x-data` getters again, which is the one cost that must be
+ * paid exactly once per capture.
+ */
 function materializeScope(
   proxy: unknown,
   componentId: string,
   monotonicNow: () => number,
   budgetMs: number,
-): { data: JsonRecord; unreadKeys: number } {
+): { raw: Record<string, unknown>; unreadKeys: number } {
   const raw: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
   // The binding is the useful Livewire↔Alpine fact. Never recurse `$wire`.
   raw['$wire'] = wireMarker(componentId);
@@ -125,7 +141,7 @@ function materializeScope(
       break;
     }
   }
-  return { data: serializeState(raw), unreadKeys };
+  return { raw, unreadKeys };
 }
 
 /** The scope minus its values — label, structure and measured size survive. */
@@ -171,7 +187,7 @@ export function captureAlpineScopes(
   const elementIndexes = new Map<Element, number>();
   elements.forEach((element, index) => elementIndexes.set(element, index));
 
-  const scopes = elements.map((element, index): AlpineScopeSnapshot => {
+  const frames = elements.map((element, index) => {
     let parentScope: number | null = null;
     try {
       let ancestor = element.parentElement?.closest(X_DATA_SELECTOR) ?? null;
@@ -193,23 +209,66 @@ export function captureAlpineScopes(
     } catch {
       proxy = null;
     }
-    const materialized = materializeScope(proxy, componentId, monotonicNow, budgetMs);
-    const size = approximateJsonBytes(materialized.data);
+    const { raw, unreadKeys } = materializeScope(proxy, componentId, monotonicNow, budgetMs);
+    const data = serializeState(raw);
+    const size = approximateJsonBytes(data);
     return {
-      componentId,
-      index,
-      parentScope,
-      label: elementLabel(element),
-      size: Number.isFinite(size) ? size : 0,
-      data: materialized.data,
-      ...(materialized.unreadKeys > 0 ? { unreadKeys: materialized.unreadKeys } : {}),
+      raw,
+      unreadKeys,
+      base: {
+        componentId,
+        index,
+        parentScope,
+        label: elementLabel(element),
+        // Always the size at the DEFAULT cap: "20 KB" has to mean what this
+        // scope actually costs, not what is left of it after a tightening.
+        size: Number.isFinite(size) ? size : 0,
+      },
+      data,
     };
   });
+
+  /** The forest re-serialized with a tighter per-property cap. Keys, types
+   * and scalars survive every cap; only oversized values become stubs. */
+  const scopesAt = (maxPropertyBytes?: number): AlpineScopeSnapshot[] =>
+    frames.map((frame) => ({
+      ...frame.base,
+      data:
+        maxPropertyBytes === undefined
+          ? frame.data
+          : serializeState(frame.raw, { maxPropertyBytes }),
+      ...(frame.unreadKeys > 0 ? { unreadKeys: frame.unreadKeys } : {}),
+    }));
+
+  const scopes = scopesAt();
 
   const maxBytes = options.componentMaxBytes ?? ALPINE_COMPONENT_MAX_BYTES;
   const full: AlpineScopeForest = { count: scopes.length, scopes, degraded: 'none' };
   const fullBytes = approximateJsonBytes(full);
   if (fullBytes <= maxBytes) return full;
+
+  /**
+   * FIRST spend the budget on structure, never on keys.
+   *
+   * A scope is large because it holds a few big collections, not because it
+   * holds many facts — so tighten the PER-PROPERTY cap and let the oversized
+   * values become the stubs the panel already renders as
+   * `[array capped — 121 items]`. Every key, every type and every scalar
+   * survives at every rung, which is the part a developer actually reads:
+   * `is_published: false` is worth more than the 17th element of `countries`.
+   *
+   * Only if even the tightest cap will not fit does the scope-level shedding
+   * below start taking whole scopes away.
+   */
+  for (const cap of VALUE_CAP_LADDER) {
+    const tightened: AlpineScopeForest = {
+      count: scopes.length,
+      scopes: scopesAt(cap),
+      degraded: 'none',
+      valueCapBytes: cap,
+    };
+    if (approximateJsonBytes(tightened) <= maxBytes) return tightened;
+  }
 
   /**
    * Over budget: shed data LARGEST FIRST, one scope at a time, and stop the
@@ -227,22 +286,25 @@ export function captureAlpineScopes(
    * over the whole forest, on the page's own main thread, at capture time.
    * The estimate is confirmed by one real measurement below.
    */
+  const tightest = VALUE_CAP_LADDER[VALUE_CAP_LADDER.length - 1]!;
+  const capped = scopesAt(tightest);
   const shed = new Set<number>();
-  let remaining = fullBytes;
-  for (const scope of [...scopes].sort((a, b) => b.size - a.size)) {
+  let remaining = approximateJsonBytes({ count: capped.length, scopes: capped, degraded: 'none' });
+  for (const scope of [...capped].sort((a, b) => b.size - a.size)) {
     if (remaining <= maxBytes) break;
     shed.add(scope.index);
-    remaining -= scope.size;
+    remaining -= approximateJsonBytes(scope.data);
   }
 
   const project = (): AlpineScopeSnapshot[] =>
-    scopes.map((scope) => (shed.has(scope.index) ? withoutData(scope) : scope));
+    capped.map((scope) => (shed.has(scope.index) ? withoutData(scope) : scope));
 
   if (shed.size < scopes.length) {
     const partial: AlpineScopeForest = {
       count: scopes.length,
       scopes: project(),
       degraded: 'partial',
+      valueCapBytes: tightest,
     };
     // Arithmetic said it fits; this is the measurement that decides.
     if (approximateJsonBytes(partial) <= maxBytes) return partial;

@@ -95,34 +95,64 @@ describe('proxy-aware Alpine scope capture', () => {
     expect(forest.scopes[0]!.unreadKeys).toBe(2);
   });
 
+  it('caps values before it drops any scope, so every key survives', () => {
+    const root = document.querySelector('[wire\\:id="c1"]')!;
+    const parent = document.querySelector('#parent')!;
+    const alpine = {
+      $data: (element: Element) =>
+        element === parent
+          ? mergedProxy({ countries: Array.from({ length: 400 }, (_, i) => `country-${i}`), debug: true })
+          : mergedProxy({ keep: 'me' }),
+    };
+    const forest = captureAlpineScopes(root, 'c1', alpine, { componentMaxBytes: 1_500 })!;
+
+    expect(forest.degraded).toBe('none'); // nothing was dropped at all
+    expect(forest.valueCapBytes).toBeGreaterThan(0);
+    const data = forest.scopes[0]!.data!;
+    // The fat collection became a stub; the cheap fact beside it did not.
+    expect(isSerializedStub(data['countries'])).toBe(true);
+    expect((data['countries'] as { type: string }).type).toBe('array');
+    expect(data['debug']).toBe(true);
+    expect(forest.scopes[1]!.data).toMatchObject({ keep: 'me' });
+    // `size` keeps reporting the real cost, not the capped one.
+    expect(forest.scopes[0]!.size).toBeGreaterThan(1_500);
+  });
+
   it('sheds the largest scopes only, so the small ones keep their values', () => {
     const root = document.querySelector('[wire\\:id="c1"]')!;
     const parent = document.querySelector('#parent')!;
     // One fat scope beside one small one. Dropping the fat one alone is
     // enough, so the small one must survive intact — the whole point.
+    // Many small keys: tightening the per-property cap cannot help, because
+    // no single value is large. Only dropping a whole scope will.
+    const wide = Object.fromEntries(
+      Array.from({ length: 300 }, (_, i) => [`key_${i}`, i]),
+    );
     const alpine = {
       $data: (element: Element) =>
-        element === parent
-          ? mergedProxy({ blob: 'x'.repeat(4_000) })
-          : mergedProxy({ keep: 'me' }),
+        element === parent ? mergedProxy(wide) : mergedProxy({ keep: 'me' }),
     };
     const forest = captureAlpineScopes(root, 'c1', alpine, { componentMaxBytes: 1_000 })!;
 
     expect(forest.degraded).toBe('partial');
-    expect(forest.scopes[0]!.data).toBeUndefined(); // the 4 KB scope
+    expect(forest.scopes[0]!.data).toBeUndefined(); // the wide scope
     expect(forest.scopes[1]!.data).toMatchObject({ keep: 'me' });
     // A shed scope still reports what it would have cost.
-    expect(forest.scopes[0]!.size).toBeGreaterThan(4_000);
+    expect(forest.scopes[0]!.size).toBeGreaterThan(1_000);
   });
 
-  it('degrades full data to labels and then count under the component budget', () => {
+  it('degrades to labels and then count only when no cap can save it', () => {
     const root = document.querySelector('[wire\\:id="c1"]')!;
-    const alpine = { $data: () => mergedProxy({ blob: 'x'.repeat(4_000) }) };
+    // Both scopes wide rather than deep: hundreds of tiny values that no
+    // per-property cap can shrink, which is the only way past the cap tier.
+    const wide = Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`key_${i}`, i]));
+    const alpine = { $data: () => mergedProxy(wide) };
+
     const labels = captureAlpineScopes(root, 'c1', alpine, { componentMaxBytes: 600 })!;
     expect(labels.degraded).toBe('labels');
     expect(labels.scopes).toHaveLength(2);
     expect(labels.scopes[0]!.data).toBeUndefined();
-    expect(labels.scopes[0]!.size).toBeGreaterThan(4_000);
+    expect(labels.scopes[0]!.size).toBeGreaterThan(600);
 
     const count = captureAlpineScopes(root, 'c1', alpine, { componentMaxBytes: 100 })!;
     expect(count).toEqual({ count: 2, scopes: [], degraded: 'count' });

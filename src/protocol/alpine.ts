@@ -44,6 +44,13 @@ export interface AlpineScopeForest {
   count: number;
   scopes: AlpineScopeSnapshot[];
   degraded: AlpineDegradation;
+  /**
+   * Present when the per-property cap was tightened below the serialization
+   * default to fit the component budget: values over this many bytes became
+   * stubs. Structure is unaffected — every key, type and scalar survives a
+   * tightening, which is why it is tried before any scope loses its data.
+   */
+  valueCapBytes?: number;
 }
 
 const isNonEmptyString = (value: unknown): value is string =>
@@ -78,6 +85,9 @@ export function isAlpineScopeForest(value: unknown): value is AlpineScopeForest 
     value['degraded'] !== 'count'
   ) return false;
   if (!Array.isArray(value['scopes']) || !value['scopes'].every(isAlpineScopeSnapshot)) {
+    return false;
+  }
+  if (value['valueCapBytes'] !== undefined && !isNonNegativeInteger(value['valueCapBytes'])) {
     return false;
   }
   const scopes = value['scopes'] as AlpineScopeSnapshot[];

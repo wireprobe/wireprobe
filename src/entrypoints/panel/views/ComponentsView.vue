@@ -607,6 +607,18 @@ const alpinePath = (scopeIndex: number, key: string): string =>
                 >
                   Scope data and labels were omitted to stay within the capture budget.
                 </CalloutBanner>
+                <!-- Structure is never the thing that gets cut: over budget,
+                     the per-property cap tightens first and only the oversized
+                     values become stubs. -->
+                <CalloutBanner
+                  v-else-if="alpineOmitted === 0 && selected.alpine.valueCapBytes !== undefined"
+                  tone="degraded"
+                  class="mt-2"
+                >
+                  Values over {{ bytes(selected.alpine.valueCapBytes) }} were capped to fit the
+                  {{ alpineBudget }} per-component budget. Every key, type and scalar is here —
+                  only the large collections are shown as their type and size.
+                </CalloutBanner>
                 <!-- Which scopes went, and why those: the largest are dropped
                      first, and nested scopes repeat their ancestors' keys, so
                      the biggest is usually the most redundant rather than the
