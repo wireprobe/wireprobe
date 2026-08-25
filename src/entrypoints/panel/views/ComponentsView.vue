@@ -519,7 +519,7 @@ const alpinePath = (scopeIndex: number, key: string): string =>
                   v-model="activeMethod"
                   name="method"
                   label="Method name"
-                  placeholder="jettison"
+                  placeholder="save"
                   :demoted="!canDispatch"
                 />
                 <TextInput
