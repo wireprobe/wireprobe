@@ -109,6 +109,9 @@ export interface ScopeRow {
    * an empty body.
    */
   structural: boolean;
+  /** Own keys the scope holds — reported even while collapsed, because the
+   * header's count is a fact about the scope, not about the caret. */
+  keyCount: number;
   entries: [string, JsonValue][];
   hasChildren: boolean;
   /** Display name of `parentScope`, for the "inherited from" link. */
@@ -178,6 +181,7 @@ export function scopeRows(
       scope,
       depth: scopeDepth(scopes, scope.index),
       structural: scope.data !== undefined && entries.length === 0,
+      keyCount: entries.length,
       entries: open ? entries : [],
       hasChildren: childCount[scope.index]! > 0,
       parentName: parent === undefined ? null : displayFor(parent),

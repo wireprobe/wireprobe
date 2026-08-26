@@ -22,7 +22,7 @@ import { useConnectionStore } from '../stores/connection';
 import { useUiStore } from '../stores/ui';
 import { canDispatchCommands } from '../viewmodel/editing';
 import { bytes } from '../viewmodel/format';
-import { alpineExpansionPath, inheritedEntries, scopeDisplayName } from '../viewmodel/alpine';
+import { inheritedEntries, scopeDisplayName } from '../viewmodel/alpine';
 import StateNode from './StateNode.vue';
 import CopyButton from './ui/CopyButton.vue';
 import IconButton from './ui/IconButton.vue';
@@ -34,6 +34,7 @@ const props = defineProps<{
   scopes: readonly AlpineScopeSnapshot[];
   depth: number;
   structural: boolean;
+  keyCount: number;
   entries: [string, JsonValue][];
   hasChildren: boolean;
   parentName: string | null;
@@ -56,11 +57,16 @@ const inherited = computed(() =>
 );
 
 const meta = computed(() => {
-  const parts = [`${props.entries.length || (props.scope.data ? 0 : '—')} keys`];
-  if (props.scope.data === undefined) parts[0] = 'values omitted';
-  else if (collapsed.value) parts[0] = 'collapsed';
-  parts.push(bytes(props.scope.size));
-  return parts.join(' · ');
+  const count =
+    props.scope.data === undefined
+      ? 'values omitted'
+      : `${props.keyCount} ${props.keyCount === 1 ? 'key' : 'keys'}`;
+  const inheritedCount = props.scope.inheritedKeys;
+  return [
+    count,
+    ...(inheritedCount ? [`+${inheritedCount} inherited`] : []),
+    bytes(props.scope.size),
+  ].join(' · ');
 });
 
 function locate(): void {
@@ -96,7 +102,12 @@ function locate(): void {
       </span>
       <span class="ml-auto flex shrink-0 items-center">
         <CopyButton :value="scope.label" :label="`Copy selector for ${scope.label}`" />
-        <IconButton icon="locate" label="Outline this scope on the page" @click="locate" />
+        <IconButton
+          icon="locate"
+          label="Outline this scope on the page"
+          :disabled="!canDispatch"
+          @click="locate"
+        />
       </span>
     </div>
 

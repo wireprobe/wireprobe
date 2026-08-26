@@ -53,6 +53,14 @@ describe('scope rows', () => {
     expect(rows[1]!.parentName).toBe('div'); // the bare wrapper has no name
   });
 
+  it('reports the key count even while collapsed — the count is about the scope, not the caret', () => {
+    const collapsed = new Set(['s2']);
+    const rows = scopeRows(forest(), { isCollapsed: (key) => collapsed.has(key) });
+    const client = rows.find((row) => row.scope.key === 's2')!;
+    expect(client.entries).toEqual([]);
+    expect(client.keyCount).toBe(2);
+  });
+
   it('renders a bare x-data that owns nothing as structure, not an empty card', () => {
     const rows = scopeRows(forest());
     // `$wire` is a binding marker, not a key the author wrote.

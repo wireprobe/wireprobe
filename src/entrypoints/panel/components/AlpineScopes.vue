@@ -26,6 +26,7 @@ import CalloutBanner from './ui/CalloutBanner.vue';
 import IconButton from './ui/IconButton.vue';
 import SearchField from './ui/SearchField.vue';
 import SectionHeader from './ui/SectionHeader.vue';
+import WpIcon from './ui/WpIcon.vue';
 
 const props = defineProps<{ componentId: string; forest: AlpineScopeForest }>();
 
@@ -77,11 +78,23 @@ watch(
 
 <template>
   <SectionHeader title="Alpine scopes" :meta="meta">
-    <span class="ml-auto flex items-center gap-1">
+    <!-- Shut the section to its header and give every pixel back to State —
+         the "not looking at Alpine right now" state, one click away. -->
+    <button
+      type="button"
+      class="wp-focus flex h-4.5 w-4 shrink-0 cursor-default items-center justify-center rounded-badge text-text-muted hover:text-text-primary"
+      :aria-expanded="!ui.prefs.alpineCollapsed"
+      :aria-label="ui.prefs.alpineCollapsed ? 'Show Alpine scopes' : 'Hide Alpine scopes'"
+      :title="ui.prefs.alpineCollapsed ? 'Show Alpine scopes' : 'Hide Alpine scopes'"
+      @click="ui.setAlpineCollapsed(!ui.prefs.alpineCollapsed)"
+    >
+      <WpIcon :name="ui.prefs.alpineCollapsed ? 'cr' : 'cd'" :size="12" />
+    </button>
+    <span v-if="!ui.prefs.alpineCollapsed" class="ml-auto flex items-center gap-1">
       <SearchField
         v-model="ui.alpineFilter"
         placeholder="Filter scopes and keys…"
-        class="w-40"
+        width="w-40"
       />
       <IconButton
         icon="expand"
@@ -110,7 +123,7 @@ watch(
     </span>
   </SectionHeader>
 
-  <div class="min-h-0 flex-1 overflow-auto px-2.5 py-1">
+  <div v-if="!ui.prefs.alpineCollapsed" class="min-h-0 flex-1 overflow-auto px-2.5 py-1">
     <div
       v-if="ui.alpineExplainerOpen"
       class="mb-2 rounded-card border border-border-subtle px-2 py-1.5"
@@ -172,6 +185,7 @@ watch(
       :depth="row.depth"
       :structural="row.structural"
       :entries="row.entries"
+      :key-count="row.keyCount"
       :has-children="row.hasChildren"
       :parent-name="row.parentName"
       :filtered-out="row.filteredOut"
