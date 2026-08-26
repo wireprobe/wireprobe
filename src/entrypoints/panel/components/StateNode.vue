@@ -90,8 +90,27 @@ const stubLabel = computed(() => {
     case 'cycle':
       return '[circular reference]';
     default:
-      return s.preview !== undefined ? s.preview : `[${s.type}]`;
+      // An unsupported value with no preview is a live object of a class the
+      // page defines — the serializer names it and refuses to descend. On a
+      // production build that name is whatever the bundler left of it, so
+      // `[W]` on its own told the reader nothing at all. Say what it IS; the
+      // title says why it is not expanded.
+      return s.preview ?? `[${s.type} — class instance]`;
   }
+});
+
+/** The row's title: for a class instance, the part that does not fit inline. */
+const stubTitle = computed(() => {
+  const s = stub.value;
+  if (!s) return undefined;
+  if (s.reason === 'unsupported' && s.preview === undefined) {
+    return (
+      `An object of the class “${s.type}” — a live page object rather than data, ` +
+      'so Wireprobe names it instead of expanding it. Minified builds shorten ' +
+      `class names, so “${s.type}” may be all that is left of the real one.`
+    );
+  }
+  return s.path;
 });
 
 const isContainer = computed(
@@ -254,7 +273,7 @@ function toggleBoolean(): void {
       <span
         v-else-if="stub"
         class="wp-truncate italic text-value-stub"
-        :title="stub.path"
+        :title="stubTitle"
         >{{ stubLabel }}</span
       >
       <span v-else-if="isContainer" class="shrink-0 text-text-secondary">{{ containerLabel }}</span>

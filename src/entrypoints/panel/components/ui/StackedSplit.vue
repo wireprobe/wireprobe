@@ -21,7 +21,6 @@
  */
 import { computed, ref } from 'vue';
 import { SPLIT_STACKED_HEIGHT, useContainerHeight } from './use-container-width';
-import WpIcon from './WpIcon.vue';
 
 const MIN_PANE = 96;
 /** Height of the separator band, which the top pane's ceiling must allow for. */
@@ -116,27 +115,31 @@ function nudge(delta: number): void {
          only colour — so the target stays exactly where the cursor found it.
          `touch-action: none` keeps pointer capture from losing the drag to a
          scroll gesture. -->
+    <!-- A GROOVE WITH A GRIP, not a hairline. 7px of target (the band is
+         border-box, so the rules are its own edges), a recessed ground, and a
+         grip mark that is ALWAYS visible — a resize affordance that appears
+         only on hover is discoverable only by accident, and the 1px version
+         was also hard to hit and moved on approach. Nothing changes size on
+         hover; only the grip takes the accent. -->
     <div
       v-if="split"
       role="separator"
       tabindex="0"
       :aria-label="`Resize ${label}`"
       aria-orientation="horizontal"
-      class="wp-focus group relative flex h-[7px] shrink-0 cursor-row-resize touch-none items-center justify-center"
+      class="wp-focus group relative flex h-[7px] shrink-0 cursor-row-resize touch-none items-center justify-center border-y border-border-subtle bg-surface-app"
       @pointerdown="startDrag"
       @keydown.up.prevent="nudge(-24)"
       @keydown.down.prevent="nudge(24)"
     >
       <span
-        class="wp-transition pointer-events-none absolute inset-x-0 h-px group-hover:h-[3px]"
-        :class="dragging ? 'h-[3px] bg-accent' : 'bg-border-subtle group-hover:bg-accent'"
-      />
-      <WpIcon
-        name="grip"
-        :size="10"
-        class="pointer-events-none relative rotate-90 text-on-accent opacity-0 group-hover:opacity-100"
-        :class="dragging ? 'opacity-100' : ''"
-      />
+        class="wp-transition pointer-events-none flex h-[7px] w-[22px] flex-col justify-between"
+        :class="dragging ? 'text-accent' : 'text-border-strong group-hover:text-accent'"
+      >
+        <span class="h-px w-full bg-current" />
+        <span class="h-px w-full bg-current" />
+        <span class="h-px w-full bg-current" />
+      </span>
     </div>
 
     <div

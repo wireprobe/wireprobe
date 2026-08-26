@@ -108,31 +108,28 @@ function nudge(delta: number): void {
       >
         <slot name="list" />
       </div>
-      <!-- A hairline to look at, a band to grab. Same treatment as the
-           stacked split: 7px of target, a 1px rule inside it, and no size
-           change on hover — growing the divider moved the layout out from
-           under the pointer, which is why a second grab was harder than the
-           first (field-reported 2026-08-26 against the stacked one). -->
+      <!-- The same groove-and-grip as the stacked split, on the other axis:
+           7px of target, a recessed ground, and a grip mark that is always
+           visible. The 1px version was hard to hit and grew on hover, moving
+           the layout out from under the pointer (field-reported 2026-08-26). -->
       <div
         role="separator"
         tabindex="0"
         :aria-label="`Resize ${label} list`"
         aria-orientation="vertical"
-        class="wp-focus group relative flex w-[7px] shrink-0 cursor-col-resize touch-none items-center justify-center"
+        class="wp-focus group relative flex w-[7px] shrink-0 cursor-col-resize touch-none items-center justify-center border-x border-border-subtle bg-surface-app"
         @pointerdown="startDrag"
         @keydown.left.prevent="nudge(-16)"
         @keydown.right.prevent="nudge(16)"
       >
         <span
-          class="wp-transition pointer-events-none absolute inset-y-0 w-px group-hover:w-[3px]"
-          :class="dragging ? 'w-[3px] bg-accent' : 'bg-border-subtle group-hover:bg-accent'"
-        />
-        <WpIcon
-          name="grip"
-          :size="10"
-          class="pointer-events-none relative text-on-accent opacity-0 group-hover:opacity-100"
-          :class="dragging ? 'opacity-100' : ''"
-        />
+          class="wp-transition pointer-events-none flex h-[22px] w-[7px] shrink-0 justify-between"
+          :class="dragging ? 'text-accent' : 'text-border-strong group-hover:text-accent'"
+        >
+          <span class="h-full w-px bg-current" />
+          <span class="h-full w-px bg-current" />
+          <span class="h-full w-px bg-current" />
+        </span>
       </div>
       <div class="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-panel">
         <slot name="detail" />

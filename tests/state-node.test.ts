@@ -85,3 +85,58 @@ describe('StateNode editing', () => {
     app.unmount();
   });
 });
+
+describe('StateNode stub labels', () => {
+  const renderStub = async (stub: Record<string, unknown>) => {
+    setActivePinia(createPinia());
+    const target = document.createElement('div');
+    const app = createApp({
+      render: () =>
+        h(StateNode, {
+          componentId: 'c1',
+          name: 'quantity',
+          path: 'quantity',
+          value: stub as never,
+          badges: {},
+          depth: 0,
+        }),
+    });
+    app.use(createPinia());
+    app.mount(target);
+    await nextTick();
+    return {
+      text: target.textContent ?? '',
+      title: target.querySelector('[title]')?.getAttribute('title') ?? '',
+      unmount: () => app.unmount(),
+    };
+  };
+
+  it('names a class instance instead of printing a bare minified letter', async () => {
+    // What a production bundle actually produces: an IMask instance whose
+    // class the bundler renamed to `W`. `[W]` on its own said nothing.
+    const rendered = await renderStub({
+      __lw_stub: true, type: 'W', size: 0, path: 'quantity', reason: 'unsupported',
+    });
+    expect(rendered.text).toContain('[W — class instance]');
+    expect(rendered.title).toContain('class “W”');
+    expect(rendered.title).toContain('Minified builds shorten');
+    rendered.unmount();
+  });
+
+  it('leaves the previews that already said something alone', async () => {
+    const fn = await renderStub({
+      __lw_stub: true, type: 'function', size: 0, path: 'quantity',
+      reason: 'unsupported', preview: 'ƒ recalc()',
+    });
+    expect(fn.text).toContain('ƒ recalc()');
+    expect(fn.text).not.toContain('class instance');
+    fn.unmount();
+
+    const capped = await renderStub({
+      __lw_stub: true, type: 'array', size: 14_800, path: 'quantity', reason: 'size',
+    });
+    expect(capped.text).toContain('[array capped — 14800 bytes]');
+    expect(capped.title).toBe('quantity');
+    capped.unmount();
+  });
+});
