@@ -156,22 +156,28 @@ you interact with it.
 The ⓘ beside the State header says this in the panel too. The values are
 re-read:
 
-- after a commit, and
+- after a commit,
 - after an interaction inside that component which its own markup declares —
-  a `wire:model` input, a `wire:click` button, an Alpine binding.
+  a `wire:model` input, a `wire:click` button, an Alpine binding, and
+- **when the value itself changes**, for the one component you have selected.
 
-That covers what your Blade templates describe, and it does not cover
-everything. A third-party widget — a select, a date picker, a masked input —
-usually lives behind `wire:ignore`, owns its own DOM, and writes back with
-`$wire.set(name, value, false)`. Many of them notify through jQuery rather
-than a real DOM event, so nothing observable happens: the value moves, no
-request is made, and the panel has no way to know. **Press Re-read**, beside
-the State filter, to read the component again on demand. It reads the page and
-sends nothing.
+That last one matters for third-party widgets. A select, a date picker or a
+masked input usually lives behind `wire:ignore`, owns its own DOM, and writes
+back with `$wire.set(name, value, false)` — deferred, so no request is made.
+Many notify through jQuery rather than a real DOM event, so there is no
+interaction to observe and no traffic to notice. Wireprobe subscribes to the
+selected component's state through Alpine's own reactivity, so the write is
+seen where it happens rather than through something it happened to cause.
 
-Re-read is not Refresh. **Refresh**, in the component header, re-renders on
-the server — and doing so *sends* your uncommitted values. **Re-read**, in the
-State header, only looks.
+That subscription exists only for the component you have selected, and it only
+reads. If a page has no Alpine at all, it is simply absent and the two
+triggers above are what you have.
+
+**Re-read**, beside the State filter, reads the component again on demand —
+useful when a page has no Alpine, when a change is deeper than the panel
+renders, or when you just want to be sure. It reads the page and sends
+nothing. It is not **Refresh**, in the component header, which re-renders on
+the server and *sends* your uncommitted values.
 
 Wireprobe does not show a "possibly stale" warning, and that is deliberate: a
 trigger it never saw is one it cannot know it missed, so any such indicator

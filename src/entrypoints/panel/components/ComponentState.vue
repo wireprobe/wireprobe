@@ -100,12 +100,16 @@ const meta = computed(
         sending anything to it.
       </p>
       <p class="mt-1.5 text-small leading-[1.45] text-text-secondary">
-        They are re-read after a commit and after an interaction inside this
-        component that its own markup declares. Page JavaScript that changes state
-        without either — a widget behind
-        <span class="font-mono">wire:ignore</span> writing through
-        <span class="font-mono">$wire.set</span>, say — appears at the next trigger,
-        or when you press Re-read.
+        They are re-read after a commit, after an interaction inside this component
+        that its own markup declares, and when the value itself changes — this
+        component's state is subscribed to while you have it selected, so a widget
+        behind <span class="font-mono">wire:ignore</span> writing through
+        <span class="font-mono">$wire.set</span> is seen without a request.
+      </p>
+      <p class="mt-1.5 text-small leading-[1.45] text-text-secondary">
+        The subscription needs Alpine, which Livewire ships; without it the first
+        two triggers are what you have. Press Re-read to read this component again
+        at any time — it sends nothing.
       </p>
     </div>
 

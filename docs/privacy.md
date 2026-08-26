@@ -28,6 +28,15 @@ page — and verifying it requires only the manifest.
   state through Livewire's own API. Individual keystrokes never become rows,
   and the listeners never alter, block or delay an event on its way through
   your page.
+- **One subscription, on the component you have open.** Some state moves with
+  no event at all — a widget behind `wire:ignore` writing through
+  `$wire.set`. To notice those, Wireprobe subscribes to the reactive state of
+  the **one component the panel has selected**, using Alpine's own public
+  `effect`, and does nothing with it but read. It is removed when you select
+  something else, and no other component ever has one. It only reads values
+  the panel is already showing you, it cannot change your page's behaviour,
+  and it is written so that nothing — not even a value your own code cannot
+  serialize — can escape it into your page's rendering.
 - **Capped values are fetched only when you ask.** A value too large to
   capture is shown as its type and size until you press **Inspect**, which
   reads that one value — Livewire state through Livewire's API, Alpine state

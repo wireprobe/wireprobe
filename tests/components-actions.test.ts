@@ -161,13 +161,13 @@ describe('Components per-component actions', () => {
       (button) => button.getAttribute('aria-label') === 'What keeps these values current',
     );
     expect(info).toBeDefined();
-    expect(rendered.target.textContent).not.toContain('appears at the next trigger');
+    expect(rendered.target.textContent).not.toContain('when the value itself changes');
 
     info!.click();
     await nextTick();
     const text = rendered.target.textContent ?? '';
     expect(text).toContain('after a commit');
-    expect(text).toContain('appears at the next trigger');
+    expect(text).toContain('when the value itself changes');
     expect(text).toContain('$wire.set');
     // No staleness claim, and no invented certainty about the current value.
     expect(text).not.toMatch(/stale|out of date|may be wrong/i);
