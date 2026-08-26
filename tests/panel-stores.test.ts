@@ -105,7 +105,7 @@ describe('mirror store — incremental reduction (M2 §5)', () => {
     mirror.appendEvents([alpineScopes(2, 'a', {
       count: 1,
       degraded: 'none',
-      scopes: [{ componentId: 'a', index: 0, parentScope: null, label: 'div', size: 5, data: { value: 'new' } }],
+      scopes: [{ componentId: 'a', index: 0, key: 's1', parentScope: null, label: 'div', size: 5, data: { value: 'new' } }],
     })]);
     expect(mirror.components[0]!.alpine?.scopes[0]!.data).toEqual({ value: 'new' });
     mirror.appendEvents([alpineScopes(3, 'a', { count: 0, scopes: [], degraded: 'none' })]);

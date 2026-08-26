@@ -1,9 +1,14 @@
 /**
- * Alpine-in-context protocol values (M4 §6).
+ * Alpine-in-context protocol values (M4 §6; identity added in M5.2).
  *
- * These values are always owned by a Livewire component snapshot. They do
- * not form a second registry and deliberately contain no cross-snapshot
- * identity: scope indexes are rebuilt for every capture.
+ * These values are always owned by a Livewire component snapshot and never
+ * form a second registry — a scope is addressable INSIDE a component, never
+ * an entry beside one, which is what keeps the component tree a registry of
+ * `wire:id` roots (ADR-0005).
+ *
+ * `index` is display order and the parent link. `key` is the address: it is
+ * minted per `x-data` ELEMENT and survives every capture that element does,
+ * which is what makes a capped value fetchable on demand (ADR-0005 §1).
  */
 
 import type { JsonRecord } from './json';
@@ -19,8 +24,23 @@ export interface AlpineWireMarker extends JsonRecord {
 export interface AlpineScopeSnapshot {
   componentId: string;
   index: number;
+  /**
+   * Stable per-element address, minted once per `x-data` element for the
+   * document's lifetime (ADR-0005 §1). Same element → same key across every
+   * capture; a replaced element is a different scope and gets a different
+   * key. Opaque and document-scoped: it is only ever resolved back to an
+   * element by the agent that minted it.
+   */
+  key: string;
   parentScope: number | null;
+  /** Element descriptor — `div#invoice.card`. Never truncated to 3 classes. */
   label: string;
+  /**
+   * The normalized `x-data` expression, when the element carries one: a bare
+   * identifier or call verbatim (`invoiceDetails`), anything longer collapsed
+   * for display. Absent for a bare `x-data`, which names nothing.
+   */
+  name?: string;
   /** Measured serialized byte size before any component-level degradation. */
   size: number;
   /** Omitted by the label-only and count-only degradation levels. */
@@ -74,8 +94,10 @@ export function isAlpineScopeSnapshot(value: unknown): value is AlpineScopeSnaps
   return (
     isNonEmptyString(value['componentId']) &&
     isNonNegativeInteger(value['index']) &&
+    isNonEmptyString(value['key']) &&
     (value['parentScope'] === null || isNonNegativeInteger(value['parentScope'])) &&
     typeof value['label'] === 'string' &&
+    (value['name'] === undefined || isNonEmptyString(value['name'])) &&
     isFiniteNonNegative(value['size']) &&
     (value['data'] === undefined || isJsonRecord(value['data'])) &&
     (value['unreadKeys'] === undefined || isNonNegativeInteger(value['unreadKeys'])) &&
@@ -122,6 +144,11 @@ export function isAlpineScopeForest(value: unknown): value is AlpineScopeForest 
   ) {
     return false;
   }
+  // Keys are addresses, so a duplicate would make one scope's value fetchable
+  // under another's name — the exact failure the index had and the reason
+  // identity replaced it.
+  const keys = new Set(scopes.map((scope) => scope.key));
+  if (keys.size !== scopes.length) return false;
   return scopes.every(
     (scope, position) =>
       scope.index === position &&

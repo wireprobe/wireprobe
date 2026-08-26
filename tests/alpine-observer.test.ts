@@ -12,7 +12,7 @@ const forest = (value: string): AlpineScopeForest => ({
   count: 1,
   degraded: 'none',
   scopes: [{
-    componentId: 'c1', index: 0, parentScope: null, label: 'div#scope', size: 10,
+    componentId: 'c1', index: 0, key: 's1', parentScope: null, label: 'div#scope', size: 10,
     data: { value, $wire: { __wireprobe_alpine: 'wire', componentId: 'c1' } },
   }],
 });

@@ -56,7 +56,7 @@ describe('M2 event builders produce valid events (M2 §1)', () => {
     const scopes = {
       count: 1,
       degraded: 'none' as const,
-      scopes: [{ componentId: 'c1', index: 0, parentScope: null, label: 'div#scope', size: 4, data: { count: 1 } }],
+      scopes: [{ componentId: 'c1', index: 0, key: 's1', parentScope: null, label: 'div#scope', size: 4, data: { count: 1 } }],
     };
     expect(isNormalizedEvent(alpineScopes(4, 'c1', scopes))).toBe(true);
     expect(isNormalizedEvent(domEvent(4, 'c1', 'saved', 'button#save', { id: 1 }, 2))).toBe(true);
@@ -170,30 +170,30 @@ describe('event validation rejections (M2 §1, §7)', () => {
       alpine: {
         count: 1,
         degraded: 'none',
-        scopes: [{ componentId: 'c1', index: 0, parentScope: null, label: 'div', size: 12, data: { ok: true } }],
+        scopes: [{ componentId: 'c1', index: 0, key: 's1', parentScope: null, label: 'div', size: 12, data: { ok: true } }],
       },
     }))).toBe(true);
     expect(isComponentSnapshot({
       ...snapshot(),
-      alpine: { count: 1, degraded: 'none', scopes: [{ componentId: 'c1', index: 2, parentScope: null, label: 'x', size: 1 }] },
+      alpine: { count: 1, degraded: 'none', scopes: [{ componentId: 'c1', index: 2, key: 's1', parentScope: null, label: 'x', size: 1 }] },
     })).toBe(false);
     expect(isComponentSnapshot({
       ...snapshot(),
-      alpine: { count: 1, degraded: 'none', scopes: [{ componentId: 'c1', index: 0, parentScope: null, label: 'x', size: 1, data: { fn: () => {} } }] },
+      alpine: { count: 1, degraded: 'none', scopes: [{ componentId: 'c1', index: 0, key: 's1', parentScope: null, label: 'x', size: 1, data: { fn: () => {} } }] },
     })).toBe(false);
     expect(isComponentSnapshot({
       ...snapshot(),
-      alpine: { count: 1, degraded: 'none', scopes: [{ componentId: 'c1', index: 0, parentScope: null, label: 'x', size: 1 }] },
+      alpine: { count: 1, degraded: 'none', scopes: [{ componentId: 'c1', index: 0, key: 's1', parentScope: null, label: 'x', size: 1 }] },
     })).toBe(false);
     expect(isComponentSnapshot({
       ...snapshot(),
-      alpine: { count: 1, degraded: 'count', scopes: [{ componentId: 'c1', index: 0, parentScope: null, label: 'x', size: 1 }] },
+      alpine: { count: 1, degraded: 'count', scopes: [{ componentId: 'c1', index: 0, key: 's1', parentScope: null, label: 'x', size: 1 }] },
     })).toBe(false);
 
     // `partial` is the mixed level: it must have shed one and kept one, or it
     // is `none` or `labels` wearing the wrong name.
-    const shed = { componentId: 'c1', index: 0, parentScope: null, label: 'x', size: 9 };
-    const kept = { componentId: 'c1', index: 1, parentScope: null, label: 'y', size: 1, data: { ok: true } };
+    const shed = { componentId: 'c1', index: 0, key: 's1', parentScope: null, label: 'x', size: 9 };
+    const kept = { componentId: 'c1', index: 1, key: 's2', parentScope: null, label: 'y', size: 1, data: { ok: true } };
     expect(isComponentSnapshot(snapshot({
       alpine: { count: 2, degraded: 'partial', scopes: [shed, kept] },
     }))).toBe(true);

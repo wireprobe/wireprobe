@@ -8,7 +8,7 @@ const component = (): ComponentSnapshot => ({
     count: 1,
     degraded: 'none',
     scopes: [{
-      componentId: 'c1', index: 0, parentScope: null, label: 'div', size: 2_000,
+      componentId: 'c1', index: 0, key: 's1', parentScope: null, label: 'div', size: 2_000,
       data: { blob: 'x'.repeat(2_000) },
     }],
   },

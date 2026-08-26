@@ -9,8 +9,10 @@ import {
   type JsonValue,
 } from '../../protocol';
 import { approximateJsonBytes } from '../buffer/ring-buffer';
-import { elementLabel } from '../dom/element-label';
+import { scopeSelector } from '../dom/element-label';
 import { joinPath, serializeState } from '../serialization';
+import { scopeKeyFor } from './identity';
+import { alpineScopeName } from './name';
 
 export const ALPINE_SCOPE_MATERIALIZATION_BUDGET_MS = 10;
 export const ALPINE_COMPONENT_MAX_BYTES = 32 * 1024;
@@ -44,7 +46,7 @@ export const ALPINE_MAGIC_NAMES = new Set([
 ]);
 
 const WIRE_ID_SELECTOR = '[wire\\:id]';
-const X_DATA_SELECTOR = '[x-data]';
+export const X_DATA_SELECTOR = '[x-data]';
 
 export interface AlpineRuntime {
   $data?: (element: Element) => unknown;
@@ -70,7 +72,13 @@ const wireMarker = (componentId: string): AlpineWireMarker => ({
   componentId,
 });
 
-function ownedScopeElements(root: Element): Element[] {
+/**
+ * Every `x-data` element the component owns, in DOM order. Exported because
+ * the command path re-runs exactly this enumeration to resolve a scope key
+ * back to an element (ADR-0005 §2) — a second, subtly different walk would
+ * mean a key could resolve on one path and not the other.
+ */
+export function ownedScopeElements(root: Element): Element[] {
   let candidates: Element[] = [];
   try {
     if (root.matches(X_DATA_SELECTOR)) candidates.push(root);
@@ -148,16 +156,20 @@ function materializeScope(
 function withoutData({
   componentId,
   index,
+  key,
   parentScope,
   label,
+  name,
   size,
   unreadKeys,
 }: AlpineScopeSnapshot): AlpineScopeSnapshot {
   return {
     componentId,
     index,
+    key,
     parentScope,
     label,
+    ...(name !== undefined ? { name } : {}),
     size,
     ...(unreadKeys !== undefined ? { unreadKeys } : {}),
   };
@@ -219,6 +231,7 @@ export function captureAlpineScopes(
     }
     const { raw, unreadKeys } = materializeScope(proxy, componentId, monotonicNow, budgetMs);
     const size = approximateJsonBytes(serializeState(raw));
+    const name = alpineScopeName(element);
     return {
       raw,
       unreadKeys,
@@ -226,8 +239,12 @@ export function captureAlpineScopes(
       base: {
         componentId,
         index,
+        // Minted on first sight and never again, so this scope keeps the same
+        // address for as long as its element lives (ADR-0005 §1).
+        key: scopeKeyFor(element),
         parentScope,
-        label: elementLabel(element),
+        label: scopeSelector(element),
+        ...(name !== undefined ? { name } : {}),
         // Always the size of the WHOLE merged scope at the default cap: "20 KB"
         // has to mean what this scope really costs, not what is left of it
         // after inheritance is factored out or a cap is tightened.

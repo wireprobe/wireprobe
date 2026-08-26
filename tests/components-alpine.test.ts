@@ -22,6 +22,7 @@ const snapshot = (alpine = true): ComponentSnapshot => ({
       scopes: [{
         componentId: 'c1',
         index: 0,
+        key: 's1',
         parentScope: null,
         label: 'div#scope',
         size: 20,

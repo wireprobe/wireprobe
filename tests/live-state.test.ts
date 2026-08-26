@@ -36,7 +36,7 @@ const forest = (value: string): AlpineScopeForest => ({
   count: 1,
   degraded: 'none',
   scopes: [{
-    componentId: 'form', index: 0, parentScope: null, label: 'div#form', size: 10,
+    componentId: 'form', index: 0, key: 's1', parentScope: null, label: 'div#form', size: 10,
     data: { value },
   }],
 });
