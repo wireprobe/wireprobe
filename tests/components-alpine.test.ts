@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
 import ComponentsView from '../src/entrypoints/panel/views/ComponentsView.vue';
 import { useMirrorStore } from '../src/entrypoints/panel/stores/mirror';
 import { useUiStore } from '../src/entrypoints/panel/stores/ui';
+import { useConnectionStore } from '../src/entrypoints/panel/stores/connection';
 import type { ComponentSnapshot } from '../src/protocol';
+import { panel } from '../src/entrypoints/panel/port';
 
 const snapshot = (alpine = true): ComponentSnapshot => ({
   id: 'c1',
@@ -36,6 +38,7 @@ const snapshot = (alpine = true): ComponentSnapshot => ({
 
 async function render(component: ComponentSnapshot): Promise<{
   text: () => string;
+  buttons: () => HTMLButtonElement[];
   ui: ReturnType<typeof useUiStore>;
   tick: () => Promise<void>;
   unmount: () => void;
@@ -52,6 +55,7 @@ async function render(component: ComponentSnapshot): Promise<{
   await nextTick();
   return {
     text: () => target.textContent ?? '',
+    buttons: () => [...target.querySelectorAll('button')],
     ui,
     tick: async () => { await nextTick(); },
     unmount: () => app.unmount(),
@@ -123,6 +127,34 @@ describe('Components Alpine-in-context section', () => {
     expect(rendered.text()).toContain('values were omitted');
     expect(rendered.text()).not.toContain('Show 15 inherited');
     rendered.unmount();
+  });
+
+  it('sends the scope key when a scope is located, not just the component id', async () => {
+    // The seam the field defect lived in: every layer accepted an optional
+    // scope, and one call site in between quietly dropped it. This asserts the
+    // panel end of that chain reaches the port with the key attached.
+    const sent: { target: string; scroll?: boolean; scope?: string }[] = [];
+    const original = panel.highlight;
+    panel.highlight = (target, scroll, scope) => {
+      sent.push({ target, scroll, scope });
+      return true;
+    };
+    try {
+      const rendered = await render(snapshot());
+      // Locate is a command, so it is gated on a live connection like the rest.
+      useConnectionStore().status = 'connected';
+      await rendered.tick();
+      const locate = rendered.buttons().find(
+        (button) => button.getAttribute('aria-label') === 'Outline this scope on the page',
+      )!;
+      expect(locate).toBeDefined();
+      locate.click();
+      await rendered.tick();
+      expect(sent).toEqual([{ target: 'c1', scroll: true, scope: 's1' }]);
+      rendered.unmount();
+    } finally {
+      panel.highlight = original;
+    }
   });
 
   it('renders no Alpine section at all when the optional field is absent', async () => {
