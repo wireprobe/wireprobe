@@ -2,8 +2,11 @@
  * Recorded dispatch targeting (M5 §3) — the documented `effects.dispatches`
  * entry fields of the pinned runtimes, and nothing else:
  *
- *   3.8.2  `{ name, params, self, to }`
- *   4.3.3  `{ name, params, self, component, ref, el }`
+ *   v3  `{ name, params, self, to }`
+ *   v4  `{ name, params, self, component, ref, el }`
+ *
+ * Read from the shipped bundles at 3.8.2/4.3.3 and unchanged at 3.8.6/4.4.2
+ * (re-verified at the 2026-08-27 re-pin).
  *
  * `to` (v3) and `component` (v4) are the same fact — a component NAME — so
  * they normalize onto one field and the panel never learns which Livewire

@@ -2,11 +2,12 @@
  * Alpine's own version, read from its documented public global.
  *
  * Unlike Livewire — which publishes no version to the browser at all (see the
- * M5 pinning record) — Alpine exposes `Alpine.version`, and both pinned
- * runtimes returned `3.15.12` from it. Whatever `window.Alpine` is at the
- * time of the read IS the Alpine actually running, whether Livewire bundled
- * it or the app supplied its own; that ambiguity is the honest answer, not a
- * gap.
+ * M5 pinning record) — Alpine exposes `Alpine.version`. The pinned runtimes
+ * no longer agree on it: Livewire 3.8.6 bundles `3.15.12` and 4.4.2 bundles
+ * `3.16.3`, which is exactly why this is read rather than assumed. Whatever
+ * `window.Alpine` is at the time of the read IS the Alpine actually running,
+ * whether Livewire bundled it or the app supplied its own; that ambiguity is
+ * the honest answer, not a gap.
  *
  * Read defensively and bounded: `window.Alpine` is page-controlled, so a
  * throwing getter or a hostile value degrades to "not detected" rather than

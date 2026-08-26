@@ -1,4 +1,4 @@
-/** Livewire v4.3.3 adapter — documented interceptor APIs only (M4). */
+/** Livewire v4 adapter (pinned 4.4.2) — documented interceptor APIs only (M4). */
 
 import {
   actionCancelled,
