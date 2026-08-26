@@ -48,3 +48,41 @@ export function useContainerWidth(): {
     },
   };
 }
+
+/**
+ * The same observation on the other axis (M5.2 §4). A detail pane's HEIGHT is
+ * what decides whether two stacked sections can each be a pane or have to
+ * share one scroll, and the panel's height is set by wherever DevTools was
+ * docked — so it is a container measurement like every other layout decision
+ * here, never a media query.
+ */
+/**
+ * Below this a stacked split becomes ONE scroll instead of two panes. The
+ * reference frame is 1100–1600 × 280–450 (DevTools docked to the bottom), and
+ * two 150px panes there help nobody.
+ */
+export const SPLIT_STACKED_HEIGHT = 520;
+
+export function useContainerHeight(): {
+  height: Ref<number>;
+  bind: (element: Element | null) => void;
+} {
+  const height = ref(Number.POSITIVE_INFINITY);
+
+  const observer =
+    typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver((entries) => {
+          const measured = entries[0]?.contentRect.height;
+          if (typeof measured === 'number' && measured > 0) height.value = measured;
+        });
+
+  onBeforeUnmount(() => observer?.disconnect());
+
+  return {
+    height,
+    bind: (element) => {
+      if (element && observer) observer.observe(element);
+    },
+  };
+}

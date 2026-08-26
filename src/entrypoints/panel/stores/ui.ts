@@ -13,7 +13,7 @@
  */
 
 import { defineStore } from 'pinia';
-import type { ComponentSnapshot } from '../../../protocol';
+import type { AlpineScopeForest, ComponentSnapshot } from '../../../protocol';
 import {
   DEFAULT_PREFS,
   PrefsStore,
@@ -26,6 +26,7 @@ import {
   type TimelineKind,
   type TimestampMode,
 } from '../prefs';
+import { defaultCollapsedKeys, scopeKeyOfExpansionPath } from '../viewmodel/alpine';
 import { statePathExists } from '../viewmodel/state-paths';
 import type { Theme } from '../theme';
 
@@ -56,9 +57,22 @@ export const useUiStore = defineStore('ui', {
      * page-controlled, and a `wire:id="__proto__"` must not reach the
      * Object.prototype setter through the reactive proxy. */
     expanded: Object.create(null) as Record<string, string[]>,
+    /**
+     * Collapsed Alpine scopes, by scope key (M5.2 §4). Keys are unique per
+     * document, so one flat list serves every component — and a scope that
+     * disappears takes its entry with it on the next prune.
+     */
+    collapsedScopeKeys: [] as string[],
+    /** Components whose default collapse has already been applied, so a
+     * re-capture never re-closes a scope the user opened by hand. */
+    scopeDefaultsApplied: [] as string[],
+    /** The §6 capture disclosures: right, and read once. */
+    alpineExplainerOpen: false,
 
     // --- filters (session-scoped; a filter is not a setting) ---------------
     componentFilter: '',
+    /** Alpine scope filter — matches a scope's name, selector or own keys. */
+    alpineFilter: '',
     eventSearch: '',
     eventSourceFilter: null as EventSource | null,
     eventComponentFilter: null as string | null,
@@ -148,6 +162,45 @@ export const useUiStore = defineStore('ui', {
     expandAllComponents() {
       this.collapsedComponentIds = [];
     },
+
+    // --- Alpine scopes ----------------------------------------------------
+    isScopeCollapsed(key: string): boolean {
+      return this.collapsedScopeKeys.includes(key);
+    },
+    toggleScopeCollapsed(key: string) {
+      this.collapsedScopeKeys = this.isScopeCollapsed(key)
+        ? this.collapsedScopeKeys.filter((entry) => entry !== key)
+        : [...this.collapsedScopeKeys, key];
+    },
+    expandAllScopes(keys: readonly string[]) {
+      const wanted = new Set(keys);
+      this.collapsedScopeKeys = this.collapsedScopeKeys.filter((key) => !wanted.has(key));
+    },
+    collapseAllScopes(keys: readonly string[]) {
+      const already = new Set(this.collapsedScopeKeys);
+      this.collapsedScopeKeys = [
+        ...this.collapsedScopeKeys,
+        ...keys.filter((key) => !already.has(key)),
+      ];
+    },
+    setAlpineFilter(query: string) {
+      this.alpineFilter = query;
+    },
+    toggleAlpineExplainer() {
+      this.alpineExplainerOpen = !this.alpineExplainerOpen;
+    },
+    /**
+     * Collapse everything past the first scope, ONCE per component, and only
+     * where there are enough scopes for opening all of them to be a wall.
+     * Applied once by design: a re-capture that re-closed a scope the reader
+     * had opened would be the panel arguing with them.
+     */
+    applyDefaultScopeCollapse(componentId: string, forest: AlpineScopeForest | undefined) {
+      if (this.scopeDefaultsApplied.includes(componentId)) return;
+      const keys = defaultCollapsedKeys(forest);
+      this.scopeDefaultsApplied = [...this.scopeDefaultsApplied, componentId];
+      if (keys.length > 0) this.collapseAllScopes(keys);
+    },
     collapseAllComponents(componentIds: readonly string[]) {
       this.collapsedComponentIds = [...componentIds];
     },
@@ -175,8 +228,14 @@ export const useUiStore = defineStore('ui', {
         Math.min(SLOW_REQUEST_MAX_MS, Math.max(SLOW_REQUEST_MIN_MS, Math.round(ms))),
       );
     },
-    setSplit(key: 'splitComponents' | 'splitEvents' | 'splitRequests', px: number) {
+    setSplit(
+      key: 'splitComponents' | 'splitEvents' | 'splitRequests' | 'splitComponentState',
+      px: number,
+    ) {
       this.setPref(key, px);
+    },
+    setAlpineCollapsed(collapsed: boolean) {
+      this.setPref('alpineCollapsed', collapsed);
     },
     /** Clear hides everything currently listed; nothing is deleted anywhere. */
     clearEvents(latestTs: number) {
@@ -245,11 +304,31 @@ export const useUiStore = defineStore('ui', {
         this.timelineComponentFilter = null;
       }
       this.collapsedComponentIds = this.collapsedComponentIds.filter((id) => byId.has(id));
+      this.scopeDefaultsApplied = this.scopeDefaultsApplied.filter((id) => byId.has(id));
+
+      // Scope keys live and die with their elements, so a replaced page takes
+      // every one of them with it. Keeping a collapse for a key that no
+      // longer exists would silently close whichever scope inherits the key
+      // string next — which, since keys are never reused, cannot happen, but
+      // the list would still grow without bound across a long session.
+      const liveScopeKeys = new Set<string>();
+      for (const component of components) {
+        for (const scope of component.alpine?.scopes ?? []) liveScopeKeys.add(scope.key);
+      }
+      this.collapsedScopeKeys = this.collapsedScopeKeys.filter((key) => liveScopeKeys.has(key));
+
       const next: Record<string, string[]> = Object.create(null) as Record<string, string[]>;
       for (const [componentId, paths] of Object.entries(this.expanded)) {
         const snapshot = byId.get(componentId);
         if (snapshot === undefined) continue;
-        const kept = paths.filter((path) => statePathExists(snapshot.state, path));
+        const kept = paths.filter((path) => {
+          // An Alpine row survives while its scope does; a Livewire row
+          // survives while its property does. Two address spaces, one list.
+          const scopeKey = scopeKeyOfExpansionPath(path);
+          return scopeKey === null
+            ? statePathExists(snapshot.state, path)
+            : liveScopeKeys.has(scopeKey);
+        });
         if (kept.length > 0) next[componentId] = kept;
       }
       this.expanded = next;

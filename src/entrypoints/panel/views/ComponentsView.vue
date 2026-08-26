@@ -13,14 +13,15 @@
  */
 import { computed, reactive, ref, watch } from 'vue';
 import { joinPath } from '../../../shared/serialization';
+import AlpineScopes from '../components/AlpineScopes.vue';
 import StateNode from '../components/StateNode.vue';
-import CalloutBanner from '../components/ui/CalloutBanner.vue';
 import CopyButton from '../components/ui/CopyButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import IconButton from '../components/ui/IconButton.vue';
 import SearchField from '../components/ui/SearchField.vue';
 import SectionHeader from '../components/ui/SectionHeader.vue';
 import SplitPane from '../components/ui/SplitPane.vue';
+import StackedSplit from '../components/ui/StackedSplit.vue';
 import TextInput from '../components/ui/TextInput.vue';
 import WpButton from '../components/ui/WpButton.vue';
 import WpIcon from '../components/ui/WpIcon.vue';
@@ -34,8 +35,7 @@ import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
 import { canDispatchCommands, parseCallParams } from '../viewmodel/editing';
 import { deriveUncommitted } from '../viewmodel/uncommitted';
-import { bytes, shortId } from '../viewmodel/format';
-import { ALPINE_COMPONENT_MAX_BYTES } from '../../../shared/alpine';
+import { shortId } from '../viewmodel/format';
 import { NARROW_WIDTH, useContainerWidth } from '../components/ui/use-container-width';
 import { useListNav } from '../components/ui/use-list-nav';
 import { collapseTree, filterTree, flattenTree, hasChildren } from '../viewmodel/tree';
@@ -47,8 +47,10 @@ const ui = useUiStore();
 const commands = useCommandsStore();
 const connection = useConnectionStore();
 
-// The call/Alpine rail stacks under the state inspector once the detail pane
-// is too narrow to carry both — a 150px-wide state tree is not a state tree.
+// The call rail stacks under the state inspector once the detail pane is too
+// narrow to carry both — a 150px-wide state tree is not a state tree. It is
+// narrower than it was: since M5.2 it carries only the call form, because
+// Alpine scopes moved into the main column where their selectors are legible.
 const { width: detailWidth, bind: bindDetail } = useContainerWidth();
 const stackRail = computed(() => detailWidth.value < NARROW_WIDTH);
 
@@ -139,12 +141,6 @@ const uncommitted = computed(() =>
     : deriveUncommitted(selected.value.state, mirror.committedFor(selected.value.id)),
 );
 
-const alpineScopes = computed(() => selected.value?.alpine?.scopes ?? []);
-/** How many scopes gave up their values, and the budget that forced it. */
-const alpineOmitted = computed(
-  () => alpineScopes.value.filter((scope) => scope.data === undefined).length,
-);
-const alpineBudget = computed(() => bytes(ALPINE_COMPONENT_MAX_BYTES));
 const canDispatch = computed(() => canDispatchCommands(connection.status, connection.syncing));
 
 const stateJson = computed(() => {
@@ -233,21 +229,6 @@ function callMethod(): void {
   if (panel.call(componentId, draft.method.trim(), parsed.value)) draft.error = null;
 }
 
-function alpineScopeDepth(index: number): number {
-  const scopes = alpineScopes.value;
-  let depth = 0;
-  let parent = scopes[index]?.parentScope ?? null;
-  const seen = new Set<number>();
-  while (parent !== null && !seen.has(parent) && scopes[parent]) {
-    seen.add(parent);
-    depth += 1;
-    parent = scopes[parent]!.parentScope;
-  }
-  return depth;
-}
-
-const alpinePath = (scopeIndex: number, key: string): string =>
-  joinPath(joinPath('__alpine', scopeIndex), key);
 </script>
 
 <template>
@@ -477,7 +458,59 @@ const alpinePath = (scopeIndex: number, key: string): string =>
           class="flex min-h-0 flex-1"
           :class="stackRail ? 'flex-col overflow-auto' : ''"
         >
-          <section class="flex min-h-0 min-w-0 flex-1 flex-col">
+          <!-- State over Alpine scopes, sharing the column's height through a
+               divider the reader sets. Both want the full width: a Livewire
+               property path and an Alpine element selector are both long, and
+               neither reads in a 330px rail. Below a container-height
+               threshold the split becomes one scroll — see StackedSplit. -->
+          <StackedSplit
+            v-if="selected.alpine && selected.alpine.count > 0"
+            class="min-w-0 flex-1"
+            label="the state and Alpine panes"
+            :model-value="ui.prefs.splitComponentState"
+            :collapsed="ui.prefs.alpineCollapsed"
+            @update:model-value="ui.setSplit('splitComponentState', $event)"
+          >
+            <template #top>
+              <section class="flex min-h-0 min-w-0 flex-1 flex-col">
+                <SectionHeader
+                  title="State"
+                  :meta="`${stateEntries.length} ${stateEntries.length === 1 ? 'property' : 'properties'}`"
+                >
+                  <span
+                    v-if="uncommitted && uncommitted.values > 0"
+                    class="text-micro text-status-warning-text"
+                    title="changed here and not sent to the server yet"
+                    >· {{ uncommitted.values }} uncommitted
+                    {{ uncommitted.values === 1 ? 'value' : 'values' }}</span
+                  >
+                </SectionHeader>
+                <div class="min-h-0 flex-1 overflow-auto py-1 pl-2">
+                  <p v-if="stateEntries.length === 0" class="px-1 py-2 text-body text-text-secondary">
+                    No state captured for this component yet.
+                  </p>
+                  <StateNode
+                    v-for="[key, value] in stateEntries"
+                    :key="key"
+                    :component-id="selected.id"
+                    :name="key"
+                    :path="joinPath('', key)"
+                    :value="value"
+                    :badges="selected.badges"
+                    :depth="0"
+                    :uncommitted="uncommitted?.counts"
+                  />
+                </div>
+              </section>
+            </template>
+            <template #bottom>
+              <AlpineScopes :component-id="selected.id" :forest="selected.alpine" />
+            </template>
+          </StackedSplit>
+
+          <!-- No Alpine on this component: absence is not an empty state to
+               display (M4 §6f), so State simply takes the whole column. -->
+          <section v-else class="flex min-h-0 min-w-0 flex-1 flex-col">
             <SectionHeader
               title="State"
               :meta="`${stateEntries.length} ${stateEntries.length === 1 ? 'property' : 'properties'}`"
@@ -515,7 +548,7 @@ const alpinePath = (scopeIndex: number, key: string): string =>
             :class="
               stackRail
                 ? 'w-full shrink-0 border-t border-border-subtle'
-                : 'w-[330px] shrink-0 border-l border-border-subtle'
+                : 'w-[260px] shrink-0 border-l border-border-subtle'
             "
           >
             <SectionHeader title="Call a method" />
@@ -591,97 +624,6 @@ const alpinePath = (scopeIndex: number, key: string): string =>
               </p>
             </div>
 
-            <template v-if="selected.alpine && selected.alpine.count > 0">
-              <SectionHeader title="Alpine scopes" :meta="String(selected.alpine.count)" />
-              <div class="min-h-0 flex-1 overflow-auto px-2.5 py-2">
-                <p class="text-micro leading-[1.5] text-text-muted">
-                  Read-only — x-data scopes captured inside this component. Values are read through
-                  property access, so x-data getters run during capture. Freshness follows the
-                  Livewire lifecycle and observed interactions; purely programmatic changes appear
-                  at the next trigger.
-                </p>
-                <CalloutBanner
-                  v-if="selected.alpine.degraded === 'count'"
-                  tone="degraded"
-                  class="mt-2"
-                >
-                  Scope data and labels were omitted to stay within the capture budget.
-                </CalloutBanner>
-                <!-- Structure is never the thing that gets cut: over budget,
-                     the per-property cap tightens first and only the oversized
-                     values become stubs. -->
-                <CalloutBanner
-                  v-else-if="alpineOmitted === 0 && selected.alpine.valueCapBytes !== undefined"
-                  tone="degraded"
-                  class="mt-2"
-                >
-                  Values over {{ bytes(selected.alpine.valueCapBytes) }} were capped to fit the
-                  {{ alpineBudget }} per-component budget. Every key, type and scalar is here —
-                  only the large collections are shown as their type and size.
-                </CalloutBanner>
-                <!-- Which scopes went, and why those: the largest are dropped
-                     first, and nested scopes repeat their ancestors' keys, so
-                     the biggest is usually the most redundant rather than the
-                     most informative. -->
-                <CalloutBanner
-                  v-else-if="alpineOmitted > 0"
-                  tone="degraded"
-                  class="mt-2"
-                >
-                  {{ alpineScopes.length - alpineOmitted }} of {{ alpineScopes.length }} scopes kept
-                  their values. The {{ alpineOmitted }} largest gave theirs up to fit the
-                  {{ alpineBudget }} per-component budget — in a nested forest those repeat their
-                  ancestors' keys, so little unique data is lost.
-                </CalloutBanner>
-                <article
-                  v-for="scope in alpineScopes"
-                  :key="scope.index"
-                  class="mt-2 rounded-card border border-border-subtle bg-surface-raised p-2"
-                  :style="{ marginLeft: `${alpineScopeDepth(scope.index) * 12}px` }"
-                >
-                  <p class="flex items-baseline gap-2 font-mono text-small text-text-primary">
-                    <span class="wp-truncate">{{ scope.label }}</span>
-                    <span class="text-micro text-text-muted">scope {{ scope.index }}</span>
-                    <span class="ml-auto text-micro tabular-nums text-text-muted">{{
-                      bytes(scope.size)
-                    }}</span>
-                  </p>
-                  <p
-                    v-if="scope.data === undefined"
-                    class="mt-1 rounded-control bg-surface-inset px-1.5 py-1 text-micro text-text-secondary"
-                  >
-                    Values omitted — {{ bytes(scope.size) }} of the {{ alpineBudget }} budget.
-                  </p>
-                  <StateNode
-                    v-for="[key, value] in Object.entries(scope.data ?? {})"
-                    :key="key"
-                    :component-id="selected.id"
-                    :name="key"
-                    :path="alpinePath(scope.index, key)"
-                    :value="value"
-                    :badges="{}"
-                    :depth="0"
-                    :editable="false"
-                    :allow-inspect="false"
-                    :read-inspection-cache="false"
-                  />
-                  <!-- What this scope ADDS is its content; what it inherits is
-                       its parent's, shown there and not restated here. -->
-                  <p
-                    v-if="scope.inheritedKeys"
-                    class="mt-1 text-micro text-text-muted"
-                  >
-                    + {{ scope.inheritedKeys }} inherited from scope {{ scope.parentScope }}
-                  </p>
-                  <p
-                    v-if="scope.unreadKeys"
-                    class="mt-1 rounded-control bg-surface-inset px-1.5 py-1 text-micro text-text-secondary"
-                  >
-                    {{ scope.unreadKeys }} properties not captured (time budget).
-                  </p>
-                </article>
-              </div>
-            </template>
           </aside>
         </div>
       </template>

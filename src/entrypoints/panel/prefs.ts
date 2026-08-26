@@ -40,6 +40,11 @@ export interface PanelPrefs {
   splitComponents: number;
   splitEvents: number;
   splitRequests: number;
+  /** Height of the State pane above the Alpine scopes pane, in px (M5.2 §4).
+   * Only consulted when the detail pane is tall enough to be two panes. */
+  splitComponentState: number;
+  /** Alpine scopes collapsed to their section header. */
+  alpineCollapsed: boolean;
   /** Shared by Events and Timeline (M5 §3). */
   timestampMode: TimestampMode;
   /** Lifecycle rows are opt-in and off by default (M5 §3). */
@@ -57,6 +62,10 @@ export const DEFAULT_PREFS: PanelPrefs = {
   // distinguishing column: it truncates first while status, size, time and
   // the flag glyphs keep their width. 320 hands the detail ~110px more.
   splitRequests: 320,
+  // A little over half of a 900px undocked pane: State is what the view is
+  // for, and Alpine still gets room to be read rather than peeked at.
+  splitComponentState: 300,
+  alpineCollapsed: false,
   timestampMode: 'relative',
   showLifecycleEvents: false,
   // Lifecycle rows are opt-in here for the same reason they are in Events:
@@ -67,6 +76,7 @@ export const DEFAULT_PREFS: PanelPrefs = {
 
 /** Bounds keep a hand-edited or corrupted store from producing a broken UI. */
 const SPLIT_MIN = 180;
+const VSPLIT_MIN = 96;
 const SPLIT_MAX = 900;
 export const SLOW_REQUEST_MIN_MS = 100;
 export const SLOW_REQUEST_MAX_MS = 60_000;
@@ -90,6 +100,16 @@ export function coercePrefs(raw: unknown): PanelPrefs {
     if (typeof value === 'number' && Number.isFinite(value)) {
       next[key] = clamp(value, SPLIT_MIN, SPLIT_MAX);
     }
+  }
+
+  // A vertical split has its own floor: a pane shorter than a few rows is not
+  // a pane, and the horizontal SPLIT_MIN is far too generous for a height.
+  const stateHeight = source['splitComponentState'];
+  if (typeof stateHeight === 'number' && Number.isFinite(stateHeight)) {
+    next.splitComponentState = clamp(stateHeight, VSPLIT_MIN, SPLIT_MAX);
+  }
+  if (typeof source['alpineCollapsed'] === 'boolean') {
+    next.alpineCollapsed = source['alpineCollapsed'];
   }
 
   if (source['timestampMode'] === 'absolute' || source['timestampMode'] === 'relative') {
