@@ -9,7 +9,10 @@ Laravel 13 and expose equivalent core fixtures:
 - **EventBeacon** — dispatches a Livewire event
 - **CargoHold** — deep/oversized state, size-warning flows, and a deterministic failure
 - **Alpine-in-context markup** — nested scopes, getter/function/large values,
-  pure `x-model` state, `$wire` binding, and an observed CustomEvent
+  pure `x-model` state, `$wire` binding, and an observed CustomEvent. All three
+  `x-data` shapes a real app produces are present: an inline object literal, a
+  named `Alpine.data()` scope (`wireprobeManifest`), and a bare `x-data`
+  wrapper that owns nothing and exists only to host an `x-init`.
 
 `livewire-v4/` pins Livewire 4.3.3 and additionally includes **Semaphore** for
 v4 action cancellation, skipped-message, and multi-action coverage.

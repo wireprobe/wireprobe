@@ -24,4 +24,18 @@
             nested Alpine scope
         </div>
     </div>
+
+    {{-- The two shapes a real app produces that the fixture did not: a scope
+         registered with `Alpine.data()` (a NAME, which is what 40 of 75
+         `x-data` attributes in the field-test app are) and a bare `x-data`
+         wrapper that owns nothing and exists only to host an `x-init`. Both
+         are captured; the panel names the first and renders the second as
+         structure. --}}
+    <div id="alpine-bare-wrapper" x-data x-init="$nextTick(() => {})">
+        <div id="alpine-named-scope" x-data="wireprobeManifest">
+            <span data-named-value x-text="title"></span>
+            <button type="button" x-on:click="rename()">rename manifest</button>
+        </div>
+    </div>
+
 </div>

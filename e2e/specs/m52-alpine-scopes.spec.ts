@@ -126,14 +126,26 @@ test('every scope carries a key and its x-data name', async () => {
     const component = withAlpine(await components(peer));
     const scopes = component.alpine!.scopes;
 
-    expect(scopes.length).toBeGreaterThanOrEqual(2);
+    expect(scopes.length).toBeGreaterThanOrEqual(4);
     for (const scope of scopes) expect(scope.key.length).toBeGreaterThan(0);
     expect(new Set(scopes.map((scope) => scope.key)).size).toBe(scopes.length);
 
-    // The fixture's outer scope is an object literal; the nested one likewise.
-    // Both carry the expression verbatim — the panel decides how to show it.
-    expect(scopes.every((scope) => (scope.name ?? '').startsWith('{'))).toBe(true);
-    expect(scopes.some((scope) => scope.label.includes('alpine-livewire-scope'))).toBe(true);
+    // All three shapes an `x-data` takes, straight off a real page.
+    const named = scopes.find((scope) => scope.label.includes('alpine-named-scope'))!;
+    expect(named.name).toBe('wireprobeManifest'); // Alpine.data(): a NAME
+
+    const literal = scopes.find((scope) => scope.label.includes('alpine-livewire-scope'))!;
+    expect(literal.name!.startsWith('{')).toBe(true); // an expression, not a name
+    expect(literal.name).not.toContain('\n'); // whitespace collapsed
+
+    const bare = scopes.find((scope) => scope.label.includes('alpine-bare-wrapper'))!;
+    expect(bare.name).toBeUndefined(); // a bare x-data names nothing
+    // …and owns nothing but its binding marker, which is what makes it
+    // structure in the panel rather than an empty card.
+    expect(Object.keys(bare.data ?? {}).filter((key) => key !== '$wire')).toEqual([]);
+
+    // The selector is no longer clipped to three classes.
+    expect(named.label).toContain('#alpine-named-scope');
     expect(errors).toEqual([]);
   } finally {
     await context.close();

@@ -12,6 +12,21 @@
     </style>
 </head>
 <body>
+
+    {{-- Registered before Livewire injects Alpine, and OUTSIDE any component
+         root so a morph never re-runs it. `Alpine.data()` is the idiom that
+         gives a scope a name — the fixture's other scopes are inline object
+         literals, which are not names. --}}
+    <script>
+        document.addEventListener('alpine:init', () => {
+            window.Alpine.data('wireprobeManifest', () => ({
+                title: 'manifest',
+                crates: Array.from({ length: 40 }, (_, index) => ({ id: index, tag: 'crate-' + index })),
+                rename() { this.title = 'renamed manifest' },
+            }))
+        })
+    </script>
+
     <h1>Wireprobe demo — Livewire v4 fixtures</h1>
     <nav><a href="/second" wire:navigate>second page (wire:navigate)</a></nav>
 
