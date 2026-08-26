@@ -36,8 +36,25 @@
     <livewire:event-beacon />
     <livewire:beacon-relay />
     <livewire:cargo-hold />
+    <livewire:widget-bay />
 
     <livewire:semaphore />
+
+    {{-- A page-level widget handler, of the kind a jQuery plugin installs:
+         it lives outside every component so a morph never re-runs it, it
+         selects on `mouseup`, and it writes with a DEFERRED `$wire.set` —
+         no request, and no event any `wire:`/`x-on:` attribute declared. --}}
+    <script>
+        document.addEventListener('mouseup', (event) => {
+            const option = event.target.closest?.('#widget-bay-picker [data-widget-option]')
+            if (! option) return
+            const root = option.closest('[wire\\:id]')
+            if (! root) return
+            const value = option.getAttribute('data-widget-option')
+            window.Livewire.find(root.getAttribute('wire:id')).set('form.picked', value, false)
+            document.getElementById('widget-bay-label').textContent = value
+        })
+    </script>
 
     <div id="alpine-outside-livewire" x-data="{ outside: true }">
         Alpine scope outside every Livewire component (must be ignored)

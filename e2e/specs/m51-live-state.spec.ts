@@ -116,6 +116,15 @@ async function sync(peer: Page): Promise<PeerFrame> {
   return [...(await peerFrames(peer))].reverse().find((frame) => frame.kind === 'sync:full')!;
 }
 
+async function componentNamed(peer: Page, name: string): Promise<{ id: string; name: string }> {
+  const snapshot = await sync(peer);
+  const found = (snapshot.data?.components ?? []).find((component) =>
+    component.name.includes(name),
+  );
+  if (!found) throw new Error(`${name} is missing from the registry`);
+  return found;
+}
+
 async function contactForm(peer: Page): Promise<{ id: string; name: string }> {
   const snapshot = await sync(peer);
   const found = (snapshot.data?.components ?? []).find((component) =>
@@ -317,6 +326,120 @@ test('cmd:recapture fails only when the component is gone', async () => {
         )?.data,
       )
       .toMatchObject({ ok: false, error: 'component not found' });
+    expect(h.errors).toEqual([]);
+  } finally {
+    await h.context.close();
+  }
+});
+
+/**
+ * ADR-0007 — the reactive watch.
+ *
+ * `widget-bay` is the reported shape: a `wire:ignore` subtree owned by page
+ * JavaScript, and a component that declares NOTHING observable — no
+ * `wire:model`, no `wire:click`, no Alpine — so no listener the interaction
+ * observer could derive exists for it at all.
+ *
+ * This first test isolates the trigger by removing every other candidate:
+ * the write happens with no pointer input, no keystroke, and no event of any
+ * kind. Nothing but a subscription to the state itself can explain a
+ * `component:state` arriving.
+ */
+test('a deferred $wire.set behind wire:ignore reaches the panel with no event and no request', async () => {
+  const h = await launch();
+  try {
+    const bay = await componentNamed(h.peer, 'widget-bay');
+    await watch(h.peer, bay.id);
+    await expect
+      .poll(async () => (await peerFrames(h.peer)).some((frame) => frame.kind === 'cmd:result'))
+      .toBe(true);
+
+    const postsBefore = h.livewirePosts();
+    await clearPeer(h.peer);
+
+    await h.page.evaluate((id) => {
+      const wire = (window as typeof window & {
+        Livewire: { find: (id: string) => { set: (n: string, v: unknown, live: boolean) => void } };
+      }).Livewire.find(id);
+      wire.set('form.picked', 'gamma', false);
+    }, bay.id);
+
+    await expect
+      .poll(async () =>
+        (await stateEvents(h.peer)).some(
+          (event) =>
+            event.component?.id === bay.id &&
+            (event.component?.state?.['form'] as { picked?: string } | undefined)?.picked ===
+              'gamma',
+        ),
+      )
+      .toBe(true);
+
+    // Still nothing was sent — the whole point of watching a deferred write.
+    expect(h.livewirePosts()).toBe(postsBefore);
+    expect(h.errors).toEqual([]);
+  } finally {
+    await h.context.close();
+  }
+});
+
+/**
+ * The user-visible claim, and NOT a trigger assertion: a trusted click also
+ * produces a `click`, which other fixtures on this page declare, so the
+ * interaction path can explain this one on its own. (Measured: with the
+ * reactive watch absent, this test still passed and the one above failed.)
+ * The test above is the one that pins the trigger.
+ */
+test('the widget’s own mouseup selection reaches the panel, with zero requests', async () => {
+  const h = await launch();
+  try {
+    const bay = await componentNamed(h.peer, 'widget-bay');
+    await watch(h.peer, bay.id);
+    const postsBefore = h.livewirePosts();
+    await clearPeer(h.peer);
+
+    await h.page.click('#widget-bay-picker [data-widget-option="alpha"]');
+
+    await expect
+      .poll(async () =>
+        (await stateEvents(h.peer)).some(
+          (event) =>
+            (event.component?.state?.['form'] as { picked?: string } | undefined)?.picked ===
+            'alpha',
+        ),
+      )
+      .toBe(true);
+    // The widget rendered its own DOM, and the server heard nothing.
+    expect(await h.page.textContent('#widget-bay-label')).toBe('alpha');
+    expect(await h.page.textContent('#widget-bay-committed')).toBe('—');
+    expect(h.livewirePosts()).toBe(postsBefore);
+    expect(h.errors).toEqual([]);
+  } finally {
+    await h.context.close();
+  }
+});
+
+test('an unwatched component’s invisible write stays invisible', async () => {
+  const h = await launch();
+  try {
+    const bay = await componentNamed(h.peer, 'widget-bay');
+    // Watch something else: the at-most-one rule has to survive the reactive
+    // path, or a page full of widgets would re-read all of them.
+    const form = await contactForm(h.peer);
+    await watch(h.peer, form.id);
+    await clearPeer(h.peer);
+
+    await h.page.evaluate((id) => {
+      const wire = (window as typeof window & {
+        Livewire: { find: (id: string) => { set: (n: string, v: unknown, live: boolean) => void } };
+      }).Livewire.find(id);
+      wire.set('form.picked', 'delta', false);
+    }, bay.id);
+    await h.page.waitForTimeout(500);
+
+    expect((await stateEvents(h.peer)).filter((event) => event.component?.id === bay.id)).toEqual(
+      [],
+    );
     expect(h.errors).toEqual([]);
   } finally {
     await h.context.close();
