@@ -258,8 +258,13 @@ some other scope's values.
 - On a component with several scopes, all but the first start collapsed.
   Opening one is a click, and a re-read never closes it again.
 - **Re-read** re-captures the scopes now. Wireprobe normally re-captures when
-  Livewire does something or when you interact with the component, so state
-  changed by a timer with no interaction at all can be stale until you ask.
+  you select the component, when Livewire does something to it, and when you
+  interact with it — so state changed by a timer with no interaction at all
+  can be stale until you ask.
+- Scopes are re-captured for the component you have **selected**, and only
+  that one. Selecting a component captures it fresh, so what you see when you
+  open it is what it is; a component you are not looking at is left alone,
+  which is also what keeps Wireprobe from running its `x-data` getters.
 
 ### What is captured, and what is not
 

@@ -1,6 +1,13 @@
-/** M4 shared e2e: Alpine-in-context on both Livewire majors. */
+/**
+ * M4 shared e2e: Alpine-in-context on both Livewire majors.
+ *
+ * Scope refreshes now follow the panel's selection (ADR-0008), so the refresh
+ * assertions here need a real panel Port to select with — and the negative
+ * case, no selection meaning no refresh, is asserted alongside it.
+ */
 
 import { chromium, expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { openPanelPeer, send } from './peer';
 import { fileURLToPath } from 'node:url';
 
 const DIST = fileURLToPath(new URL('../../.output/chrome-mv3', import.meta.url));
@@ -95,6 +102,22 @@ test('captures only in-component Alpine scopes and refreshes pure x-model state'
     })).toBe(true);
     expect(JSON.stringify(await page.evaluate(() => window.__wpM4AlpineFrames)))
       .not.toContain('alpine-outside-livewire');
+
+    // Read the id before clearing: `component:init` is where it lives.
+    const beaconId = (await events(page)).find((event) =>
+      event.type === 'component:init' && event.component?.alpine)?.component?.id;
+    expect(beaconId).toBeDefined();
+
+    // Nothing is selected yet, so nothing is refreshed: capturing a component
+    // no reader has open would run its getters for an event no pane renders.
+    await clear(page);
+    await page.getByLabel('Alpine-only value').fill('changed-with-nothing-selected');
+    await page.waitForTimeout(400);
+    expect((await events(page)).filter((event) => event.type === 'alpine:scopes')).toEqual([]);
+
+    // Select it, the way the panel does, and the interaction refresh is back.
+    const peer = await openPanelPeer(context);
+    await send(peer, { pv: 1, kind: 'cmd:watch', data: { id: 'w1', componentId: beaconId } });
 
     await clear(page);
     await page.getByLabel('Alpine-only value').fill('changed-without-livewire');

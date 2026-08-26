@@ -145,8 +145,10 @@ watch(
         Inspect.
       </p>
       <p class="mt-1.5 text-small leading-[1.45] text-text-secondary">
-        Freshness follows the Livewire lifecycle and observed interactions; a purely
-        programmatic change appears at the next trigger, or when you press Re-read.
+        Scopes are captured when you select this component, and re-captured while it
+        stays selected — on the Livewire lifecycle and on observed interactions. A
+        purely programmatic change appears at the next trigger, or when you press
+        Re-read.
       </p>
     </div>
 

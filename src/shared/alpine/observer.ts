@@ -6,10 +6,11 @@
  * component the panel currently watches — a debounced re-read of live Livewire
  * state.
  *
- * The two refresh paths keep separate gates on purpose. Alpine capture stays
- * behind `hasAlpine` and its existing scope (§3.2 is permanent); the state
- * re-read is gated on the watched id alone, because a Livewire form with no
- * Alpine on it is exactly the case that had no observer at all before M5.1.
+ * Both refresh paths are now bounded by the SAME thing: the one component the
+ * panel has selected (ADR-0008). Alpine capture keeps its `hasAlpine` gate on
+ * top of that, because a component with no `x-data` has nothing to capture;
+ * the state re-read has only the watch, because a Livewire form with no Alpine
+ * on it is exactly the case that had no observer at all before M5.1.
  *
  * The watched component gets a SECOND trigger the DOM cannot declare: a
  * reactive subscription to its Livewire state (`LiveStateWatcher`), which
@@ -217,8 +218,14 @@ export class AlpineInteractionObserver {
       this.clearTimer(this.stateTimer);
       this.stateTimer = undefined;
     }
+    for (const timer of this.refreshTimers.values()) this.clearTimer(timer);
+    this.refreshTimers.clear();
     this.watchedId = componentId;
     this.stateWatcher.watch(componentId);
+    // Selecting a component IS the request to see it: capture its scopes now
+    // rather than leave the pane on whatever the last trigger left behind.
+    // This is what makes narrowing the other triggers safe (ADR-0008).
+    if (componentId !== null) this.refresh(componentId);
   }
 
   /** True where the reactive watch is installed rather than only interaction
@@ -267,7 +274,9 @@ export class AlpineInteractionObserver {
         break;
       case 'morph:done':
         this.rescan();
-        this.markForRefresh(event.componentId);
+        // Same bound as interaction: a morph in a component nobody is looking
+        // at re-captures nothing, and selecting it captures it fresh.
+        if (event.componentId === this.watchedId) this.markForRefresh(event.componentId);
         break;
       default:
         break;
@@ -285,13 +294,13 @@ export class AlpineInteractionObserver {
       const componentId = root?.getAttribute('wire:id') ?? null;
       if (!componentId) return;
 
-      // Independent gates: a watched component with no Alpine gets the state
-      // re-read and nothing else; an Alpine component that is not watched
-      // behaves exactly as it did before M5.1.
-      if (componentId === this.watchedId) this.markForStateReread(componentId);
-      if (!this.registry.hasAlpine(componentId)) return;
-
-      this.markForRefresh(componentId);
+      // Refreshes are for the component on screen. The timeline is not: a
+      // `dom:event` row is history, and history does not depend on what the
+      // reader happens to have selected when it happens (ADR-0008).
+      if (componentId === this.watchedId) {
+        this.markForStateReread(componentId);
+        if (this.registry.hasAlpine(componentId)) this.markForRefresh(componentId);
+      }
       if (!this.timelineNames.has(event.type) || !(event instanceof CustomEvent)) return;
       this.emitCustomEvent(event, componentId, target!);
     } catch {

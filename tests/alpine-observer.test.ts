@@ -51,7 +51,7 @@ function harness(options: ConstructorParameters<typeof AlpineInteractionObserver
   const events: NormalizedEvent[] = [];
   active = new AlpineInteractionObserver(registry, (event) => events.push(event), options);
   active.install();
-  return { registry, events, setValue: (next: string) => { value = next; } };
+  return { registry, events, observer: active, setValue: (next: string) => { value = next; } };
 }
 
 describe('DOM-declared observation and Alpine refresh', () => {
@@ -65,6 +65,9 @@ describe('DOM-declared observation and Alpine refresh', () => {
 
   it('uses native events for debounced refresh but never emits them as dom:event', async () => {
     const h = harness();
+    // Refreshes follow the selection now (ADR-0008); the timeline does not.
+    h.observer.setWatched('c1');
+    h.events.length = 0;
     h.setValue('after');
     document.querySelector('#inside')!.dispatchEvent(new Event('input', { bubbles: true }));
     await vi.advanceTimersByTimeAsync(50);
@@ -93,8 +96,10 @@ describe('DOM-declared observation and Alpine refresh', () => {
     expect(event.defaultPrevented).toBe(false);
     expect(EventTarget.prototype.dispatchEvent).toBe(dispatchBefore);
     expect(Event.prototype.preventDefault).toBe(preventBefore);
+    // The row landed with nothing selected: a timeline entry is history, and
+    // history does not depend on what the reader had open (ADR-0008).
     await vi.advanceTimersByTimeAsync(50);
-    expect(h.events.some((item) => item.type === 'alpine:scopes')).toBe(true);
+    expect(h.events.some((item) => item.type === 'alpine:scopes')).toBe(false);
   });
 
   it('drops excess CustomEvents with a count surfaced on the next window row', () => {

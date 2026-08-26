@@ -178,21 +178,41 @@ describe('re-reading the watched component', () => {
   });
 });
 
-describe('the Alpine gate is untouched (§3.2 stays permanent)', () => {
-  it('refreshes Alpine for an unwatched Alpine component and emits no state re-read', async () => {
+describe('both refresh paths follow the selection (ADR-0008)', () => {
+  it('refreshes nothing for an unwatched Alpine component', async () => {
     const h = harness({ alpine: true });
     h.type('#email', 'typed');
     await vi.advanceTimersByTimeAsync(50);
-    expect(h.events.filter((event) => event.type === 'alpine:scopes')).toHaveLength(1);
+    // The scopes belong to a component nobody has open: capturing them would
+    // run its getters and emit an event the panel would never render.
+    expect(h.events.filter((event) => event.type === 'alpine:scopes')).toHaveLength(0);
     expect(h.states()).toHaveLength(0);
+  });
+
+  it('captures on selection, so the pane is right the moment it opens', async () => {
+    const h = harness({ alpine: true });
+    h.observer.setWatched('form');
+    expect(h.events.filter((event) => event.type === 'alpine:scopes')).toHaveLength(1);
   });
 
   it('runs both paths for a watched Alpine component', async () => {
     const h = harness({ alpine: true });
     h.observer.setWatched('form');
+    h.events.length = 0;
     h.type('#email', 'typed');
     await vi.advanceTimersByTimeAsync(50);
     expect(h.events.filter((event) => event.type === 'alpine:scopes')).toHaveLength(1);
     expect(h.states()).toHaveLength(1);
+  });
+
+  it('stops refreshing a component once the selection moves away', async () => {
+    const h = harness({ alpine: true });
+    h.observer.setWatched('form');
+    h.observer.setWatched('other');
+    h.events.length = 0;
+    h.type('#email', 'typed');
+    await vi.advanceTimersByTimeAsync(50);
+    expect(h.events.filter((event) => event.type === 'alpine:scopes')).toHaveLength(0);
+    expect(h.states()).toHaveLength(0);
   });
 });
