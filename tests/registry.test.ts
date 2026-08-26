@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ComponentRegistry, type LiveComponent } from '../src/adapters/livewire/registry';
+import { resetScopeKeys, scopeKeyFor } from '../src/shared/alpine';
 
 const attr = (data: Record<string, unknown>, name?: string): string =>
   JSON.stringify({ data, memo: { name } }).replace(/"/g, '&quot;');
@@ -183,5 +184,66 @@ describe('component registry (spec §2.1, M2 §3)', () => {
     const snaps = registry.snapshots();
     expect(snaps.map((s) => s.id)).toEqual(['p1', 'c2', 'r2']);
     expect(registry.snapshotOf('c2')!.parentId).toBe('p1');
+  });
+});
+
+describe('scope addressing (M5.2 §3)', () => {
+  let registry: ComponentRegistry;
+
+  beforeEach(() => {
+    resetScopeKeys();
+    mountFixturePage();
+    registry = new ComponentRegistry();
+    registry.observe(live('p1', { threshold: 5 }));
+    registry.observe(live('c1', { label: 'x', status: 'a' }));
+  });
+
+  it('hands back the live root element, and null for an id it never saw', () => {
+    expect(registry.rootOf('p1')).toBe(document.querySelector('[wire\\:id="p1"]'));
+    expect(registry.rootOf('nope')).toBeNull();
+  });
+
+  it('outlines the one x-data element a scope key names, labelled by its x-data', () => {
+    const root = document.querySelector('[wire\\:id="p1"]')!;
+    const scope = document.createElement('div');
+    scope.setAttribute('x-data', 'invoiceTaxes');
+    root.appendChild(scope);
+    const key = scopeKeyFor(scope);
+
+    const targets = registry.overlayTargets('p1', key);
+    expect(targets).toHaveLength(1);
+    expect(targets[0]!.element).toBe(scope);
+    expect(targets[0]!.name).toBe('invoiceTaxes');
+    expect(targets[0]!.componentId).toBe('p1');
+    expect(targets[0]!.isContainer).toBe(false);
+  });
+
+  it('falls back to the element selector when the x-data names nothing', () => {
+    const root = document.querySelector('[wire\\:id="p1"]')!;
+    const scope = document.createElement('div');
+    scope.setAttribute('x-data', '');
+    scope.className = 'card invoice-details';
+    root.appendChild(scope);
+
+    expect(registry.overlayTargets('p1', scopeKeyFor(scope))[0]!.name)
+      .toBe('div.card.invoice-details');
+  });
+
+  it('returns nothing for an unknown scope, an unknown component, or a scope in another component', () => {
+    const root = document.querySelector('[wire\\:id="p1"]')!;
+    const scope = document.createElement('div');
+    scope.setAttribute('x-data', 'a');
+    root.appendChild(scope);
+    const key = scopeKeyFor(scope);
+
+    expect(registry.overlayTargets('p1', 'sNope')).toEqual([]);
+    expect(registry.overlayTargets('nope', key)).toEqual([]);
+    // The scope belongs to p1; asking c1 for it must not resolve.
+    expect(registry.overlayTargets('c1', key)).toEqual([]);
+  });
+
+  it('leaves the component-wide targets untouched when no scope is given', () => {
+    expect(registry.overlayTargets('p1').map((t) => t.componentId)).toEqual(['p1']);
+    expect(registry.overlayTargets('all').map((t) => t.componentId)).toEqual(['p1', 'c1']);
   });
 });

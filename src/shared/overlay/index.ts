@@ -96,7 +96,7 @@ export class PageOverlay {
   private current: string | null = null;
 
   constructor(
-    private readonly resolve: (target: string) => OverlayTarget[],
+    private readonly resolve: (target: string, scope?: string) => OverlayTarget[],
     host: OverlayHost = {},
   ) {
     this.doc = host.document ?? globalThis.document;
@@ -116,16 +116,23 @@ export class PageOverlay {
    * the boolean into a `cmd:result`, and a broken page must never break the
    * agent.
    */
-  apply(target: string, scroll = false): boolean {
+  apply(target: string, scroll = false, scope?: string): boolean {
     try {
       if (target === HIGHLIGHT_NONE) {
         this.clear();
         return true;
       }
 
-      const targets = this.resolve(target).slice(0, MAX_TARGETS);
+      const targets = this.resolve(target, scope).slice(0, MAX_TARGETS);
+      // An unresolvable scope is a scope that has left the page. Drawing
+      // nothing and reporting failure is the honest outcome; drawing the
+      // whole component instead would answer a question nobody asked.
+      if (scope !== undefined && targets.length === 0) {
+        this.clear();
+        return false;
+      }
       this.render(targets);
-      this.current = target;
+      this.current = scope === undefined ? target : `${target}\u0000${scope}`;
 
       // Only highlight-all persists unasserted; a single highlight (hover or
       // the detail-header toggle) must be re-sent by a living panel.

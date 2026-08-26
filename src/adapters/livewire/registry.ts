@@ -22,7 +22,8 @@ import type {
   JsonRecord,
   RegistryScan,
 } from '../../protocol';
-import { elementLabel } from '../../shared/dom/element-label';
+import { alpineScopeName, resolveScopeElement } from '../../shared/alpine';
+import { elementLabel, scopeSelector } from '../../shared/dom/element-label';
 import type { OverlayTarget } from '../../shared/overlay';
 import { HIGHLIGHT_ALL } from '../../shared/overlay';
 import { serializeState } from '../../shared/serialization';
@@ -190,7 +191,27 @@ export class ComponentRegistry {
    * An unknown id yields an empty list, which renders as "nothing highlighted"
    * rather than an error.
    */
-  overlayTargets(target: string): OverlayTarget[] {
+  overlayTargets(target: string, scope?: string): OverlayTarget[] {
+    // A scope narrows the outline to one `x-data` element INSIDE the named
+    // component (M5.2 §3). It is never a sentinel: 'all' plus a scope key
+    // would mean "this scope in every component", which is not a thing.
+    if (scope !== undefined) {
+      const entry = this.entries.get(target);
+      const root = entry?.live.el;
+      if (!entry || !root) return [];
+      const element = resolveScopeElement(root, scope);
+      if (!element) return [];
+      return [{
+        componentId: entry.id,
+        name: alpineScopeName(element) ?? scopeSelector(element),
+        element,
+        // Always tinted: a scope is a leaf as far as the overlay is concerned,
+        // and the fill is what makes a small one findable on a busy page.
+        isContainer: false,
+        order: entry.order,
+      }];
+    }
+
     const parents = new Set<string>();
     for (const entry of this.entries.values()) {
       if (entry.parentId !== null) parents.add(entry.parentId);
@@ -210,6 +231,12 @@ export class ComponentRegistry {
         isContainer: parents.has(entry.id),
         order: entry.order,
       }));
+  }
+
+  /** The live root element for one component, or null. The scope-addressed
+   * command path resolves against this and nothing else. */
+  rootOf(id: string): Element | null {
+    return this.entries.get(id)?.live.el ?? null;
   }
 
   hasAlpine(id: string): boolean {

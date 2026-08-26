@@ -60,8 +60,25 @@ function harness(options: { bodyIsComponent?: boolean } = {}) {
     matchMedia: () => ({ matches: false }),
   } as unknown as Window;
 
+  // One `x-data` scope inside the leaf component, addressed by key — the
+  // shape `registry.overlayTargets(target, scope)` produces.
+  const scopeElement = document.createElement('div');
+  scopeElement.setAttribute('x-data', 'invoiceTaxes');
+  leaf.appendChild(scopeElement);
+
   const overlay = new PageOverlay(
-    (target) => {
+    (target, scope) => {
+      if (scope !== undefined) {
+        return target === 'a1B2c3' && scope === 's9'
+          ? [{
+              componentId: 'a1B2c3',
+              name: 'invoiceTaxes',
+              element: scopeElement,
+              isContainer: false,
+              order: 2,
+            }]
+          : [];
+      }
       if (target === HIGHLIGHT_ALL) return Object.values(targets);
       const found = targets[target];
       return found ? [found] : [];
@@ -86,6 +103,7 @@ function harness(options: { bodyIsComponent?: boolean } = {}) {
     parent,
     child,
     leaf,
+    scopeElement,
     timers,
     listeners,
     removed,
@@ -276,5 +294,27 @@ describe('label placement', () => {
       expect(Number.parseInt(label.style.left, 10)).toBeGreaterThanOrEqual(0);
       expect(Number.parseInt(label.style.top, 10)).toBeGreaterThanOrEqual(0);
     }
+  });
+});
+
+describe('scope-addressed highlight', () => {
+  it('outlines one x-data element and labels it with its x-data name', () => {
+    expect(h.overlay.apply('a1B2c3', false, 's9')).toBe(true);
+    expect(h.outlines()).toHaveLength(1);
+    // Name then short component id, the same two parts every overlay label has.
+    expect(h.labels()[0]!.textContent).toBe('invoiceTaxesa1B2c3');
+  });
+
+  it('refuses a scope that is no longer on the page instead of falling back to its component', () => {
+    expect(h.overlay.apply('a1B2c3', false, 'sGone')).toBe(false);
+    expect(h.markers()).toHaveLength(0); // never the whole component instead
+    expect(h.overlay.asserted).toBeNull();
+  });
+
+  it('expires like any single highlight, so a dead panel leaves nothing behind', () => {
+    h.overlay.apply('a1B2c3', false, 's9');
+    expect(h.overlay.asserted).not.toBeNull();
+    h.fire(HOVER_TTL_MS);
+    expect(h.markers()).toHaveLength(0);
   });
 });

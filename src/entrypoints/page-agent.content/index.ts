@@ -22,6 +22,7 @@ import { createV4Adapter } from '../../adapters/livewire/v4';
 import type { Frame, LivewireVersion, NormalizedEvent } from '../../protocol';
 import {
   agentAnnounce,
+  alpineScopes,
   cmdResult,
   componentInit,
   isCommandFrame,
@@ -42,6 +43,8 @@ import {
   captureAlpineScopes,
   projectEventForReplay,
   readAlpineVersion,
+  readScopePath,
+  SCOPE_GONE,
 } from '../../shared/alpine';
 import { installLifecycleListeners } from '../../shared/lifecycle';
 import { PageOverlay } from '../../shared/overlay';
@@ -159,12 +162,51 @@ export default defineContentScript({
           alpineObserver?.setWatched(frame.data.componentId);
           post(cmdResult(frame.data.id, true));
         } else if (frame.kind === 'cmd:highlight') {
-          // Version-independent, so it never reaches a version adapter.
-          const ok = overlay.apply(frame.data.target, frame.data.scroll === true);
+          // Version-independent, so it never reaches a version adapter. With a
+          // scope key the outline narrows to that `x-data` element (M5.2 §3).
+          const ok = overlay.apply(
+            frame.data.target,
+            frame.data.scroll === true,
+            frame.data.scope,
+          );
           post(
             ok
               ? cmdResult(frame.data.id, true)
-              : cmdResult(frame.data.id, false, undefined, 'highlight failed locally'),
+              : cmdResult(
+                  frame.data.id,
+                  false,
+                  undefined,
+                  frame.data.scope === undefined ? 'highlight failed locally' : SCOPE_GONE,
+                ),
+          );
+        } else if (frame.kind === 'cmd:recapture') {
+          // The read the observer already performs on interaction, on the
+          // user's schedule instead of the page's (M5.2 §6). Version-
+          // independent, and never a polling surface.
+          const scopes = registry.refreshAlpine(frame.data.componentId);
+          if (scopes) emit(alpineScopes(Date.now(), frame.data.componentId, scopes));
+          post(
+            scopes
+              ? cmdResult(frame.data.id, true)
+              : cmdResult(frame.data.id, false, undefined, 'no Alpine scopes on this component'),
+          );
+        } else if (frame.kind === 'cmd:inspect' && frame.data.scope !== undefined) {
+          // A scope-addressed inspect resolves through Alpine, not `$wire`,
+          // so it is answered here and never reaches a version adapter
+          // (ADR-0005 §3).
+          const root = registry.rootOf(frame.data.componentId);
+          const read = root
+            ? readScopePath(
+                root,
+                frame.data.scope,
+                frame.data.path,
+                (window as { Alpine?: unknown }).Alpine as never,
+              )
+            : ({ ok: false, error: 'component not found' } as const);
+          post(
+            read.ok
+              ? cmdResult(frame.data.id, true, read.value)
+              : cmdResult(frame.data.id, false, undefined, read.error),
           );
         } else if (isCommandFrame(frame)) {
           // Connection-scoped commands bypass batching/replay entirely.
