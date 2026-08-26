@@ -28,7 +28,7 @@ import WpIcon from '../components/ui/WpIcon.vue';
 import WpToggle from '../components/ui/WpToggle.vue';
 import { DOC_ANCHORS, docsUrl } from '../docs';
 import { MAX_CONCURRENT } from '../auto-refresh';
-import { panel } from '../port';
+import { highlights, panel } from '../port';
 import { useCommandsStore } from '../stores/commands';
 import { useConnectionStore } from '../stores/connection';
 import { useMirrorStore } from '../stores/mirror';
@@ -210,7 +210,9 @@ function refreshComponent(): void {
 }
 
 function locate(): void {
-  if (selected.value) panel.highlight(selected.value.id, true);
+  // Through the driver, not the port: it owns the overlay, and anything drawn
+  // around it is replaced by its heartbeat within a second.
+  if (selected.value) highlights.locate(selected.value.id);
 }
 
 function callMethod(): void {

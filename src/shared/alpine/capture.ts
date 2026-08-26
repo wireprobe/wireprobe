@@ -277,8 +277,16 @@ export function captureAlpineScopes(
       // the same binding by construction within one component.
       const isInherited =
         key in parent.raw && (key === '$wire' || parent.raw[key] === frame.raw[key]);
-      if (isInherited) inherited += 1;
-      else own[key] = frame.raw[key];
+      if (!isInherited) {
+        own[key] = frame.raw[key];
+        continue;
+      }
+      // Deduped, but NOT counted: `$wire` is a binding marker, not a key the
+      // author wrote, and the panel renders it once for the whole component
+      // rather than per scope. Counting it gave every child of a bare `x-data`
+      // wrapper a "1 inherited" link that revealed nothing when opened —
+      // field-reported 2026-08-26.
+      if (key !== '$wire') inherited += 1;
     }
     frame.raw = own;
     frame.inheritedKeys = inherited;

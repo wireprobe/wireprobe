@@ -81,6 +81,50 @@ describe('Components Alpine-in-context section', () => {
     rendered.unmount();
   });
 
+  it('offers the inherited reveal only when there is something to reveal', async () => {
+    // Field-reported: a child of a bare `x-data` showed "Show 1 inherited"
+    // that revealed nothing, because the one key was the `$wire` marker the
+    // panel never renders. The agent no longer counts it; the panel also
+    // refuses to offer a control it cannot honour.
+    const parent = {
+      componentId: 'c1', index: 0, key: 's1', parentScope: null,
+      label: 'div', size: 40,
+      data: { $wire: { __wireprobe_alpine: 'wire', componentId: 'c1' } },
+    };
+    const child = {
+      componentId: 'c1', index: 1, key: 's2', parentScope: 0,
+      label: 'div.card', name: 'invoiceClient', size: 60,
+      inheritedKeys: 1, data: { busy: false },
+    };
+    const rendered = await render({
+      ...snapshot(false),
+      alpine: { count: 2, degraded: 'none' as const, scopes: [parent, child] },
+    } as ComponentSnapshot);
+    expect(rendered.text()).toContain('invoiceClient');
+    expect(rendered.text()).not.toContain('inherited from');
+    rendered.unmount();
+  });
+
+  it('says why when an ancestor gave its values up and cannot supply them', async () => {
+    const parent = {
+      componentId: 'c1', index: 0, key: 's1', parentScope: null,
+      label: 'div.card.invoice-details', name: 'invoiceDetails', size: 20_000,
+    };
+    const child = {
+      componentId: 'c1', index: 1, key: 's2', parentScope: 0,
+      label: 'fieldset', name: 'invoiceTaxes', size: 900,
+      inheritedKeys: 15, data: { vat: 24 },
+    };
+    const rendered = await render({
+      ...snapshot(false),
+      alpine: { count: 2, degraded: 'partial' as const, scopes: [parent, child] },
+    } as ComponentSnapshot);
+    expect(rendered.text()).toContain('15 inherited from invoiceDetails');
+    expect(rendered.text()).toContain('values were omitted');
+    expect(rendered.text()).not.toContain('Show 15 inherited');
+    rendered.unmount();
+  });
+
   it('renders no Alpine section at all when the optional field is absent', async () => {
     const rendered = await render(snapshot(false));
     expect(rendered.text()).not.toContain('Alpine scopes');

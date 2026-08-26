@@ -33,6 +33,7 @@ import { useMirrorStore } from './stores/mirror';
 import { useUiStore } from './stores/ui';
 import { canDispatchCommands } from './viewmodel/editing';
 import { deriveUncommitted } from './viewmodel/uncommitted';
+import { HighlightDriver } from './highlight';
 import { WatchDriver } from './watch';
 
 type Port = ReturnType<typeof browser.runtime.connect>;
@@ -112,6 +113,17 @@ export const panel: PanelConnection = {
 
 /** Shared by the shell (selection, visibility) and the re-sync path below. */
 export const watched = new WatchDriver(panel);
+
+/**
+ * The ONE writer of the on-page overlay, shared by the shell's ambient
+ * highlight and by every Locate — component or Alpine scope. Anything that
+ * draws around it gets overwritten by this driver's heartbeat within a second
+ * (see ./highlight.ts).
+ */
+export const highlights = new HighlightDriver(panel, {
+  setTimer: (callback, delay) => globalThis.setTimeout(callback, delay) as unknown as number,
+  clearTimer: (timer) => globalThis.clearTimeout(timer),
+});
 
 export function startPanelConnection(): PanelConnection {
   const connection = useConnectionStore();

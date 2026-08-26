@@ -19,8 +19,7 @@ import SegmentedControl from './components/ui/SegmentedControl.vue';
 import WpButton from './components/ui/WpButton.vue';
 import WpIcon from './components/ui/WpIcon.vue';
 import { COMPACT_HEADER_WIDTH, useContainerWidth } from './components/ui/use-container-width';
-import { HighlightDriver } from './highlight';
-import { panel, watched } from './port';
+import { highlights, panel, watched } from './port';
 import { useCommandsStore } from './stores/commands';
 import { useConnectionStore } from './stores/connection';
 import { useMirrorStore } from './stores/mirror';
@@ -156,14 +155,9 @@ watch(
 
 // --- on-page highlight -----------------------------------------------------
 
-const highlight = new HighlightDriver(panel, {
-  setTimer: (callback, delay) => window.setTimeout(callback, delay),
-  clearTimer: (timer) => window.clearTimeout(timer),
-});
-
 watch(
   () => ui.highlightTarget(),
-  (next) => highlight.set(next?.target ?? null),
+  (next) => highlights.set(next?.target ?? null),
   { deep: true },
 );
 
@@ -177,7 +171,7 @@ function onVisibilityChange(): void {
     watched.reassert(ui.selectedComponentId);
     return;
   }
-  highlight.stop();
+  highlights.stop();
   ui.setHovered(null);
   ui.setHighlightAll(false);
   autoRefresh.stopAll();
@@ -253,12 +247,12 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange);
-  highlight.stop();
+  highlights.stop();
   autoRefresh.stopAll();
   watched.clear();
 });
 
-defineExpose({ autoRefresh, toggleAutoRefresh, highlight });
+defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
 </script>
 
 <template>

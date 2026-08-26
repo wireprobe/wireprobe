@@ -5,13 +5,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { HighlightDriver, REASSERT_INTERVAL_MS } from '../src/entrypoints/panel/highlight';
 
 function harness() {
-  const sent: { target: string; scroll?: boolean }[] = [];
+  const sent: { target: string; scroll?: boolean; scope?: string }[] = [];
   const timers = new Map<number, () => void>();
   let next = 1;
   const driver = new HighlightDriver(
     {
-      highlight: (target, scroll) => {
-        sent.push({ target, ...(scroll !== undefined ? { scroll } : {}) });
+      highlight: (target, scroll, scope) => {
+        sent.push({
+          target,
+          ...(scroll !== undefined ? { scroll } : {}),
+          ...(scope !== undefined ? { scope } : {}),
+        });
         return true;
       },
     },
@@ -116,5 +120,56 @@ describe('highlight driver', () => {
     beat();
     // Only the initial assert and the clear.
     expect(h.sent).toEqual([{ target: 'lNqXz7' }, { target: 'none' }]);
+  });
+});
+
+describe('scope-narrowed highlight (M5.2 §3)', () => {
+  it('keeps the scope on every heartbeat — the defect was the beat widening it', () => {
+    const h = harness();
+    h.driver.locate('c1', 's7');
+    expect(h.sent).toEqual([{ target: 'c1', scroll: true, scope: 's7' }]);
+
+    // The field report in one assertion: within a second the outline used to
+    // become the whole component, because the beat re-sent the bare target.
+    h.beat();
+    h.beat();
+    expect(h.sent.slice(1)).toEqual([
+      { target: 'c1', scope: 's7' },
+      { target: 'c1', scope: 's7' },
+    ]);
+    expect(h.driver.assertedScope).toBe('s7');
+  });
+
+  it('an ambient component assertion widens the outline back out', () => {
+    const h = harness();
+    h.driver.locate('c1', 's7');
+    h.sent.length = 0;
+
+    // Same component id — the early return must NOT swallow this, or the
+    // scope would silently outlive the assertion that replaced it.
+    h.driver.set('c1');
+    expect(h.sent).toEqual([{ target: 'c1' }]);
+    expect(h.driver.assertedScope).toBeUndefined();
+    h.beat();
+    expect(h.sent[1]).toEqual({ target: 'c1' });
+  });
+
+  it('clears the scope with everything else when the panel goes away', () => {
+    const h = harness();
+    h.driver.locate('c1', 's7');
+    h.driver.stop();
+    expect(h.sent.at(-1)).toEqual({ target: 'none' });
+    expect(h.driver.asserted).toBeNull();
+    expect(h.driver.assertedScope).toBeUndefined();
+    h.beat();
+    expect(h.sent.at(-1)).toEqual({ target: 'none' }); // no beat after stop
+  });
+
+  it('a component locate carries no scope', () => {
+    const h = harness();
+    h.driver.locate('c1');
+    expect(h.sent).toEqual([{ target: 'c1', scroll: true }]);
+    h.beat();
+    expect(h.sent[1]).toEqual({ target: 'c1' });
   });
 });

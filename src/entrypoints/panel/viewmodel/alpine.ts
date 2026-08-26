@@ -220,6 +220,28 @@ export function inheritedEntries(
 }
 
 /**
+ * True when an ancestor's own values were shed to the byte budget, so the keys
+ * this scope inherits cannot be resolved from the forest.
+ *
+ * It is the ONLY reason worth explaining. A scope can also resolve nothing
+ * because every ancestor genuinely holds nothing a reader wrote — and
+ * "nothing to inherit" needs no sentence, it needs silence.
+ */
+export function inheritedWasShed(
+  scopes: readonly AlpineScopeSnapshot[],
+  index: number,
+): boolean {
+  const seen = new Set<number>([index]);
+  let parent = scopes[index]?.parentScope ?? null;
+  while (parent !== null && !seen.has(parent) && scopes[parent]) {
+    seen.add(parent);
+    if (scopes[parent]!.data === undefined) return true;
+    parent = scopes[parent]!.parentScope;
+  }
+  return false;
+}
+
+/**
  * Scopes that should start collapsed, once a component has enough of them that
  * opening all is a wall rather than a view.
  *

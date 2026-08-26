@@ -108,7 +108,13 @@ export default defineContentScript({
 
     // Version-independent, like the M4 Alpine capture: it works off registry
     // roots and never learns which Livewire version is running.
-    const overlay = new PageOverlay((target) => registry.overlayTargets(target));
+    // BOTH arguments, always. A narrowing arrow — `(target) => …` — is a
+    // legal assignment to a two-parameter callback type, so dropping `scope`
+    // here typechecked, passed a node-counting e2e, and silently outlined the
+    // whole component for every scope Locate (field-reported 2026-08-26).
+    const overlay = new PageOverlay((target, scope) =>
+      registry.overlayTargets(target, scope),
+    );
 
     function announce(): void {
       // Lazy re-detection catches legacy pages (no `livewire:init`) when the

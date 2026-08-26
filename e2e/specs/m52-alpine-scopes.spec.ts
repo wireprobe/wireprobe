@@ -214,7 +214,9 @@ test('a scope can be outlined on the page, and re-read on demand', async () => {
     await page.goto(DEMO_URL, { waitUntil: 'networkidle' });
     const peer = await openPanelPeer(context);
     const component = withAlpine(await components(peer));
-    const nested = component.alpine!.scopes.find((scope) => scope.parentScope !== null)!;
+    const nested = component.alpine!.scopes.find(
+      (scope) => scope.label.includes('alpine-nested-scope'),
+    )!;
 
     expect(await overlayNodes(page)).toBe(0);
     await send(peer, {
@@ -224,6 +226,27 @@ test('a scope can be outlined on the page, and re-read on demand', async () => {
     });
     expect((await result(peer, 'h1')).data!['ok']).toBe(true);
     await expect.poll(() => overlayNodes(page)).toBeGreaterThan(0);
+
+    // THE OUTLINE IS THE SCOPE'S, NOT THE COMPONENT'S. Counting nodes was not
+    // enough: the first field report was an outline drawn around the whole
+    // component, and a node count cannot tell the two apart.
+    const geometry = await page.evaluate((marker) => {
+      const box = document.querySelector<HTMLElement>(`[${marker}="outline"]`)!;
+      const round = (rect: DOMRect) => ({
+        top: Math.round(rect.top), left: Math.round(rect.left),
+        width: Math.round(rect.width), height: Math.round(rect.height),
+      });
+      return {
+        outline: round(box.getBoundingClientRect()),
+        scope: round(document.getElementById('alpine-nested-scope')!.getBoundingClientRect()),
+        component: round(
+          document.getElementById('alpine-nested-scope')!
+            .closest('[wire\\:id]')!.getBoundingClientRect(),
+        ),
+      };
+    }, OVERLAY_MARKER);
+    expect(geometry.outline).toEqual(geometry.scope);
+    expect(geometry.outline).not.toEqual(geometry.component);
 
     await send(peer, { pv: 1, kind: 'cmd:highlight', data: { id: 'h2', target: 'none' } });
     await expect.poll(() => overlayNodes(page)).toBe(0);

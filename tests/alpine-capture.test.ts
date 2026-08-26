@@ -116,8 +116,31 @@ describe('proxy-aware Alpine scope capture', () => {
     expect(forest.scopes[1]!.data).toMatchObject({ rowIndex: 3 });
     expect(forest.scopes[1]!.data).not.toHaveProperty('countries');
     expect(forest.scopes[1]!.data).not.toHaveProperty('mode');
-    expect(forest.scopes[1]!.inheritedKeys).toBe(3); // countries, mode, $wire
+    // countries + mode. `$wire` is deduped out of the child too, but it is a
+    // binding marker rather than a key the author wrote, so it is not counted:
+    // counting it gave every child of a bare `x-data` a "1 inherited" link
+    // that revealed nothing when opened.
+    expect(forest.scopes[1]!.inheritedKeys).toBe(2);
+    expect(forest.scopes[1]!.data).not.toHaveProperty('$wire');
     expect(forest.scopes[0]!.inheritedKeys).toBeUndefined();
+  });
+
+  it('never reports a scope as inheriting only the $wire marker', () => {
+    const root = document.querySelector('[wire\\:id="c1"]')!;
+    const parent = document.querySelector('#parent')!;
+    const child = document.querySelector('#child')!;
+    // A bare `x-data` wrapper around a scope of its own: the only thing the
+    // child shares with it is the binding marker.
+    const proxies = new Map<Element, unknown>([
+      [parent, mergedProxy({})],
+      [child, mergedProxy({ rowIndex: 3 })],
+    ]);
+    const forest = captureAlpineScopes(root, 'c1', {
+      $data: (element) => proxies.get(element),
+    })!;
+    expect(forest.scopes[1]!.data).toMatchObject({ rowIndex: 3 });
+    expect(forest.scopes[1]!.data).not.toHaveProperty('$wire');
+    expect(forest.scopes[1]!.inheritedKeys).toBeUndefined();
   });
 
   it('keeps a shadowed key rather than mistaking it for inheritance', () => {

@@ -32,11 +32,13 @@ const { width: hostWidth, bind } = useContainerWidth();
 const dragging = ref(false);
 
 const narrow = computed(() => hostWidth.value < NARROW_WIDTH);
+/** Width of the separator band, which the list's ceiling must allow for. */
+const DIVIDER = 7;
 
 // The divider may not eat the whole pane on a small viewport: cap the left
 // pane so the detail always keeps room, whatever the stored preference says.
 const listWidth = computed(() => {
-  const ceiling = Math.min(props.max, Math.max(props.min, hostWidth.value - 220));
+  const ceiling = Math.min(props.max, Math.max(props.min, hostWidth.value - 220 - DIVIDER));
   return Math.min(Math.max(props.modelValue, props.min), ceiling);
 });
 
@@ -53,7 +55,7 @@ function startDrag(event: PointerEvent): void {
   target.setPointerCapture(event.pointerId);
 
   const move = (moveEvent: PointerEvent): void => {
-    emit('update:modelValue', Math.round(moveEvent.clientX - origin));
+    emit('update:modelValue', Math.round(moveEvent.clientX - origin - DIVIDER / 2));
   };
   const stop = (): void => {
     dragging.value = false;
@@ -106,21 +108,29 @@ function nudge(delta: number): void {
       >
         <slot name="list" />
       </div>
+      <!-- A hairline to look at, a band to grab. Same treatment as the
+           stacked split: 7px of target, a 1px rule inside it, and no size
+           change on hover — growing the divider moved the layout out from
+           under the pointer, which is why a second grab was harder than the
+           first (field-reported 2026-08-26 against the stacked one). -->
       <div
         role="separator"
         tabindex="0"
         :aria-label="`Resize ${label} list`"
         aria-orientation="vertical"
-        class="wp-focus wp-transition group relative flex w-px shrink-0 cursor-col-resize items-center justify-center bg-border-subtle hover:w-[3px] hover:bg-accent"
-        :class="dragging ? 'w-[3px] bg-accent' : ''"
+        class="wp-focus group relative flex w-[7px] shrink-0 cursor-col-resize touch-none items-center justify-center"
         @pointerdown="startDrag"
         @keydown.left.prevent="nudge(-16)"
         @keydown.right.prevent="nudge(16)"
       >
+        <span
+          class="wp-transition pointer-events-none absolute inset-y-0 w-px group-hover:w-[3px]"
+          :class="dragging ? 'w-[3px] bg-accent' : 'bg-border-subtle group-hover:bg-accent'"
+        />
         <WpIcon
           name="grip"
           :size="10"
-          class="pointer-events-none text-on-accent opacity-0 group-hover:opacity-100"
+          class="pointer-events-none relative text-on-accent opacity-0 group-hover:opacity-100"
           :class="dragging ? 'opacity-100' : ''"
         />
       </div>

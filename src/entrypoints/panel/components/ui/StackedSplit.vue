@@ -24,6 +24,8 @@ import { SPLIT_STACKED_HEIGHT, useContainerHeight } from './use-container-width'
 import WpIcon from './WpIcon.vue';
 
 const MIN_PANE = 96;
+/** Height of the separator band, which the top pane's ceiling must allow for. */
+const DIVIDER = 7;
 
 const props = withDefaults(
   defineProps<{
@@ -52,7 +54,7 @@ const split = computed(() => !stacked.value && !props.collapsed);
 // The divider may not eat the pane: whatever the stored preference says, the
 // bottom pane keeps room to be a pane.
 const topHeight = computed(() => {
-  const ceiling = Math.max(MIN_PANE, hostHeight.value - MIN_PANE - 26);
+  const ceiling = Math.max(MIN_PANE, hostHeight.value - MIN_PANE - 26 - DIVIDER);
   return Math.min(Math.max(props.modelValue, MIN_PANE), ceiling);
 });
 
@@ -69,7 +71,7 @@ function startDrag(event: PointerEvent): void {
   target.setPointerCapture(event.pointerId);
 
   const move = (moveEvent: PointerEvent): void => {
-    emit('update:modelValue', Math.round(moveEvent.clientY - origin));
+    emit('update:modelValue', Math.round(moveEvent.clientY - origin - DIVIDER / 2));
   };
   const stop = (): void => {
     dragging.value = false;
@@ -106,22 +108,33 @@ function nudge(delta: number): void {
       <slot name="top" />
     </div>
 
+    <!-- A HAIRLINE THAT IS NOT A 1px TARGET. The divider occupies 7px and
+         draws a 1px rule inside it, so the thing you see is a hairline and the
+         thing you grab is a band. Field-reported: the 1px version was hard to
+         hit and worse on the second attempt, because growing on hover moved
+         the layout out from under the pointer. Nothing here changes size —
+         only colour — so the target stays exactly where the cursor found it.
+         `touch-action: none` keeps pointer capture from losing the drag to a
+         scroll gesture. -->
     <div
       v-if="split"
       role="separator"
       tabindex="0"
       :aria-label="`Resize ${label}`"
       aria-orientation="horizontal"
-      class="wp-focus wp-transition group relative flex h-px shrink-0 cursor-row-resize items-center justify-center bg-border-subtle hover:h-[3px] hover:bg-accent"
-      :class="dragging ? 'h-[3px] bg-accent' : ''"
+      class="wp-focus group relative flex h-[7px] shrink-0 cursor-row-resize touch-none items-center justify-center"
       @pointerdown="startDrag"
       @keydown.up.prevent="nudge(-24)"
       @keydown.down.prevent="nudge(24)"
     >
+      <span
+        class="wp-transition pointer-events-none absolute inset-x-0 h-px group-hover:h-[3px]"
+        :class="dragging ? 'h-[3px] bg-accent' : 'bg-border-subtle group-hover:bg-accent'"
+      />
       <WpIcon
         name="grip"
         :size="10"
-        class="pointer-events-none rotate-90 text-on-accent opacity-0 group-hover:opacity-100"
+        class="pointer-events-none relative rotate-90 text-on-accent opacity-0 group-hover:opacity-100"
         :class="dragging ? 'opacity-100' : ''"
       />
     </div>

@@ -17,12 +17,12 @@
 import { computed, ref } from 'vue';
 import type { AlpineScopeSnapshot, JsonValue } from '../../../protocol';
 import { joinPath } from '../../../shared/serialization';
-import { panel } from '../port';
+import { highlights } from '../port';
 import { useConnectionStore } from '../stores/connection';
 import { useUiStore } from '../stores/ui';
 import { canDispatchCommands } from '../viewmodel/editing';
 import { bytes } from '../viewmodel/format';
-import { inheritedEntries, scopeDisplayName } from '../viewmodel/alpine';
+import { inheritedEntries, inheritedWasShed, scopeDisplayName } from '../viewmodel/alpine';
 import StateNode from './StateNode.vue';
 import CopyButton from './ui/CopyButton.vue';
 import IconButton from './ui/IconButton.vue';
@@ -52,8 +52,40 @@ const name = computed(() => scopeDisplayName(props.scope));
 const nameTitle = computed(() => props.scope.name ?? props.scope.label);
 const canDispatch = computed(() => canDispatchCommands(connection.status, connection.syncing));
 
-const inherited = computed(() =>
-  showInherited.value ? inheritedEntries(props.scopes, props.scope.index) : [],
+/**
+ * Resolved eagerly, not on expand, because whether there is anything to reveal
+ * decides whether an affordance is offered at all. `inheritedKeys` counts what
+ * the AGENT deduped; this is what the PANEL can actually show, and the two can
+ * differ when an ancestor's own values were shed to fit the budget.
+ */
+const inherited = computed(() => inheritedEntries(props.scopes, props.scope.index));
+const inheritedCount = computed(() =>
+  inherited.value.reduce((total, group) => total + group.entries.length, 0),
+);
+/**
+ * Nothing to open AND a reason worth giving: an ancestor's values were shed to
+ * the budget. When there is simply nothing to inherit, the row says nothing —
+ * offering a control that does nothing is bad, and explaining an absence
+ * nobody asked about is only slightly better.
+ */
+/**
+ * Names where the values actually come from, which is not always the direct
+ * parent: when the parent's own values were shed, they resolve from further up
+ * the chain. Saying "from <parent>" there labelled a group the reader was
+ * about to see attributed to someone else.
+ */
+const inheritedLabel = computed(() => {
+  const groups = inherited.value;
+  const count = inheritedCount.value;
+  if (groups.length === 1) return `${count} inherited from ${groups[0]!.from}`;
+  return `${count} inherited from ${groups.length} scopes`;
+});
+
+const inheritedUnavailable = computed(
+  () =>
+    inheritedCount.value === 0 &&
+    (props.scope.inheritedKeys ?? 0) > 0 &&
+    inheritedWasShed(props.scopes, props.scope.index),
 );
 
 const meta = computed(() => {
@@ -61,16 +93,15 @@ const meta = computed(() => {
     props.scope.data === undefined
       ? 'values omitted'
       : `${props.keyCount} ${props.keyCount === 1 ? 'key' : 'keys'}`;
-  const inheritedCount = props.scope.inheritedKeys;
   return [
     count,
-    ...(inheritedCount ? [`+${inheritedCount} inherited`] : []),
+    ...(props.scope.inheritedKeys ? [`+${props.scope.inheritedKeys} inherited`] : []),
     bytes(props.scope.size),
   ].join(' · ');
 });
 
 function locate(): void {
-  panel.highlight(props.componentId, true, props.scope.key);
+  highlights.locate(props.componentId, props.scope.key);
 }
 </script>
 
@@ -177,18 +208,23 @@ function locate(): void {
              "where does this value come from" is the question a merged scope
              makes hard. Resolved panel-side from the parent already in the
              forest: no protocol cost, no second read of the page. -->
-        <div v-if="scope.inheritedKeys" class="px-1.5 pb-1.5">
+        <div v-if="inheritedCount > 0 || inheritedUnavailable" class="px-1.5 pb-1.5">
           <button
+            v-if="inheritedCount > 0"
             type="button"
             class="wp-focus rounded-badge text-micro text-text-link hover:underline"
             :aria-expanded="showInherited"
             @click="showInherited = !showInherited"
           >
-            {{ showInherited ? 'Hide' : 'Show' }} {{ scope.inheritedKeys }} inherited from
-            {{ parentName ?? `scope ${scope.parentScope}` }}
+            {{ showInherited ? 'Hide' : 'Show' }} {{ inheritedLabel }}
           </button>
+          <p v-else class="text-micro text-text-muted">
+            {{ scope.inheritedKeys }} inherited from
+            {{ parentName ?? `scope ${scope.parentScope}` }} — its values were omitted to
+            fit the capture budget, so they cannot be shown here.
+          </p>
           <div
-            v-for="group in inherited"
+            v-for="group in showInherited ? inherited : []"
             :key="group.from"
             class="mt-1 border-l border-border-subtle pl-[7px]"
           >
