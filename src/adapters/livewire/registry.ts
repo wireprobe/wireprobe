@@ -272,6 +272,18 @@ export class ComponentRegistry {
    * return the refreshed snapshot — null when the component disappeared
    * during the commit (the caller then omits it; cleanup owns removal).
    */
+  /**
+   * What a reactive watch has to read to subscribe to this component's state:
+   * the same property names and the same `$wire.$get` the capture uses. Null
+   * when the component is gone, or has no readable `$wire`.
+   */
+  stateReader(id: string): { names: string[]; read: (name: string) => unknown } | null {
+    const entry = this.entries.get(id);
+    if (!entry) return null;
+    const read = wireReader(entry.live);
+    return read ? { names: entry.propertyNames, read } : null;
+  }
+
   refreshState(id: string): ComponentSnapshot | null {
     const entry = this.entries.get(id);
     if (!entry) return null;
@@ -392,8 +404,31 @@ export class ComponentRegistry {
  * capture Livewire's helper instead of the value. Direct access remains only
  * as the fallback when `$get` is absent. */
 function captureState(live: LiveComponent, propertyNames: string[]): JsonRecord {
+  const read = wireReader(live);
+  if (!read) return {};
+  // Null prototype: a property literally named `__proto__` must become an
+  // own key, not a prototype assignment that vanishes from the JSON.
+  const raw: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+  for (const name of propertyNames) {
+    try {
+      raw[name] = read(name);
+    } catch {
+      // hostile/broken proxy read — omit this property
+    }
+  }
+  return serializeState(raw);
+}
+
+/**
+ * The one way this codebase reads a Livewire property, shared by the capture
+ * above and by the reactive watch — which must subscribe to exactly the reads
+ * the capture performs, or it would watch something other than what it shows.
+ *
+ * Returns null when there is no usable `$wire`.
+ */
+export function wireReader(live: LiveComponent): ((name: string) => unknown) | null {
   const wire = live.$wire;
-  if (typeof wire !== 'object' || wire === null) return {};
+  if (typeof wire !== 'object' || wire === null) return null;
   const record = wire as Record<string, unknown>;
   let getter: unknown;
   try {
@@ -401,20 +436,9 @@ function captureState(live: LiveComponent, propertyNames: string[]): JsonRecord 
   } catch {
     getter = undefined;
   }
-  // Null prototype: a property literally named `__proto__` must become an
-  // own key, not a prototype assignment that vanishes from the JSON.
-  const raw: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
-  for (const name of propertyNames) {
-    try {
-      raw[name] =
-        typeof getter === 'function'
-          ? (getter as (property: string) => unknown).call(wire, name)
-          : record[name];
-    } catch {
-      // hostile/broken proxy read — omit this property
-    }
-  }
-  return serializeState(raw);
+  return typeof getter === 'function'
+    ? (name: string) => (getter as (property: string) => unknown).call(wire, name)
+    : (name: string) => record[name];
 }
 
 /**

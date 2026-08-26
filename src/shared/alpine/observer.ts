@@ -1,14 +1,20 @@
 /**
- * Version-independent interaction observer (M4 §6b/§6d; extended in M5.1 §1).
- * It derives a bounded DOM-declared name set, never patches host prototypes,
- * and uses the same passive listener for three things: the debounced Alpine
- * scope refresh, CustomEvent timeline rows, and — for the ONE component the
- * panel currently watches — a debounced re-read of live Livewire state.
+ * Version-independent interaction observer (M4 §6b/§6d; extended in M5.1 §1
+ * and ADR-0007). It derives a bounded DOM-declared name set, never patches
+ * host prototypes, and uses the same passive listener for three things: the
+ * debounced Alpine scope refresh, CustomEvent timeline rows, and — for the ONE
+ * component the panel currently watches — a debounced re-read of live Livewire
+ * state.
  *
  * The two refresh paths keep separate gates on purpose. Alpine capture stays
  * behind `hasAlpine` and its existing scope (§3.2 is permanent); the state
  * re-read is gated on the watched id alone, because a Livewire form with no
  * Alpine on it is exactly the case that had no observer at all before M5.1.
+ *
+ * The watched component gets a SECOND trigger the DOM cannot declare: a
+ * reactive subscription to its Livewire state (`LiveStateWatcher`), which
+ * fires on the write itself rather than on something the write happened to
+ * cause. It feeds the same debounce, so the two never double-emit.
  */
 
 import {
@@ -20,6 +26,7 @@ import {
 import type { ComponentRegistry } from '../../adapters/livewire/registry';
 import { serializeProperty } from '../serialization';
 import { elementLabel } from '../dom/element-label';
+import { LiveStateWatcher, type AlpineEffectRuntime } from './state-watch';
 
 export const ALPINE_OBSERVED_NAME_LIMIT = 64;
 export const ALPINE_REFRESH_DEBOUNCE_MS = 50;
@@ -37,6 +44,9 @@ const NON_EVENT_WIRE_DIRECTIVES = new Set([
 ]);
 
 export interface AlpineObserverOptions {
+  /** Where the reactive watch finds Alpine. Injected so a test can supply a
+   * fake, and read lazily because Alpine can boot after the agent installs. */
+  alpine?: () => AlpineEffectRuntime | null | undefined;
   epochNow?: () => number;
   monotonicNow?: () => number;
   refreshDebounceMs?: number;
@@ -137,6 +147,14 @@ export class AlpineInteractionObserver {
   private refreshTimers = new Map<string, number>();
   /** The single component the panel is watching, or null (M5.1 §1). */
   private watchedId: string | null = null;
+  /**
+   * The reactive half of the same watch (ADR-0007). Interaction triggers see
+   * what the DOM declares; this sees the writes nothing declares — a widget
+   * behind `wire:ignore` calling `$wire.set(name, value, false)`. Both feed
+   * the SAME debounce and the same re-read, so a component covered by both
+   * still produces one `component:state`, not two.
+   */
+  private readonly stateWatcher: LiveStateWatcher;
   /** One timer, not a map: at most one component is ever watched. */
   private stateTimer: number | undefined;
   private windowStartedAt: number;
@@ -159,6 +177,14 @@ export class AlpineInteractionObserver {
     this.setTimer = options.setTimer ?? ((callback, delay) => window.setTimeout(callback, delay));
     this.clearTimer = options.clearTimer ?? ((timer) => window.clearTimeout(timer));
     this.windowStartedAt = this.monotonicNow();
+    const alpine =
+      options.alpine ??
+      (() => (window as { Alpine?: AlpineEffectRuntime }).Alpine);
+    this.stateWatcher = new LiveStateWatcher(
+      alpine,
+      (componentId) => this.registry.stateReader(componentId),
+      (componentId) => this.markForStateReread(componentId),
+    );
   }
 
   install(): void {
@@ -177,6 +203,7 @@ export class AlpineInteractionObserver {
     for (const timer of this.refreshTimers.values()) this.clearTimer(timer);
     this.refreshTimers.clear();
     this.setWatched(null);
+    this.stateWatcher.dispose();
   }
 
   /**
@@ -191,6 +218,13 @@ export class AlpineInteractionObserver {
       this.stateTimer = undefined;
     }
     this.watchedId = componentId;
+    this.stateWatcher.watch(componentId);
+  }
+
+  /** True where the reactive watch is installed rather than only interaction
+   * triggers — the freshness the panel may claim depends on it. */
+  get reactiveWatchAvailable(): boolean {
+    return this.stateWatcher.available;
   }
 
   /** Update listeners after registry or morph changes. */
@@ -217,8 +251,18 @@ export class AlpineInteractionObserver {
   observe(event: NormalizedEvent): void {
     switch (event.type) {
       case 'component:init':
+        this.rescan();
+        break;
       case 'component:destroy':
+        // Its effect can never fire again; drop it rather than let the map
+        // grow for the life of the page.
+        this.stateWatcher.forget(event.componentId);
+        this.rescan();
+        break;
       case 'page:navigated':
+        // The registry re-enumerates from scratch, so every subscription is
+        // to state that no longer exists.
+        this.stateWatcher.dispose();
         this.rescan();
         break;
       case 'morph:done':
