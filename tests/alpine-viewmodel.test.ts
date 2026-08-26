@@ -159,8 +159,10 @@ describe('expansion addressing', () => {
 });
 
 describe('default collapse', () => {
-  it('collapses past the first only once there are enough scopes to be a wall', () => {
-    expect(defaultCollapsedKeys(forest())).toEqual(['s2', 's3', 's4', 's5', 's6']);
+  it('collapses past the first scope that owns something, never a structural wrapper', () => {
+    // s1 is the bare wrapper: collapsing it would fold the whole tree, and
+    // counting it as "the first" would leave everything with data shut.
+    expect(defaultCollapsedKeys(forest())).toEqual(['s3', 's4', 's5', 's6']);
     expect(defaultCollapsedKeys({
       count: 2,
       degraded: 'none',
@@ -176,7 +178,7 @@ describe('ui store scope state', () => {
   it('applies the default once per component, so a re-capture never re-closes what was opened', () => {
     const ui = useUiStore();
     ui.applyDefaultScopeCollapse('c1', forest());
-    expect(ui.collapsedScopeKeys).toEqual(['s2', 's3', 's4', 's5', 's6']);
+    expect(ui.collapsedScopeKeys).toEqual(['s3', 's4', 's5', 's6']);
 
     ui.toggleScopeCollapsed('s3'); // the reader opens one
     ui.applyDefaultScopeCollapse('c1', forest()); // a re-capture arrives

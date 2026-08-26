@@ -20,7 +20,7 @@ import { useConnectionStore } from '../stores/connection';
 import { useUiStore } from '../stores/ui';
 import { canDispatchCommands } from '../viewmodel/editing';
 import { bytes } from '../viewmodel/format';
-import { scopeRows, wireBindingOf } from '../viewmodel/alpine';
+import { scopeDepth, scopeRows, wireBindingOf } from '../viewmodel/alpine';
 import AlpineScopeRow from './AlpineScopeRow.vue';
 import CalloutBanner from './ui/CalloutBanner.vue';
 import IconButton from './ui/IconButton.vue';
@@ -43,8 +43,13 @@ const rows = computed(() =>
   }),
 );
 const allKeys = computed(() => props.forest.scopes.map((scope) => scope.key));
-const nested = computed(
-  () => props.forest.scopes.filter((scope) => scope.parentScope !== null).length,
+/** How deep the tree goes. "8 of 9 nested" said almost nothing; the number of
+ * LEVELS is the shape a reader is about to scroll through. */
+const levels = computed(() =>
+  props.forest.scopes.reduce(
+    (deepest, scope) => Math.max(deepest, scopeDepth(props.forest.scopes, scope.index) + 1),
+    0,
+  ),
 );
 const totalBytes = computed(() =>
   props.forest.scopes.reduce((sum, scope) => sum + scope.size, 0),
@@ -52,13 +57,18 @@ const totalBytes = computed(() =>
 const omitted = computed(
   () => props.forest.scopes.filter((scope) => scope.data === undefined).length,
 );
-const filteredAway = computed(() => props.forest.scopes.length - rows.value.length);
+/** Only a filter hides a scope from the count — a collapsed subtree is folded,
+ * not hidden, and saying otherwise reported "3 scopes hidden by the filter"
+ * with an empty filter box. */
+const filteredAway = computed(() =>
+  ui.alpineFilter.trim() === '' ? 0 : props.forest.scopes.length - rows.value.length,
+);
 /** The boundary fact §3.2 asks for, stated once rather than per scope. */
 const boundTo = computed(() => wireBindingOf(props.forest));
 
 const meta = computed(() => {
   const parts = [`${props.forest.count} ${props.forest.count === 1 ? 'scope' : 'scopes'}`];
-  if (nested.value > 0) parts.push(`${nested.value} nested`);
+  if (levels.value > 1) parts.push(`${levels.value} levels`);
   if (props.forest.scopes.length > 0) parts.push(bytes(totalBytes.value));
   return parts.join(' · ');
 });
@@ -140,8 +150,8 @@ watch(
       </p>
     </div>
 
-    <p v-if="boundTo" class="px-1 pb-1 font-mono text-micro text-accent-text">
-      bound to Livewire #{{ boundTo }}
+    <p v-if="boundTo" class="px-1 pb-1 font-mono text-micro text-text-muted">
+      every scope here is bound to Livewire #{{ boundTo }}
     </p>
 
     <CalloutBanner v-if="forest.degraded === 'count'" tone="degraded" class="mb-1">

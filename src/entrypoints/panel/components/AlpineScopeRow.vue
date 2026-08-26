@@ -193,6 +193,9 @@ function locate(): void {
             class="mt-1 border-l border-border-subtle pl-[7px]"
           >
             <p class="font-mono text-micro text-text-muted">from {{ group.from }}</p>
+            <!-- Inspect works here too: `Alpine.$data` returns the MERGED
+                 scope, so an ancestor's key resolves against this scope's
+                 element exactly as its own keys do. -->
             <StateNode
               v-for="[key, value] in group.entries"
               :key="key"
@@ -203,8 +206,6 @@ function locate(): void {
               :badges="{}"
               :depth="0"
               :editable="false"
-              :allow-inspect="false"
-              :read-inspection-cache="false"
               :scope="scope.key"
             />
           </div>

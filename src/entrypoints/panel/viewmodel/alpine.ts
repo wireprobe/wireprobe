@@ -219,12 +219,25 @@ export function inheritedEntries(
   return groups;
 }
 
-/** Scopes that should start collapsed: everything past the first, once a
- * component has enough of them that opening all is a wall rather than a view. */
+/**
+ * Scopes that should start collapsed, once a component has enough of them that
+ * opening all is a wall rather than a view.
+ *
+ * Only scopes that OWN something are collapsed, and only past the first such
+ * scope. Two rules, both learned from the reported nine-scope forest:
+ *
+ * - a structural wrapper collapses its whole subtree, which is the opposite of
+ *   a useful default;
+ * - and if the wrapper counted as "the first", the first scope with anything
+ *   in it started shut, so the section opened showing nothing at all.
+ */
 export const DEFAULT_COLLAPSE_THRESHOLD = 3;
 
 export function defaultCollapsedKeys(forest: AlpineScopeForest | undefined): string[] {
   const scopes = forest?.scopes ?? [];
   if (scopes.length < DEFAULT_COLLAPSE_THRESHOLD) return [];
-  return scopes.slice(1).map((scope) => scope.key);
+  const owning = scopes.filter(
+    (scope) => scope.data === undefined || ownEntries(scope.data).length > 0,
+  );
+  return owning.slice(1).map((scope) => scope.key);
 }
