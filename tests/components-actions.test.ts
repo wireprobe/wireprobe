@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { createApp, nextTick } from 'vue';
 import { describe, expect, it } from 'vitest';
 import ComponentsView from '../src/entrypoints/panel/views/ComponentsView.vue';
+import { panel } from '../src/entrypoints/panel/port';
 import { useConnectionStore } from '../src/entrypoints/panel/stores/connection';
 import { useMirrorStore } from '../src/entrypoints/panel/stores/mirror';
 import { useUiStore } from '../src/entrypoints/panel/stores/ui';
@@ -100,6 +101,52 @@ describe('Components per-component actions', () => {
     expect(customCall?.querySelector('input[name="method"]')).not.toBeNull();
     expect(customCall?.querySelector('input[name="params"]')).not.toBeNull();
 
+    rendered.unmount();
+  });
+
+  /**
+   * ADR-0007 decision 2. The distinction that earns a second button: Refresh
+   * COMMITS — it sends the uncommitted values the reader came to look at —
+   * and this one only reads.
+   */
+  it('re-reads state from the section header without committing', async () => {
+    const recaptured: string[] = [];
+    const originalRecapture = panel.recapture;
+    const called: string[] = [];
+    const originalCall = panel.call;
+    panel.recapture = (componentId) => {
+      recaptured.push(componentId);
+      return true;
+    };
+    panel.call = (componentId, method) => {
+      called.push(`${componentId}.${method}`);
+      return true;
+    };
+    try {
+      const rendered = await render();
+      const reread = [...rendered.target.querySelectorAll('button')].find(
+        (button) => button.getAttribute('aria-label')?.startsWith('Re-read state now'),
+      );
+      expect(reread).toBeDefined();
+      reread!.click();
+      await nextTick();
+      expect(recaptured).toEqual(['counter-1']);
+      expect(called).toEqual([]);
+      rendered.unmount();
+    } finally {
+      panel.recapture = originalRecapture;
+      panel.call = originalCall;
+    }
+  });
+
+  it('disables the state Re-read while the connection cannot carry a command', async () => {
+    const rendered = await render();
+    useConnectionStore().setStatus('disconnected');
+    await nextTick();
+    const reread = [...rendered.target.querySelectorAll('button')].find(
+      (button) => button.getAttribute('aria-label')?.startsWith('Re-read state now'),
+    );
+    expect(reread!.disabled).toBe(true);
     rendered.unmount();
   });
 });

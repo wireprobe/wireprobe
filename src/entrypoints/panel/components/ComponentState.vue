@@ -15,10 +15,14 @@
 import { computed } from 'vue';
 import type { ComponentSnapshot } from '../../../protocol';
 import { isSerializedStub, joinPath } from '../../../shared/serialization';
+import { panel } from '../port';
+import { useConnectionStore } from '../stores/connection';
 import { useUiStore } from '../stores/ui';
+import { canDispatchCommands } from '../viewmodel/editing';
 import { filterStateTree } from '../viewmodel/state-filter';
 import type { UncommittedMarks } from '../viewmodel/uncommitted';
 import StateNode from './StateNode.vue';
+import IconButton from './ui/IconButton.vue';
 import SearchField from './ui/SearchField.vue';
 import SectionHeader from './ui/SectionHeader.vue';
 
@@ -28,6 +32,9 @@ const props = defineProps<{
 }>();
 
 const ui = useUiStore();
+const connection = useConnectionStore();
+
+const canDispatch = computed(() => canDispatchCommands(connection.status, connection.syncing));
 
 const entries = computed(() => Object.entries(props.component.state));
 const filter = computed(() =>
@@ -59,6 +66,16 @@ const meta = computed(
         v-model="ui.stateFilter"
         placeholder="Filter properties…"
         width="w-40"
+      />
+      <!-- Not the header's Refresh: that one COMMITS, and committing sends the
+           uncommitted values a reader came here to look at (M5.1 finding 3).
+           This one only reads, so it sits beside the filter, where the Alpine
+           section's Re-read already is (ADR-0007 §2). -->
+      <IconButton
+        icon="refresh"
+        label="Re-read state now — reads the page, sends nothing"
+        :disabled="!canDispatch"
+        @click="panel.recapture(component.id)"
       />
     </span>
   </SectionHeader>

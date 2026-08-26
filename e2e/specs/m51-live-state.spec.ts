@@ -27,6 +27,7 @@ interface PeerFrame {
     events?: StateEvent[];
     components?: { id: string; name: string; state?: Record<string, unknown> }[];
     ok?: boolean;
+    error?: string;
     id?: string;
   };
 }
@@ -230,6 +231,92 @@ test('the watch is replaceable, clearable, and never retained for replay', async
     await h.page.getByLabel('email').fill('cleared@example.com');
     await h.page.waitForTimeout(500);
     expect(await stateEvents(h.peer)).toEqual([]);
+    expect(h.errors).toEqual([]);
+  } finally {
+    await h.context.close();
+  }
+});
+
+/**
+ * ADR-0007 decision 2 — the manual re-read.
+ *
+ * This is the reported field case in miniature: page JS writes state with a
+ * DEFERRED `$wire.set`, so there is no commit to refresh the pane and no DOM
+ * event for the observer to see. The assertion is on the TRIGGER, not the
+ * value: nothing arrives until the command is sent, and the command is what
+ * makes it arrive.
+ */
+test('cmd:recapture re-reads Livewire state on an Alpine-less component, with zero requests', async () => {
+  const h = await launch();
+  try {
+    const form = await contactForm(h.peer);
+    // Deliberately NOT watched: the automatic path is off, so nothing but the
+    // command can produce a component:state for this component.
+    const postsBefore = h.livewirePosts();
+    await clearPeer(h.peer);
+
+    await h.page.evaluate((id) => {
+      const wire = (window as typeof window & {
+        Livewire: { find: (id: string) => { set: (n: string, v: unknown, live: boolean) => void } };
+      }).Livewire.find(id);
+      wire.set('email', 'written-by-page-js', false);
+    }, form.id);
+
+    // The write is real, and invisible: no commit, no observed interaction.
+    await h.page.waitForTimeout(300);
+    expect(await stateEvents(h.peer)).toEqual([]);
+
+    await send(h.peer, {
+      pv: 1,
+      kind: 'cmd:recapture',
+      data: { id: 'rr-1', componentId: form.id },
+    });
+
+    // ok:true is the fix itself — this component has state and no `x-data`,
+    // and used to be answered with "no Alpine scopes on this component".
+    await expect
+      .poll(async () =>
+        (await peerFrames(h.peer)).find(
+          (frame) => frame.kind === 'cmd:result' && frame.data?.id === 'rr-1',
+        )?.data,
+      )
+      .toMatchObject({ ok: true });
+
+    await expect
+      .poll(async () =>
+        (await stateEvents(h.peer)).some(
+          (event) =>
+            event.component?.id === form.id &&
+            event.component?.state?.['email'] === 'written-by-page-js',
+        ),
+      )
+      .toBe(true);
+
+    // Reading is not writing: the whole point of a second button.
+    expect(h.livewirePosts()).toBe(postsBefore);
+    expect(h.errors).toEqual([]);
+  } finally {
+    await h.context.close();
+  }
+});
+
+test('cmd:recapture fails only when the component is gone', async () => {
+  const h = await launch();
+  try {
+    await sync(h.peer);
+    await clearPeer(h.peer);
+    await send(h.peer, {
+      pv: 1,
+      kind: 'cmd:recapture',
+      data: { id: 'rr-2', componentId: 'no-such-component' },
+    });
+    await expect
+      .poll(async () =>
+        (await peerFrames(h.peer)).find(
+          (frame) => frame.kind === 'cmd:result' && frame.data?.id === 'rr-2',
+        )?.data,
+      )
+      .toMatchObject({ ok: false, error: 'component not found' });
     expect(h.errors).toEqual([]);
   } finally {
     await h.context.close();
