@@ -10,7 +10,10 @@
  */
 
 import { ALPINE_WIRE_MARKER, type AlpineScopeForest, type AlpineScopeSnapshot, type JsonRecord, type JsonValue } from '../../../protocol';
+import { joinPath } from '../../../shared/serialization';
 import { isScopeIdentifier } from '../../../shared/alpine/name';
+import { isSerializedStub } from '../../../shared/serialization';
+import { filterStateTree, type StateFilter } from './state-filter';
 
 /** Expansion keys for rows inside a scope. A Livewire property named `rows`
  * and an Alpine key named `rows` are different rows on screen, so they must
@@ -90,13 +93,32 @@ export function scopeDisplayName(scope: AlpineScopeSnapshot): string | null {
 const matches = (haystack: string | undefined, needle: string): boolean =>
   haystack !== undefined && haystack.toLowerCase().includes(needle);
 
-/** A scope matches a filter through its name, its selector, or a key it owns
- * — the three things a reader would type looking for it. */
+/**
+ * A scope matches through its name, its selector, or a key it holds AT ANY
+ * DEPTH — the three things a reader would type looking for it. The depth part
+ * matters for the same reason it does in the Livewire pane: an Alpine scope's
+ * interesting values are as likely to sit two levels down as at the top.
+ */
 export function scopeMatches(scope: AlpineScopeSnapshot, query: string): boolean {
   const needle = query.trim().toLowerCase();
   if (needle === '') return true;
   if (matches(scope.name, needle) || matches(scope.label, needle)) return true;
-  return ownEntries(scope.data).some(([key]) => key.toLowerCase().includes(needle));
+  return scopeKeyFilter(scope, query) !== null;
+}
+
+/** The key filter for one scope's own data, or null when it matches nothing.
+ * `$wire` never participates: it is a marker, not a key anyone typed. */
+export function scopeKeyFilter(
+  scope: AlpineScopeSnapshot,
+  query: string,
+): StateFilter | null {
+  if (scope.data === undefined) return null;
+  const own: JsonRecord = Object.create(null) as JsonRecord;
+  for (const [key, value] of ownEntries(scope.data)) own[key] = value;
+  const filter = filterStateTree(own, query, isSerializedStub);
+  // Null means "this scope has nothing for that query", not "no query": a
+  // filter that matched nothing must not read as a filter that matched all.
+  return filter !== null && filter.visible.size > 0 ? filter : null;
 }
 
 export interface ScopeRow {
@@ -113,6 +135,8 @@ export interface ScopeRow {
    * header's count is a fact about the scope, not about the caret. */
   keyCount: number;
   entries: [string, JsonValue][];
+  /** Name filter for this scope's own tree, or undefined when none is active. */
+  keyFilter?: StateFilter;
   hasChildren: boolean;
   /** Display name of `parentScope`, for the "inherited from" link. */
   parentName: string | null;
@@ -152,8 +176,19 @@ export function scopeRows(
     }
   }
 
-  // Which scopes survive the filter, plus every ancestor needed to reach them.
-  const hit = scopes.map((scope) => scopeMatches(scope, query));
+  /**
+   * How each scope relates to the query, computed once: a name/selector hit
+   * shows the whole scope, a key hit shows the route to the matching keys, and
+   * anything else is a scope kept only because a descendant matched.
+   */
+  const needle = query.toLowerCase();
+  const named = scopes.map(
+    (scope) => query === '' || matches(scope.name, needle) || matches(scope.label, needle),
+  );
+  const keyFilters = scopes.map((scope, index) =>
+    query === '' || named[index] ? null : scopeKeyFilter(scope, query),
+  );
+  const hit = scopes.map((_, index) => named[index]! || keyFilters[index] !== null);
   const visible = [...hit];
   if (query !== '') {
     for (let index = scopes.length - 1; index >= 0; index -= 1) {
@@ -177,12 +212,25 @@ export function scopeRows(
 
     const entries = ownEntries(scope.data);
     const open = query !== '' || !isCollapsed(scope.key);
+    const keyFilter = keyFilters[scope.index] ?? undefined;
+    /**
+     * A scope matched by NAME shows everything in it — the reader asked for
+     * the scope. A scope matched by KEY shows the route to those keys. A scope
+     * kept only as a route to a descendant shows no keys at all: it is here to
+     * carry the tree, and its own contents are not the answer.
+     */
+    const shown = !hit[scope.index]
+      ? []
+      : keyFilter === undefined
+        ? entries
+        : entries.filter(([key]) => keyFilter.visible.has(joinPath('', key)));
     rows.push({
       scope,
       depth: scopeDepth(scopes, scope.index),
       structural: scope.data !== undefined && entries.length === 0,
       keyCount: entries.length,
-      entries: open ? entries : [],
+      ...(keyFilter !== undefined ? { keyFilter } : {}),
+      entries: open ? shown : [],
       hasChildren: childCount[scope.index]! > 0,
       parentName: parent === undefined ? null : displayFor(parent),
       filteredOut: query !== '' && !hit[scope.index],

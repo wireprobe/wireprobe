@@ -12,9 +12,8 @@
  * shows the accent crosshair while hovered.
  */
 import { computed, reactive, ref, watch } from 'vue';
-import { joinPath } from '../../../shared/serialization';
 import AlpineScopes from '../components/AlpineScopes.vue';
-import StateNode from '../components/StateNode.vue';
+import ComponentState from '../components/ComponentState.vue';
 import CopyButton from '../components/ui/CopyButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import IconButton from '../components/ui/IconButton.vue';
@@ -126,9 +125,6 @@ const nav = useListNav({
 
 const selected = computed(
   () => mirror.components.find((c) => c.id === ui.selectedComponentId) ?? null,
-);
-const stateEntries = computed(() =>
-  selected.value === null ? [] : Object.entries(selected.value.state),
 );
 /**
  * Values that differ from the last committed state (M5.1 §2). Derived, not
@@ -476,34 +472,7 @@ function callMethod(): void {
           >
             <template #top>
               <section class="flex min-h-0 min-w-0 flex-1 flex-col">
-                <SectionHeader
-                  title="State"
-                  :meta="`${stateEntries.length} ${stateEntries.length === 1 ? 'property' : 'properties'}`"
-                >
-                  <span
-                    v-if="uncommitted && uncommitted.values > 0"
-                    class="text-micro text-status-warning-text"
-                    title="changed here and not sent to the server yet"
-                    >· {{ uncommitted.values }} uncommitted
-                    {{ uncommitted.values === 1 ? 'value' : 'values' }}</span
-                  >
-                </SectionHeader>
-                <div class="min-h-0 flex-1 overflow-auto py-1 pl-2">
-                  <p v-if="stateEntries.length === 0" class="px-1 py-2 text-body text-text-secondary">
-                    No state captured for this component yet.
-                  </p>
-                  <StateNode
-                    v-for="[key, value] in stateEntries"
-                    :key="key"
-                    :component-id="selected.id"
-                    :name="key"
-                    :path="joinPath('', key)"
-                    :value="value"
-                    :badges="selected.badges"
-                    :depth="0"
-                    :uncommitted="uncommitted?.counts"
-                  />
-                </div>
+                <ComponentState :component="selected" :uncommitted="uncommitted" />
               </section>
             </template>
             <template #bottom>
@@ -514,36 +483,7 @@ function callMethod(): void {
           <!-- No Alpine on this component: absence is not an empty state to
                display (M4 §6f), so State simply takes the whole column. -->
           <section v-else class="flex min-h-0 min-w-0 flex-1 flex-col">
-            <SectionHeader
-              title="State"
-              :meta="`${stateEntries.length} ${stateEntries.length === 1 ? 'property' : 'properties'}`"
-            >
-              <!-- Never a chip: a filled chip in a section header reads as a
-                   status outcome, and these values have no outcome yet. -->
-              <span
-                v-if="uncommitted && uncommitted.values > 0"
-                class="text-micro text-status-warning-text"
-                title="changed here and not sent to the server yet"
-                >· {{ uncommitted.values }} uncommitted
-                {{ uncommitted.values === 1 ? 'value' : 'values' }}</span
-              >
-            </SectionHeader>
-            <div class="min-h-0 flex-1 overflow-auto py-1 pl-2">
-              <p v-if="stateEntries.length === 0" class="px-1 py-2 text-body text-text-secondary">
-                No state captured for this component yet.
-              </p>
-              <StateNode
-                v-for="[key, value] in stateEntries"
-                :key="key"
-                :component-id="selected.id"
-                :name="key"
-                :path="joinPath('', key)"
-                :value="value"
-                :badges="selected.badges"
-                :depth="0"
-                :uncommitted="uncommitted?.counts"
-              />
-            </div>
+            <ComponentState :component="selected" :uncommitted="uncommitted" />
           </section>
 
           <aside

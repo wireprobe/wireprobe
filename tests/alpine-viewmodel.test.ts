@@ -91,6 +91,36 @@ describe('scope rows', () => {
     expect(scopeRows(forest(), { query: 'nothing-here' })).toEqual([]);
   });
 
+  it('narrows the keys inside a scope, and shows all of them when the SCOPE matched', () => {
+    const deep = (): AlpineScopeForest => ({
+      count: 2,
+      degraded: 'none',
+      scopes: [
+        scope({ index: 0, key: 's1', name: 'invoiceDetails', data: { form: { status: 'draft', ref: 'a' }, busy: false } }),
+        scope({ index: 1, key: 's2', parentScope: 0, name: 'invoiceTaxes', data: { vat: 24 } }),
+      ],
+    });
+
+    // A key hit, two levels down: the scope shows the route and nothing else.
+    const byKey = scopeRows(deep(), { query: 'status' });
+    expect(byKey.map((row) => row.scope.key)).toEqual(['s1']);
+    expect(byKey[0]!.entries.map(([key]) => key)).toEqual(['form']);
+    expect(byKey[0]!.keyFilter!.matched.has('form.status')).toBe(true);
+
+    // A name hit: the reader asked for the scope, so every key in it is the
+    // answer and no key filter is applied.
+    const byName = scopeRows(deep(), { query: 'invoiceDetails' });
+    expect(byName[0]!.entries.map(([key]) => key)).toEqual(['form', 'busy']);
+    expect(byName[0]!.keyFilter).toBeUndefined();
+
+    // A scope kept only as a route to a descendant shows no keys of its own.
+    const route = scopeRows(deep(), { query: 'vat' });
+    expect(route.map((row) => row.scope.key)).toEqual(['s1', 's2']);
+    expect(route[0]!.entries).toEqual([]);
+    expect(route[0]!.filteredOut).toBe(true);
+    expect(route[1]!.entries.map(([key]) => key)).toEqual(['vat']);
+  });
+
   it('a filter overrides collapse — a hidden match would be a filter that lied', () => {
     const collapsed = new Set(['s3']);
     const rows = scopeRows(forest(), { query: 'vat', isCollapsed: (key) => collapsed.has(key) });

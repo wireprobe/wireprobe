@@ -23,6 +23,7 @@ import { useUiStore } from '../stores/ui';
 import { canDispatchCommands } from '../viewmodel/editing';
 import { bytes } from '../viewmodel/format';
 import { inheritedEntries, inheritedWasShed, scopeDisplayName } from '../viewmodel/alpine';
+import type { StateFilter } from '../viewmodel/state-filter';
 import StateNode from './StateNode.vue';
 import CopyButton from './ui/CopyButton.vue';
 import IconButton from './ui/IconButton.vue';
@@ -36,6 +37,7 @@ const props = defineProps<{
   structural: boolean;
   keyCount: number;
   entries: [string, JsonValue][];
+  keyFilter?: StateFilter;
   hasChildren: boolean;
   parentName: string | null;
   filteredOut: boolean;
@@ -200,6 +202,7 @@ function locate(): void {
             :depth="0"
             :editable="false"
             :scope="scope.key"
+            :filter="keyFilter"
           />
         </div>
 

@@ -196,6 +196,7 @@ watch(
       :structural="row.structural"
       :entries="row.entries"
       :key-count="row.keyCount"
+      :key-filter="row.keyFilter"
       :has-children="row.hasChildren"
       :parent-name="row.parentName"
       :filtered-out="row.filteredOut"

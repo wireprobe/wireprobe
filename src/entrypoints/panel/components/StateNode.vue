@@ -27,6 +27,7 @@
 import { computed, ref } from 'vue';
 import { ALPINE_WIRE_MARKER, type JsonValue } from '../../../protocol';
 import { isInspectableStub, isSerializedStub, joinPath } from '../../../shared/serialization';
+import type { StateFilter } from '../viewmodel/state-filter';
 import { panel } from '../port';
 import { useCommandsStore } from '../stores/commands';
 import { useConnectionStore } from '../stores/connection';
@@ -53,6 +54,13 @@ const props = withDefaults(defineProps<{
    * absence is exactly what means "this is Livewire state".
    */
   scope?: string;
+  /**
+   * Active name filter, or undefined for the whole tree. Rows outside it are
+   * not rendered, ancestors kept only as a route to a match are demoted, and
+   * containers on that route open regardless of the reader's collapse state —
+   * a hidden match is a filter that lied.
+   */
+  filter?: StateFilter;
   /**
    * Uncommitted counts by path (M5.1 §2). Absent for trees where the
    * distinction does not exist — Alpine scopes, and inspected values fetched
@@ -121,7 +129,7 @@ const isContainer = computed(
     props.value !== null,
 );
 
-const entries = computed((): { key: string; segment: string | number; child: JsonValue }[] => {
+const allEntries = computed((): { key: string; segment: string | number; child: JsonValue }[] => {
   if (!isContainer.value) return [];
   if (Array.isArray(props.value)) {
     return props.value.map((child, index) => ({ key: String(index), segment: index, child }));
@@ -133,9 +141,20 @@ const entries = computed((): { key: string; segment: string | number; child: Jso
   }));
 });
 
+/** What the row renders. The COUNT in `Object{n}` stays the real one — a
+ * filter changes what is on screen, never what the value is. */
+const entries = computed(() => {
+  const filter = props.filter;
+  if (filter === undefined) return allEntries.value;
+  return allEntries.value.filter((entry) =>
+    filter.visible.has(joinPath(props.path, entry.segment)),
+  );
+});
+
 const containerLabel = computed(() => {
-  if (Array.isArray(props.value)) return `Array(${entries.value.length})`;
-  return entries.value.length === 0 ? 'Object{}' : `Object{${entries.value.length}}`;
+  const total = allEntries.value.length;
+  if (Array.isArray(props.value)) return `Array(${total})`;
+  return total === 0 ? 'Object{}' : `Object{${total}}`;
 });
 
 /** Expansion is remembered per address, not per path: `rows` in one scope and
@@ -143,7 +162,15 @@ const containerLabel = computed(() => {
 const expansionPath = computed(() =>
   props.scope === undefined ? props.path : `__alpine.${props.scope}.${props.path}`,
 );
-const expanded = computed(() => ui.isExpanded(props.componentId, expansionPath.value));
+const expanded = computed(
+  () => ui.isExpanded(props.componentId, expansionPath.value) || forcedOpen.value,
+);
+/** Opened by the filter rather than by the reader. */
+const forcedOpen = computed(() => props.filter?.expand.has(props.path) ?? false);
+/** Kept only because a match sits underneath: shown, but not as a hit. */
+const demoted = computed(
+  () => props.filter !== undefined && !props.filter.matched.has(props.path),
+);
 const badge = computed(() => props.badges[props.path] ?? null);
 
 const scalarClass = computed(() => {
@@ -237,7 +264,10 @@ function toggleBoolean(): void {
 
 <template>
   <div>
-    <div class="group flex h-5.5 items-center gap-1.5 pr-2 font-mono text-small">
+    <div
+      class="group flex h-5.5 items-center gap-1.5 pr-2 font-mono text-small"
+      :class="demoted ? 'opacity-60' : ''"
+    >
       <button
         v-if="isContainer && entries.length > 0"
         type="button"
@@ -417,6 +447,7 @@ function toggleBoolean(): void {
         :allow-inspect="allowInspect"
         :uncommitted="uncommitted"
         :scope="scope"
+        :filter="filter"
       />
     </div>
   </div>

@@ -62,6 +62,46 @@ async function render(component: ComponentSnapshot): Promise<{
   };
 }
 
+describe('Components state filter', () => {
+  const nested = (): ComponentSnapshot => ({
+    id: 'c1',
+    name: 'counter',
+    parentId: null,
+    order: 0,
+    badges: {},
+    state: {
+      form: { status: 'draft', client_uuid: '8f2c' },
+      taxTotal: 124.5,
+    },
+  });
+
+  it('finds a property nested inside a collapsed container and opens the way to it', async () => {
+    const rendered = await render(nested());
+    // `form` starts collapsed, so its children are not on screen at all.
+    expect(rendered.text()).not.toContain('client_uuid');
+
+    rendered.ui.setStateFilter('client_uuid');
+    await rendered.tick();
+    expect(rendered.text()).toContain('client_uuid');
+    expect(rendered.text()).toContain('form'); // the route to it
+    expect(rendered.text()).not.toContain('taxTotal');
+    expect(rendered.text()).toContain('1 property hidden by the filter');
+
+    // The container's count stays the real one — a filter changes what is on
+    // screen, never what the value is.
+    expect(rendered.text()).toContain('Object{2}');
+    rendered.unmount();
+  });
+
+  it('says so when nothing matches, rather than showing an empty pane', async () => {
+    const rendered = await render(nested());
+    rendered.ui.setStateFilter('nothing-here');
+    await rendered.tick();
+    expect(rendered.text()).toContain('No property matches');
+    rendered.unmount();
+  });
+});
+
 describe('Components Alpine-in-context section', () => {
   it('renders the scope with its name, selector, binding and budget markers', async () => {
     const rendered = await render(snapshot());

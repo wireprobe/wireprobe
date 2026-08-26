@@ -71,7 +71,9 @@ export const useUiStore = defineStore('ui', {
 
     // --- filters (session-scoped; a filter is not a setting) ---------------
     componentFilter: '',
-    /** Alpine scope filter — matches a scope's name, selector or own keys. */
+    /** Livewire state filter — matches a property name at any depth. */
+    stateFilter: '',
+    /** Alpine scope filter — matches a scope's name, selector or its keys. */
     alpineFilter: '',
     eventSearch: '',
     eventSourceFilter: null as EventSource | null,
@@ -182,6 +184,9 @@ export const useUiStore = defineStore('ui', {
         ...this.collapsedScopeKeys,
         ...keys.filter((key) => !already.has(key)),
       ];
+    },
+    setStateFilter(query: string) {
+      this.stateFilter = query;
     },
     setAlpineFilter(query: string) {
       this.alpineFilter = query;
