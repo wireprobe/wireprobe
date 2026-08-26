@@ -16,13 +16,13 @@
 import { detectVersion } from '../../adapters/livewire/detect';
 import { ComponentRegistry } from '../../adapters/livewire/registry';
 import { unsupportedCommand } from '../../adapters/livewire/commands';
+import { recaptureComponent } from '../../adapters/livewire/recapture';
 import type { LivewireAdapter } from '../../adapters/livewire/contract';
 import { createV3Adapter } from '../../adapters/livewire/v3';
 import { createV4Adapter } from '../../adapters/livewire/v4';
 import type { Frame, LivewireVersion, NormalizedEvent } from '../../protocol';
 import {
   agentAnnounce,
-  alpineScopes,
   cmdResult,
   componentInit,
   isCommandFrame,
@@ -186,16 +186,13 @@ export default defineContentScript({
                 ),
           );
         } else if (frame.kind === 'cmd:recapture') {
-          // The read the observer already performs on interaction, on the
-          // user's schedule instead of the page's (M5.2 §6). Version-
-          // independent, and never a polling surface.
-          const scopes = registry.refreshAlpine(frame.data.componentId);
-          if (scopes) emit(alpineScopes(Date.now(), frame.data.componentId, scopes));
-          post(
-            scopes
-              ? cmdResult(frame.data.id, true)
-              : cmdResult(frame.data.id, false, undefined, 'no Alpine scopes on this component'),
-          );
+          // "Read this component again, now" — BOTH halves of what the panel
+          // shows for it (ADR-0007 decision 2). The reads the observer already
+          // performs on interaction, on the user's schedule instead of the
+          // page's. Version-independent, and never a polling surface.
+          const outcome = recaptureComponent(registry, frame.data.componentId, Date.now());
+          for (const event of outcome.events) emit(event);
+          post(cmdResult(frame.data.id, outcome.ok, undefined, outcome.error));
         } else if (frame.kind === 'cmd:inspect' && frame.data.scope !== undefined) {
           // A scope-addressed inspect resolves through Alpine, not `$wire`,
           // so it is answered here and never reaches a version adapter

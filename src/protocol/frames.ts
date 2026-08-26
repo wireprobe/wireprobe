@@ -195,14 +195,19 @@ export interface CmdWatchFrame {
 }
 
 /**
- * Re-capture one component's Alpine scopes now (M5.2 §6) — panel→agent only.
+ * Read one component again, now (M5.2 §6; widened by ADR-0007) — panel→agent
+ * only. Answers with `component:state` and, where the component has them,
+ * `alpine:scopes`: one command, both halves of what the panel shows.
  *
  * M4 §6b's freshness is trigger-bounded and honest about it: a timer mutating
  * `x-data` with no interaction and no Livewire traffic surfaces at the next
  * trigger, which may be never. M5.1 refused an explicit re-read for Livewire
  * state because `$refresh` already existed and two adjacent buttons whose
- * difference needs a paragraph is worse than one. Alpine has no other button,
- * so that argument does not carry over.
+ * difference needs a paragraph is worse than one. Two things changed that:
+ * Alpine shipped this button, so the pane now has a Re-read for one half of
+ * its state and none for the other; and `$refresh` turned out not to be the
+ * equivalent affordance at all, because it COMMITS — it sends the very
+ * uncommitted values the reader was trying to look at (M5.1 finding 3).
  *
  * This is the same read the interaction observer already performs, on the
  * user's schedule instead of the page's. It is NOT a polling surface: there
