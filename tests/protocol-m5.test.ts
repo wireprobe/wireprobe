@@ -115,13 +115,13 @@ describe('frame direction', () => {
 });
 
 describe('FrameKind closed set', () => {
-  it('grows one kind at a time, deliberately, in one place (M5 +2, M5.1 +1)', () => {
+  it('grows one kind at a time, deliberately, in one place (M5 +2, M5.1 +1, M5.2 +1)', () => {
     const kinds: FrameKind[] = [
       'hello', 'agent:announce', 'sync:request', 'sync:full', 'evt',
       'cmd:set', 'cmd:call', 'cmd:inspect', 'cmd:highlight', 'cmd:dispatch',
-      'cmd:watch', 'cmd:result',
+      'cmd:watch', 'cmd:recapture', 'cmd:result',
     ];
-    expect(kinds).toHaveLength(12);
+    expect(kinds).toHaveLength(13);
     // The list above is a subset check by construction; this makes it an
     // EXHAUSTIVE one — a new kind that nobody added here fails the build.
     const exhaustive: Record<FrameKind, true> = Object.fromEntries(

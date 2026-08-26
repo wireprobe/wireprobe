@@ -207,10 +207,15 @@ function createCommandExecutor(livewire: CommandLivewire, reservedNames: Readonl
     const { id } = command.data;
 
     if (command.kind === 'cmd:dispatch') return executeDispatch(livewire, command, resolveWire);
-    if (command.kind === 'cmd:highlight' || command.kind === 'cmd:watch') {
-      // Both are version-independent and live in the page agent's shared
-      // surfaces — the overlay and the interaction observer; neither ever
-      // reaches a version adapter.
+    if (
+      command.kind === 'cmd:highlight' ||
+      command.kind === 'cmd:watch' ||
+      command.kind === 'cmd:recapture'
+    ) {
+      // All three are version-independent and live in the page agent's shared
+      // surfaces — the overlay, the interaction observer, the Alpine capture;
+      // none ever reaches a version adapter. A scope-addressed `cmd:inspect`
+      // is answered there too, before this executor is called at all.
       return unsupported(id);
     }
 

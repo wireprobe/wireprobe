@@ -75,13 +75,22 @@ export function isFrame(value: unknown): value is Frame {
       return (
         typeof data['id'] === 'string' && data['id'].length > 0 &&
         typeof data['componentId'] === 'string' && data['componentId'].length > 0 &&
-        typeof data['path'] === 'string' && data['path'].length > 0
+        typeof data['path'] === 'string' && data['path'].length > 0 &&
+        (data['scope'] === undefined ||
+          (typeof data['scope'] === 'string' && data['scope'].length > 0))
       );
     case 'cmd:highlight':
       return (
         typeof data['id'] === 'string' && data['id'].length > 0 &&
         typeof data['target'] === 'string' && data['target'].length > 0 &&
-        (data['scroll'] === undefined || typeof data['scroll'] === 'boolean')
+        (data['scroll'] === undefined || typeof data['scroll'] === 'boolean') &&
+        (data['scope'] === undefined ||
+          (typeof data['scope'] === 'string' && data['scope'].length > 0))
+      );
+    case 'cmd:recapture':
+      return (
+        typeof data['id'] === 'string' && data['id'].length > 0 &&
+        typeof data['componentId'] === 'string' && data['componentId'].length > 0
       );
     case 'cmd:dispatch':
       return (

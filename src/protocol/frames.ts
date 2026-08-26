@@ -102,10 +102,22 @@ export interface CmdCallFrame {
   data: { id: string; componentId: string; method: string; params: JsonValue[] };
 }
 
+/**
+ * Lazy fetch of one capped or depth-limited value (M3; scope-addressed in
+ * M5.2 / ADR-0005 §3).
+ *
+ * Without `scope` this resolves through `$wire.$get` in the version adapter,
+ * exactly as it always has. With `scope` — an `AlpineScopeSnapshot.key` — the
+ * `path` is relative to that Alpine scope's own data record and the read is
+ * answered version-independently in the page agent, which is why one kind
+ * carries both: same intent, same result frame, same pending/indeterminate
+ * rules, and the same panel-side cache. A separate kind would have duplicated
+ * all of that to say "the same fetch, from the other runtime".
+ */
 export interface CmdInspectFrame {
   pv: typeof PV;
   kind: 'cmd:inspect';
-  data: { id: string; componentId: string; path: string };
+  data: { id: string; componentId: string; path: string; scope?: string };
 }
 
 /**
@@ -125,7 +137,13 @@ export interface CmdInspectFrame {
 export interface CmdHighlightFrame {
   pv: typeof PV;
   kind: 'cmd:highlight';
-  data: { id: string; target: string; scroll?: boolean };
+  /**
+   * `scope` narrows the outline to one Alpine scope inside `target`, which
+   * must then be a real component id rather than a sentinel (M5.2 §3). It is
+   * the same `AlpineScopeSnapshot.key` `cmd:inspect` takes: one address
+   * threaded through both commands, not two conventions.
+   */
+  data: { id: string; target: string; scroll?: boolean; scope?: string };
 }
 
 export const HIGHLIGHT_ALL = 'all' as const;
@@ -176,6 +194,26 @@ export interface CmdWatchFrame {
   data: { id: string; componentId: string | null };
 }
 
+/**
+ * Re-capture one component's Alpine scopes now (M5.2 §6) — panel→agent only.
+ *
+ * M4 §6b's freshness is trigger-bounded and honest about it: a timer mutating
+ * `x-data` with no interaction and no Livewire traffic surfaces at the next
+ * trigger, which may be never. M5.1 refused an explicit re-read for Livewire
+ * state because `$refresh` already existed and two adjacent buttons whose
+ * difference needs a paragraph is worse than one. Alpine has no other button,
+ * so that argument does not carry over.
+ *
+ * This is the same read the interaction observer already performs, on the
+ * user's schedule instead of the page's. It is NOT a polling surface: there
+ * is no interval form, and there never will be one.
+ */
+export interface CmdRecaptureFrame {
+  pv: typeof PV;
+  kind: 'cmd:recapture';
+  data: { id: string; componentId: string };
+}
+
 export interface CmdResultFrame {
   pv: typeof PV;
   kind: 'cmd:result';
@@ -188,7 +226,8 @@ export type CommandFrame =
   | CmdInspectFrame
   | CmdHighlightFrame
   | CmdDispatchFrame
-  | CmdWatchFrame;
+  | CmdWatchFrame
+  | CmdRecaptureFrame;
 
 /** Every `cmd:*` kind, in one place — the direction check and the bridge's
  * "never from the page side" rule both read this. */
@@ -199,6 +238,7 @@ export const COMMAND_KINDS = [
   'cmd:highlight',
   'cmd:dispatch',
   'cmd:watch',
+  'cmd:recapture',
 ] as const;
 
 export type Frame =
@@ -262,16 +302,31 @@ export const cmdCall = (
   params: JsonValue[],
 ): CmdCallFrame => ({ pv: PV, kind: 'cmd:call', data: { id, componentId, method, params } });
 
-export const cmdInspect = (id: string, componentId: string, path: string): CmdInspectFrame => ({
+export const cmdInspect = (
+  id: string,
+  componentId: string,
+  path: string,
+  scope?: string,
+): CmdInspectFrame => ({
   pv: PV,
   kind: 'cmd:inspect',
-  data: { id, componentId, path },
+  data: { id, componentId, path, ...(scope !== undefined ? { scope } : {}) },
 });
 
-export const cmdHighlight = (id: string, target: string, scroll?: boolean): CmdHighlightFrame => ({
+export const cmdHighlight = (
+  id: string,
+  target: string,
+  scroll?: boolean,
+  scope?: string,
+): CmdHighlightFrame => ({
   pv: PV,
   kind: 'cmd:highlight',
-  data: { id, target, ...(scroll !== undefined ? { scroll } : {}) },
+  data: {
+    id,
+    target,
+    ...(scroll !== undefined ? { scroll } : {}),
+    ...(scope !== undefined ? { scope } : {}),
+  },
 });
 
 export const cmdDispatch = (
@@ -295,6 +350,12 @@ export const cmdDispatch = (
 export const cmdWatch = (id: string, componentId: string | null): CmdWatchFrame => ({
   pv: PV,
   kind: 'cmd:watch',
+  data: { id, componentId },
+});
+
+export const cmdRecapture = (id: string, componentId: string): CmdRecaptureFrame => ({
+  pv: PV,
+  kind: 'cmd:recapture',
   data: { id, componentId },
 });
 
