@@ -319,6 +319,9 @@ describe('the observer wires it to the same debounce', () => {
       observer.install();
       observer.setWatched('form');
       expect(observer.reactiveWatchAvailable).toBe(true);
+      // Selecting reads the component (ADR-0007 field gap); what this test
+      // measures is what the two TRIGGERS produce after that.
+      events.length = 0;
 
       // The write, and an observed interaction, inside one debounce window.
       wire.email = 'written';

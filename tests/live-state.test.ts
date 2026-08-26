@@ -63,6 +63,18 @@ function harness(options: { alpine?: boolean } = {}) {
     registry,
     events,
     observer: active,
+    /** Move page state with no DOM event at all — the shape the whole
+     * milestone is about. */
+    write: (componentId: string, property: string, value: unknown) => {
+      values[componentId]![property] = value;
+    },
+    /** Select a component and start counting from clean. Selection now READS
+     * the component (ADR-0007 field gap), so a test measuring what a later
+     * interaction produces has to discount the read that selecting caused. */
+    watch: (componentId: string | null) => {
+      active!.setWatched(componentId);
+      events.length = 0;
+    },
     type: (selector: string, value: string, componentId = 'form', property = 'email') => {
       values[componentId]![property] = value;
       document.querySelector(selector)!.dispatchEvent(new Event('input', { bubbles: true }));
@@ -96,9 +108,43 @@ describe('wire:model as an observed trigger', () => {
 });
 
 describe('re-reading the watched component', () => {
+  /**
+   * The field gap (2026-08-27): a value that moved before the watch settled
+   * never reached the pane, because selection established the subscription
+   * without establishing a baseline — the reactive watch's first run
+   * subscribes and deliberately reports nothing.
+   */
+  it('reads the component on selection, so a write that predates the watch still lands', () => {
+    const h = harness();
+    // Page JS moved it while the panel was looking at something else.
+    h.write('form', 'email', 'written-before-the-watch');
+    h.observer.setWatched('form');
+
+    expect(h.states()).toHaveLength(1);
+    const event = h.states()[0]!;
+    if (event.type !== 'component:state') throw new Error('wrong event');
+    expect(event.component.state).toMatchObject({ email: 'written-before-the-watch' });
+  });
+
+  it('reads on re-assertion too, so a re-sync leaves the pane current', () => {
+    const h = harness();
+    h.watch('form');
+    h.write('form', 'email', 'moved-while-disconnected');
+    // WatchDriver.reassert sends the same id again after a sync:full.
+    h.observer.setWatched('form');
+    expect(h.states()).toHaveLength(1);
+  });
+
+  it('reads nothing when the selection is cleared', () => {
+    const h = harness();
+    h.watch('form');
+    h.observer.setWatched(null);
+    expect(h.states()).toHaveLength(0);
+  });
+
   it('emits component:state for the watched component after the debounce', async () => {
     const h = harness();
-    h.observer.setWatched('form');
+    h.watch('form');
     h.type('#email', 'deferred@example.com');
     expect(h.states()).toHaveLength(0); // nothing before the debounce elapses
     await vi.advanceTimersByTimeAsync(50);
@@ -114,7 +160,7 @@ describe('re-reading the watched component', () => {
 
   it('coalesces a keystroke burst into one re-read', async () => {
     const h = harness();
-    h.observer.setWatched('form');
+    h.watch('form');
     for (const value of ['d', 'de', 'def', 'defe']) {
       h.type('#email', value);
       await vi.advanceTimersByTimeAsync(10);
@@ -129,7 +175,7 @@ describe('re-reading the watched component', () => {
 
   it('re-reads only the watched component', async () => {
     const h = harness();
-    h.observer.setWatched('form');
+    h.watch('form');
     h.type('#other-email', 'x', 'other');
     await vi.advanceTimersByTimeAsync(50);
     expect(h.states()).toHaveLength(0);
@@ -137,8 +183,8 @@ describe('re-reading the watched component', () => {
 
   it('replaces the previous watch rather than accumulating watches', async () => {
     const h = harness();
-    h.observer.setWatched('form');
-    h.observer.setWatched('other');
+    h.watch('form');
+    h.watch('other');
     h.type('#email', 'ignored');
     h.type('#other-email', 'kept', 'other');
     await vi.advanceTimersByTimeAsync(50);
@@ -151,17 +197,17 @@ describe('re-reading the watched component', () => {
 
   it('drops a re-read still pending for a watch that has been replaced', async () => {
     const h = harness();
-    h.observer.setWatched('form');
+    h.watch('form');
     h.type('#email', 'typed');
     await vi.advanceTimersByTimeAsync(10);
-    h.observer.setWatched(null);
+    h.watch(null);
     await vi.advanceTimersByTimeAsync(100);
     expect(h.states()).toHaveLength(0);
   });
 
   it('emits nothing once the watched component is gone', async () => {
     const h = harness();
-    h.observer.setWatched('form');
+    h.watch('form');
     h.type('#email', 'typed');
     h.registry.remove('form');
     await vi.advanceTimersByTimeAsync(50);
@@ -170,7 +216,7 @@ describe('re-reading the watched component', () => {
 
   it('stops re-reading when disposed', async () => {
     const h = harness();
-    h.observer.setWatched('form');
+    h.watch('form');
     h.type('#email', 'typed');
     h.observer.dispose();
     await vi.advanceTimersByTimeAsync(100);
@@ -189,15 +235,21 @@ describe('both refresh paths follow the selection (ADR-0008)', () => {
     expect(h.states()).toHaveLength(0);
   });
 
-  it('captures on selection, so the pane is right the moment it opens', async () => {
+  it('captures on selection, so the pane is right the moment it opens', () => {
     const h = harness({ alpine: true });
     h.observer.setWatched('form');
-    expect(h.events.filter((event) => event.type === 'alpine:scopes')).toHaveLength(1);
+    // ONE event carries both halves: the snapshot a state re-read returns
+    // includes the freshly captured Alpine forest, so selecting a component
+    // does not evaluate its `x-data` getters twice.
+    expect(h.events.map((event) => event.type)).toEqual(['component:state']);
+    const event = h.states()[0]!;
+    if (event.type !== 'component:state') throw new Error('wrong event');
+    expect(event.component.alpine?.count).toBe(1);
   });
 
   it('runs both paths for a watched Alpine component', async () => {
     const h = harness({ alpine: true });
-    h.observer.setWatched('form');
+    h.watch('form');
     h.events.length = 0;
     h.type('#email', 'typed');
     await vi.advanceTimersByTimeAsync(50);
@@ -207,8 +259,8 @@ describe('both refresh paths follow the selection (ADR-0008)', () => {
 
   it('stops refreshing a component once the selection moves away', async () => {
     const h = harness({ alpine: true });
-    h.observer.setWatched('form');
-    h.observer.setWatched('other');
+    h.watch('form');
+    h.watch('other');
     h.events.length = 0;
     h.type('#email', 'typed');
     await vi.advanceTimersByTimeAsync(50);

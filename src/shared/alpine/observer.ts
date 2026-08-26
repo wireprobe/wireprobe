@@ -222,10 +222,18 @@ export class AlpineInteractionObserver {
     this.refreshTimers.clear();
     this.watchedId = componentId;
     this.stateWatcher.watch(componentId);
-    // Selecting a component IS the request to see it: capture its scopes now
-    // rather than leave the pane on whatever the last trigger left behind.
-    // This is what makes narrowing the other triggers safe (ADR-0008).
-    if (componentId !== null) this.refresh(componentId);
+    // Selecting a component IS the request to see it: read it now rather than
+    // leave the pane on whatever the last trigger left behind. This is what
+    // makes narrowing the other triggers safe (ADR-0008), and it is also the
+    // baseline the reactive watch cannot supply — its first run subscribes
+    // and deliberately reports nothing, so without this a write that landed
+    // before the watch settled would never reach the pane.
+    //
+    // ONE call covers both halves: `refreshState` re-captures the component's
+    // Alpine forest too, and the `component:state` snapshot carries it, so
+    // calling `refresh()` as well would evaluate every `x-data` getter twice
+    // per selection — the exact cost ADR-0008 exists to remove.
+    if (componentId !== null) this.rereadState(componentId);
   }
 
   /** True where the reactive watch is installed rather than only interaction

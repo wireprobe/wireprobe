@@ -110,19 +110,31 @@ async function contactForm(peer: Page): Promise<{ id: string; name: string }> {
 const watch = (peer: Page, componentId: string | null, id = `w-${componentId ?? 'clear'}`) =>
   send(peer, { pv: 1, kind: 'cmd:watch', data: { id, componentId } });
 
+/**
+ * Select a component, wait for the read that selection performs, then clear.
+ * Selection reads the component now, so a test measuring what an interaction
+ * produced has to let that read land first — otherwise it races the batcher
+ * and the assertion depends on timing rather than on behaviour.
+ */
+async function watchSettled(h: Harness, componentId: string, id?: string): Promise<void> {
+  await watch(h.peer, componentId, id);
+  await expect
+    .poll(async () =>
+      (await stateEvents(h.peer)).some((event) => event.component?.id === componentId),
+    )
+    .toBe(true);
+  await clearPeer(h.peer);
+}
+
 // ---------------------------------------------------------------------------
 
 test('a deferred wire:model input moves live state with zero Livewire requests', async () => {
   const h = await launch();
   try {
     const form = await contactForm(h.peer);
-    await watch(h.peer, form.id);
-    await expect
-      .poll(async () => (await peerFrames(h.peer)).some((frame) => frame.kind === 'cmd:result'))
-      .toBe(true);
+    await watchSettled(h, form.id);
 
     const postsBefore = h.livewirePosts();
-    await clearPeer(h.peer);
     await h.page.getByLabel('email').fill('deferred@example.com');
 
     await expect
@@ -151,9 +163,8 @@ test('a live wire:model input commits, and the commit carries the typed value', 
   const h = await launch();
   try {
     const form = await contactForm(h.peer);
-    await watch(h.peer, form.id);
+    await watchSettled(h, form.id);
     const postsBefore = h.livewirePosts();
-    await clearPeer(h.peer);
 
     await h.page.getByLabel('name').fill('Ada Lovelace');
 
@@ -185,15 +196,13 @@ test('the watch is replaceable, clearable, and never retained for replay', async
     if (!other) throw new Error('the demo needs a second component');
 
     // Watching something else stops the re-reads for the first component.
-    await watch(h.peer, other.id);
-    await clearPeer(h.peer);
+    await watchSettled(h, other.id);
     await h.page.getByLabel('email').fill('replaced@example.com');
     await h.page.waitForTimeout(500);
     expect(await stateEvents(h.peer)).toEqual([]);
 
     // Watching it again resumes them.
-    await watch(h.peer, form.id, 'w-again');
-    await clearPeer(h.peer);
+    await watchSettled(h, form.id, 'w-again');
     await h.page.getByLabel('email').fill('watched@example.com');
     await expect.poll(async () => (await stateEvents(h.peer)).length).toBeGreaterThan(0);
 
@@ -322,13 +331,9 @@ test('a deferred $wire.set behind wire:ignore reaches the panel with no event an
   const h = await launch();
   try {
     const bay = await componentNamed(h.peer, 'widget-bay');
-    await watch(h.peer, bay.id);
-    await expect
-      .poll(async () => (await peerFrames(h.peer)).some((frame) => frame.kind === 'cmd:result'))
-      .toBe(true);
+    await watchSettled(h, bay.id);
 
     const postsBefore = h.livewirePosts();
-    await clearPeer(h.peer);
 
     await h.page.evaluate((id) => {
       const wire = (window as typeof window & {
@@ -367,9 +372,8 @@ test('the widget’s own mouseup selection reaches the panel, with zero requests
   const h = await launch();
   try {
     const bay = await componentNamed(h.peer, 'widget-bay');
-    await watch(h.peer, bay.id);
+    await watchSettled(h, bay.id);
     const postsBefore = h.livewirePosts();
-    await clearPeer(h.peer);
 
     await h.page.click('#widget-bay-picker [data-widget-option="alpha"]');
 
@@ -399,8 +403,7 @@ test('an unwatched component’s invisible write stays invisible', async () => {
     // Watch something else: the at-most-one rule has to survive the reactive
     // path, or a page full of widgets would re-read all of them.
     const form = await contactForm(h.peer);
-    await watch(h.peer, form.id);
-    await clearPeer(h.peer);
+    await watchSettled(h, form.id);
 
     await h.page.evaluate((id) => {
       const wire = (window as typeof window & {
@@ -413,6 +416,52 @@ test('an unwatched component’s invisible write stays invisible', async () => {
     expect((await stateEvents(h.peer)).filter((event) => event.component?.id === bay.id)).toEqual(
       [],
     );
+    expect(h.errors).toEqual([]);
+  } finally {
+    await h.context.close();
+  }
+});
+
+/**
+ * The gap the 2026-08-27 smoke found: selecting a component established the
+ * subscription without establishing a baseline, so a value that moved before
+ * the watch settled never reached the pane until a reload. The subscription's
+ * first run subscribes and deliberately reports nothing, which is correct —
+ * what was missing is the read that selection itself should perform.
+ */
+test('selecting a component reads it, so a write that predates the watch still lands', async () => {
+  const h = await launch();
+  try {
+    const bay = await componentNamed(h.peer, 'widget-bay');
+    const postsBefore = h.livewirePosts();
+
+    // Page JS moves the value while nothing is watched: no commit, no event,
+    // and — correctly — nothing reaches the panel.
+    await h.page.evaluate((id) => {
+      const wire = (window as typeof window & {
+        Livewire: { find: (id: string) => { set: (n: string, v: unknown, live: boolean) => void } };
+      }).Livewire.find(id);
+      wire.set('form.picked', 'set-before-the-watch', false);
+    }, bay.id);
+    await h.page.waitForTimeout(300);
+    await clearPeer(h.peer);
+
+    // Now select it. The read that selection performs is what carries the
+    // earlier write; the subscription alone never would.
+    await watch(h.peer, bay.id);
+
+    await expect
+      .poll(async () =>
+        (await stateEvents(h.peer)).some(
+          (event) =>
+            event.component?.id === bay.id &&
+            (event.component?.state?.['form'] as { picked?: string } | undefined)?.picked ===
+              'set-before-the-watch',
+        ),
+      )
+      .toBe(true);
+
+    expect(h.livewirePosts()).toBe(postsBefore);
     expect(h.errors).toEqual([]);
   } finally {
     await h.context.close();
