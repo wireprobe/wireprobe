@@ -151,6 +151,33 @@ from the same `$wire` API your own code uses.
 Only the component you have selected is read this way, and only just after
 you interact with it.
 
+### What keeps these values current
+
+The ⓘ beside the State header says this in the panel too. The values are
+re-read:
+
+- after a commit, and
+- after an interaction inside that component which its own markup declares —
+  a `wire:model` input, a `wire:click` button, an Alpine binding.
+
+That covers what your Blade templates describe, and it does not cover
+everything. A third-party widget — a select, a date picker, a masked input —
+usually lives behind `wire:ignore`, owns its own DOM, and writes back with
+`$wire.set(name, value, false)`. Many of them notify through jQuery rather
+than a real DOM event, so nothing observable happens: the value moves, no
+request is made, and the panel has no way to know. **Press Re-read**, beside
+the State filter, to read the component again on demand. It reads the page and
+sends nothing.
+
+Re-read is not Refresh. **Refresh**, in the component header, re-renders on
+the server — and doing so *sends* your uncommitted values. **Re-read**, in the
+State header, only looks.
+
+Wireprobe does not show a "possibly stale" warning, and that is deliberate: a
+trigger it never saw is one it cannot know it missed, so any such indicator
+would be a guess. What it can tell you honestly is what freshness depends on,
+which is what the ⓘ says.
+
 A property that has changed since the last commit is marked **uncommitted**
 with a `~`, and the State header counts them:
 

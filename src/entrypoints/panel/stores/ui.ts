@@ -68,6 +68,10 @@ export const useUiStore = defineStore('ui', {
     scopeDefaultsApplied: [] as string[],
     /** The §6 capture disclosures: right, and read once. */
     alpineExplainerOpen: false,
+    /** What the state pane's freshness DEPENDS ON (ADR-0007 §3). Not a
+     * staleness indicator: a missed trigger is by definition undetectable,
+     * and pretending otherwise would be worse than saying nothing. */
+    stateExplainerOpen: false,
 
     // --- filters (session-scoped; a filter is not a setting) ---------------
     componentFilter: '',
@@ -193,6 +197,9 @@ export const useUiStore = defineStore('ui', {
     },
     toggleAlpineExplainer() {
       this.alpineExplainerOpen = !this.alpineExplainerOpen;
+    },
+    toggleStateExplainer() {
+      this.stateExplainerOpen = !this.stateExplainerOpen;
     },
     /**
      * Collapse everything past the first scope, ONCE per component, and only

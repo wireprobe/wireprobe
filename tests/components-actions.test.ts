@@ -149,4 +149,28 @@ describe('Components per-component actions', () => {
     expect(reread!.disabled).toBe(true);
     rendered.unmount();
   });
+
+  /**
+   * ADR-0007 decision 3. The disclosure says what freshness DEPENDS ON. It
+   * must never imply the panel can tell that a value went stale — a trigger
+   * it never saw is one it cannot know it missed.
+   */
+  it('discloses what the state pane depends on, without claiming staleness', async () => {
+    const rendered = await render();
+    const info = [...rendered.target.querySelectorAll('button')].find(
+      (button) => button.getAttribute('aria-label') === 'What keeps these values current',
+    );
+    expect(info).toBeDefined();
+    expect(rendered.target.textContent).not.toContain('appears at the next trigger');
+
+    info!.click();
+    await nextTick();
+    const text = rendered.target.textContent ?? '';
+    expect(text).toContain('after a commit');
+    expect(text).toContain('appears at the next trigger');
+    expect(text).toContain('$wire.set');
+    // No staleness claim, and no invented certainty about the current value.
+    expect(text).not.toMatch(/stale|out of date|may be wrong/i);
+    rendered.unmount();
+  });
 });

@@ -77,10 +77,38 @@ const meta = computed(
         :disabled="!canDispatch"
         @click="panel.recapture(component.id)"
       />
+      <IconButton
+        icon="info"
+        :active="ui.stateExplainerOpen"
+        label="What keeps these values current"
+        @click="ui.toggleStateExplainer()"
+      />
     </span>
   </SectionHeader>
 
   <div class="min-h-0 flex-1 overflow-auto py-1 pl-2">
+    <!-- What freshness DEPENDS ON — never a claim about the value on screen.
+         A missed trigger cannot be detected from here, so an indicator would
+         be a guess dressed as a fact (ADR-0007 §3). -->
+    <div
+      v-if="ui.stateExplainerOpen"
+      class="mb-2 mr-2 rounded-card border border-border-subtle px-2 py-1.5"
+    >
+      <p class="text-small leading-[1.45] text-text-secondary">
+        These are current client values, read locally through
+        <span class="font-mono">$wire</span> — never from the server, and never by
+        sending anything to it.
+      </p>
+      <p class="mt-1.5 text-small leading-[1.45] text-text-secondary">
+        They are re-read after a commit and after an interaction inside this
+        component that its own markup declares. Page JavaScript that changes state
+        without either — a widget behind
+        <span class="font-mono">wire:ignore</span> writing through
+        <span class="font-mono">$wire.set</span>, say — appears at the next trigger,
+        or when you press Re-read.
+      </p>
+    </div>
+
     <p v-if="entries.length === 0" class="px-1 py-2 text-body text-text-secondary">
       No state captured for this component yet.
     </p>
