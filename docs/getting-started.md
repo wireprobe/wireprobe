@@ -172,6 +172,74 @@ with a `~`, and the State header counts them:
   the next commit. It errs toward saying too little rather than claiming a
   value is unsent when it may not be.
 
+## Alpine scopes
+
+If a component's markup carries `x-data`, those scopes appear under **Alpine
+scopes**, below the component's own state and at the same width. They are
+**read-only**: Wireprobe shows Alpine state, it does not change it.
+
+The section is a tree, because the scopes are one. That matters more than it
+sounds: a large Livewire form is often a single component built from several
+Blade partials, each with its own `x-data`. Livewire sees one component —
+`@include` is not a component boundary — so the scope tree is the only place
+that structure is visible.
+
+Each scope shows:
+
+- **Its name**, taken from the `x-data` expression. A scope registered with
+  `Alpine.data('invoiceDetails', …)` is called `invoiceDetails` here, which is
+  what you called it. An inline object literal has no name, so the expression
+  is in the tooltip and the element speaks instead.
+- **Its element selector** — the full one, with a copy button, so you can
+  paste it straight into a query.
+- **Locate**, which outlines that scope's element on the page. "Which part of
+  the form is this?" stops being a guess.
+- **Its size**, and how many keys it owns.
+
+A bare `x-data` with no values of its own — the wrapper you add just to hang
+an `x-init` on — is drawn as a plain row rather than an empty card. It is
+still part of the tree.
+
+### Inherited values
+
+`Alpine.$data` returns the *merged* scope, so a nested scope technically
+carries every key of every ancestor. Repeating them at each level would show
+the same data three or four times, so each scope lists only what it **adds**,
+and says how many keys it inherits and from where. Press that link to see
+them inline.
+
+### Values that were too large to capture
+
+Alpine state rides along with the component's own, under a shared budget, so
+a large collection is captured as its type and size — `[array capped — 121
+items]`. Press **Inspect** on one to fetch it in full, on demand.
+
+If the scope has left the page since it was captured — its element was
+replaced, or the page moved on — Wireprobe says so rather than showing you
+some other scope's values.
+
+### Filtering, collapsing, re-reading
+
+- The filter matches a scope's name, its selector, or any key it owns, and
+  keeps the ancestors of a match so you can still see where it sits.
+- On a component with several scopes, all but the first start collapsed.
+  Opening one is a click, and a re-read never closes it again.
+- **Re-read** re-captures the scopes now. Wireprobe normally re-captures when
+  Livewire does something or when you interact with the component, so state
+  changed by a timer with no interaction at all can be stale until you ask.
+
+### What is captured, and what is not
+
+Values are read by ordinary property access, which means an `x-data` getter
+runs while it is being read — at capture time, and again along the path when
+you press Inspect. The panel says this under the **ⓘ** in the section header.
+
+Wireprobe's Alpine surface is deliberately the part that touches Livewire:
+scopes inside a component, and the events they dispatch. Alpine stores,
+Alpine warnings, and pages with no Livewire on them are out of scope, and
+that is not a gap waiting to be filled — the Alpine devtools extension covers
+that ground already and covers it well.
+
 ## Refreshing a component
 
 - **Refresh** runs Livewire's `$refresh` on the selected component. Note that
@@ -208,7 +276,8 @@ Reconnecting or re-syncing will not bring the hidden rows back.
 
 ## Next steps
 
-- Use **Components** to inspect or edit a component's current state.
+- Use **Components** to inspect or edit a component's current state, and to
+  read the Alpine scopes inside it.
 - Use **Events** to see what fired, from where, and to re-fire it.
 - Use **Timeline** to follow component lifecycle and action status.
 - Use **Requests** when you need wire-level payloads, sizes, or state diffs.

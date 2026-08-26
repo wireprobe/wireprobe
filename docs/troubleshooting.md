@@ -72,7 +72,11 @@ component-like it looks:
   and have no server-side state to inspect.
 
 Alpine state *inside* a Livewire component's subtree is captured, and shows
-on that component rather than as a component of its own.
+on that component rather than as a component of its own — under **Alpine
+scopes** in its detail pane. If your page is one Livewire component built
+from several Blade partials, each with its own `x-data`, that scope tree is
+where the structure you wrote is visible; the component list is still right
+to show one component.
 
 To check the page yourself, in the browser console:
 

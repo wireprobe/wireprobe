@@ -28,6 +28,11 @@ page — and verifying it requires only the manifest.
   state through Livewire's own API. Individual keystrokes never become rows,
   and the listeners never alter, block or delay an event on its way through
   your page.
+- **Capped values are fetched only when you ask.** A value too large to
+  capture is shown as its type and size until you press **Inspect**, which
+  reads that one value — Livewire state through Livewire's API, Alpine state
+  through Alpine's. Nothing is fetched in the background, and nothing leaves
+  your machine either way.
 - **Large content is measured, not carried.** Responses are summarized: sizes
   are exact, and content is bounded. A file download returned by a component
   contributes only its filename and content type — never the file itself.
