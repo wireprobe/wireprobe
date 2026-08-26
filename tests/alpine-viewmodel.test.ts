@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { cmdInspect, type AlpineScopeForest, type AlpineScopeSnapshot, type ComponentSnapshot } from '../src/protocol';
 import { useCommandsStore } from '../src/entrypoints/panel/stores/commands';
+import { useMirrorStore } from '../src/entrypoints/panel/stores/mirror';
 import { useUiStore } from '../src/entrypoints/panel/stores/ui';
 import {
   alpineExpansionPath,
@@ -249,6 +250,32 @@ describe('commands store, addressed by scope', () => {
     expect(commands.inspectedValue('c1', 'rows', 's3')).toBeUndefined();
     expect(commands.inspectedValue('c1', 'vat', 's5')).toBe(24);
     expect(commands.inspectedValue('c1', 'rows')).toEqual(['livewire']);
+  });
+
+  it('drops a fetched Alpine value on ANY snapshot that no longer carries its scope', () => {
+    // Not only on `alpine:scopes`: every snapshot carries the current forest,
+    // so a commit or a local re-read can retire a scope just as well.
+    setActivePinia(createPinia());
+    const commands = useCommandsStore();
+    const mirror = useMirrorStore();
+    commands.register(cmdInspect('a', 'c1', 'rows', 's3'));
+    commands.resolve({ id: 'a', ok: true, value: ['alpine'] });
+    expect(commands.inspectedValue('c1', 'rows', 's3')).toEqual(['alpine']);
+
+    mirror.reduce({
+      type: 'component:state',
+      ts: 1,
+      component: {
+        id: 'c1',
+        name: 'counter',
+        parentId: null,
+        order: 0,
+        state: {},
+        badges: {},
+        alpine: { count: 1, degraded: 'none', scopes: [scope({ index: 0, key: 'sNew' })] },
+      },
+    });
+    expect(commands.inspectedValue('c1', 'rows', 's3')).toBeUndefined();
   });
 
   it('reissues a pending scope inspect only while its scope survives the sync', () => {

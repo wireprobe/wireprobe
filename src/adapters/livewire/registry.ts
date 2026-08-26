@@ -22,7 +22,11 @@ import type {
   JsonRecord,
   RegistryScan,
 } from '../../protocol';
-import { alpineScopeName, resolveScopeElement } from '../../shared/alpine';
+// Imported from the modules directly, not the barrel: the barrel also exports
+// the interaction observer, which type-imports this file, and a registry that
+// pulls its own consumer in is a cycle waiting to become a runtime one.
+import { alpineScopeName } from '../../shared/alpine/name';
+import { resolveScopeElement } from '../../shared/alpine/resolve';
 import { elementLabel, scopeSelector } from '../../shared/dom/element-label';
 import type { OverlayTarget } from '../../shared/overlay';
 import { HIGHLIGHT_ALL } from '../../shared/overlay';

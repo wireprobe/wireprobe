@@ -222,6 +222,14 @@ export const useMirrorStore = defineStore('mirror', {
      * re-read (M5.1 §2).
      */
     upsert(snapshot: ComponentSnapshot, committed = true) {
+      // EVERY snapshot carries the current Alpine forest, so every snapshot is
+      // a chance for a scope to have gone. Pruning here rather than at each
+      // call site is what makes the rule unconditional: a fetched Alpine value
+      // is only ever shown under the scope that produced it (ADR-0005 §5).
+      useCommandsStore().invalidateMissingScopes(
+        snapshot.id,
+        new Set((snapshot.alpine?.scopes ?? []).map((scope) => scope.key)),
+      );
       const index = this.components.findIndex((c) => c.id === snapshot.id);
       if (index === -1) {
         this.components.push(snapshot);

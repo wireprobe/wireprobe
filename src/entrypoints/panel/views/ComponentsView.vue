@@ -469,6 +469,7 @@ function callMethod(): void {
             label="the state and Alpine panes"
             :model-value="ui.prefs.splitComponentState"
             :collapsed="ui.prefs.alpineCollapsed"
+            :force-stacked="stackRail"
             @update:model-value="ui.setSplit('splitComponentState', $event)"
           >
             <template #top>

@@ -32,8 +32,11 @@ const props = withDefaults(
     label: string;
     /** Bottom pane collapsed to its own header. */
     collapsed?: boolean;
+    /** Never split, whatever the height — the caller is already a single
+     * scrolling column (the narrow master-detail stack). */
+    forceStacked?: boolean;
   }>(),
-  { collapsed: false },
+  { collapsed: false, forceStacked: false },
 );
 
 const emit = defineEmits<{ 'update:modelValue': [number] }>();
@@ -43,7 +46,7 @@ const { height: hostHeight, bind } = useContainerHeight();
 const dragging = ref(false);
 
 /** One scroll instead of two panes when the pane is short (see the header). */
-const stacked = computed(() => hostHeight.value < SPLIT_STACKED_HEIGHT);
+const stacked = computed(() => props.forceStacked || hostHeight.value < SPLIT_STACKED_HEIGHT);
 const split = computed(() => !stacked.value && !props.collapsed);
 
 // The divider may not eat the pane: whatever the stored preference says, the
@@ -92,10 +95,12 @@ function nudge(delta: number): void {
     :class="stacked ? 'overflow-auto' : ''"
     data-wp-stacked-split
   >
-    <!-- Top: a sized pane when split, otherwise part of the single column. -->
+    <!-- Top: a sized pane when split; the whole pane when the bottom is shut;
+         part of the single scrolling column when stacked. That third case is
+         the only one where it may size to its content. -->
     <div
       class="flex min-w-0 flex-col"
-      :class="split ? 'min-h-0 shrink-0' : 'shrink-0'"
+      :class="split ? 'min-h-0 shrink-0' : stacked ? 'shrink-0' : 'min-h-0 flex-1'"
       :style="split ? { height: `${topHeight}px` } : undefined"
     >
       <slot name="top" />
