@@ -184,6 +184,13 @@ export const useMirrorStore = defineStore('mirror', {
           if (event.component !== undefined) this.upsert(event.component);
           break;
         case 'alpine:scopes': {
+          // A fetched Alpine value belongs to the scope that produced it, so
+          // a re-capture that no longer carries that scope key takes the
+          // cached value with it (ADR-0005 §5).
+          useCommandsStore().invalidateMissingScopes(
+            event.componentId,
+            new Set(event.scopes.scopes.map((scope) => scope.key)),
+          );
           const index = this.components.findIndex((component) => component.id === event.componentId);
           if (index !== -1) {
             const component = this.components[index]!;

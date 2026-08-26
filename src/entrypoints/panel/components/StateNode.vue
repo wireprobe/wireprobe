@@ -47,6 +47,13 @@ const props = withDefaults(defineProps<{
   allowInspect?: boolean;
   readInspectionCache?: boolean;
   /**
+   * Alpine scope key when this row is inside a scope (M5.2 §2). It rides
+   * every command and every cache lookup the row makes, so a value fetched
+   * for `invoiceDetails` can never surface under `invoiceTaxes` — and its
+   * absence is exactly what means "this is Livewire state".
+   */
+  scope?: string;
+  /**
    * Uncommitted counts by path (M5.1 §2). Absent for trees where the
    * distinction does not exist — Alpine scopes, and inspected values fetched
    * on demand — which is also what suppresses the gutter there.
@@ -112,7 +119,12 @@ const containerLabel = computed(() => {
   return entries.value.length === 0 ? 'Object{}' : `Object{${entries.value.length}}`;
 });
 
-const expanded = computed(() => ui.isExpanded(props.componentId, props.path));
+/** Expansion is remembered per address, not per path: `rows` in one scope and
+ * `rows` in another are different rows on screen and must open separately. */
+const expansionPath = computed(() =>
+  props.scope === undefined ? props.path : `__alpine.${props.scope}.${props.path}`,
+);
+const expanded = computed(() => ui.isExpanded(props.componentId, expansionPath.value));
 const badge = computed(() => props.badges[props.path] ?? null);
 
 const scalarClass = computed(() => {
@@ -156,9 +168,13 @@ const uncommittedTitle = computed(() =>
     ? `${uncommittedCount.value} uncommitted value${uncommittedCount.value === 1 ? '' : 's'} inside`
     : 'uncommitted — not sent to the server yet',
 );
-const inspectCommand = computed(() => commands.latestFor(props.componentId, 'inspect', props.path));
+const inspectCommand = computed(() =>
+  commands.latestFor(props.componentId, 'inspect', props.path, props.scope),
+);
 const cached = computed(() =>
-  props.readInspectionCache ? commands.inspectedValue(props.componentId, props.path) : undefined,
+  props.readInspectionCache
+    ? commands.inspectedValue(props.componentId, props.path, props.scope)
+    : undefined,
 );
 const inspectable = computed(() => props.allowInspect && isInspectableStub(props.value));
 const cachedTooLarge = computed(
@@ -209,7 +225,7 @@ function toggleBoolean(): void {
         class="wp-focus flex w-3 shrink-0 cursor-default items-center justify-center rounded-badge text-text-muted hover:text-text-primary"
         :aria-expanded="expanded"
         :aria-label="expanded ? `Collapse ${name}` : `Expand ${name}`"
-        @click="ui.toggleExpanded(componentId, path)"
+        @click="ui.toggleExpanded(componentId, expansionPath)"
       >
         <WpIcon :name="expanded ? 'cd' : 'cr'" :size="12" />
       </button>
@@ -280,7 +296,7 @@ function toggleBoolean(): void {
         type="button"
         class="wp-focus wp-transition ml-1 inline-flex h-4 shrink-0 cursor-default items-center rounded-control border border-border-strong px-1.5 text-micro text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:border-border-subtle disabled:text-text-disabled"
         :disabled="!canDispatch || inspectCommand?.status === 'pending'"
-        @click="panel.inspect(componentId, path)"
+        @click="panel.inspect(componentId, path, scope)"
       >
         {{ inspectCommand?.status === 'pending' ? 'Inspecting…' : 'Inspect' }}
       </button>
@@ -364,6 +380,7 @@ function toggleBoolean(): void {
         :editable="false"
         :allow-inspect="true"
         :read-inspection-cache="false"
+        :scope="scope"
       />
     </div>
 
@@ -380,6 +397,7 @@ function toggleBoolean(): void {
         :editable="editable"
         :allow-inspect="allowInspect"
         :uncommitted="uncommitted"
+        :scope="scope"
       />
     </div>
   </div>

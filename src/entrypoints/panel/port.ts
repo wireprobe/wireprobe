@@ -17,6 +17,7 @@ import {
   cmdHighlight,
   cmdInspect,
   cmdSet,
+  cmdRecapture,
   cmdWatch,
   hello,
   isCtlMessage,
@@ -69,14 +70,16 @@ export interface PanelConnection {
   retry: () => void;
   set: (componentId: string, path: string, value: JsonValue) => boolean;
   call: (componentId: string, method: string, params: JsonValue[]) => boolean;
-  inspect: (componentId: string, path: string) => boolean;
+  /** `scope` addresses an Alpine scope key; without it the path is a Livewire
+   * property path, exactly as it always was (M5.2 §2). */
+  inspect: (componentId: string, path: string, scope?: string) => boolean;
   /**
    * Draw or clear the on-page overlay. Deliberately UNTRACKED: hover
    * re-asserts it about once a second, so recording it would evict real
    * command history within seconds. The agent still acks it; we ignore the
    * ack because the outcome is visible on the page itself.
    */
-  highlight: (target: string, scroll?: boolean) => boolean;
+  highlight: (target: string, scroll?: boolean, scope?: string) => boolean;
   /** Replay a captured event. Tracked like every other active command. */
   dispatch: (name: string, params: JsonValue, targeting?: DispatchTargeting) => boolean;
   /**
@@ -87,6 +90,12 @@ export interface PanelConnection {
    * changes. The agent still acks it.
    */
   watch: (componentId: string | null) => boolean;
+  /**
+   * Re-capture one component's Alpine scopes now (M5.2 §6). UNTRACKED: its
+   * whole result is the `alpine:scopes` event that follows, and the scopes
+   * re-rendering says everything a command row could.
+   */
+  recapture: (componentId: string) => boolean;
 }
 
 /** Module handle so the UI can trigger the explicit retry (latch clear). */
@@ -98,6 +107,7 @@ export const panel: PanelConnection = {
   highlight: () => false,
   dispatch: () => false,
   watch: () => false,
+  recapture: () => false,
 };
 
 /** Shared by the shell (selection, visibility) and the re-sync path below. */
@@ -323,11 +333,14 @@ export function startPanelConnection(): PanelConnection {
   panel.set = (componentId, path, value) => dispatch(cmdSet(randomId(), componentId, path, value));
   panel.call = (componentId, method, params) =>
     dispatch(cmdCall(randomId(), componentId, method, params));
-  panel.inspect = (componentId, path) => dispatch(cmdInspect(randomId(), componentId, path));
-  panel.highlight = (target, scroll) =>
-    dispatch(cmdHighlight(randomId(), target, scroll), false);
+  panel.inspect = (componentId, path, scope) =>
+    dispatch(cmdInspect(randomId(), componentId, path, scope));
+  panel.highlight = (target, scroll, scope) =>
+    dispatch(cmdHighlight(randomId(), target, scroll, scope), false);
   panel.dispatch = (name, params, targeting = {}) =>
     dispatch(cmdDispatch(randomId(), name, params, targeting));
   panel.watch = (componentId) => dispatch(cmdWatch(randomId(), componentId), false);
+  panel.recapture = (componentId) =>
+    dispatch(cmdRecapture(randomId(), componentId), false);
   return panel;
 }

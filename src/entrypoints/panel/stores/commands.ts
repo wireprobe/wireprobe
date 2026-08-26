@@ -12,11 +12,14 @@ import { statePathExists } from '../viewmodel/state-paths';
 
 export type PendingCommandStatus = 'pending' | 'resolved' | 'error' | 'indeterminate';
 
-/** `cmd:highlight` and `cmd:watch` are deliberately absent. Both are
- * subscriptions rather than operations with an outcome the user waits on —
- * hover re-asserts a highlight about once a second, and a watch follows every
- * selection change — so tracking either would evict real command history.
- * The agent still acks them; the panel simply does not record them. */
+/** `cmd:highlight`, `cmd:watch` and `cmd:recapture` are deliberately absent.
+ * The first two are subscriptions rather than operations with an outcome the
+ * user waits on — hover re-asserts a highlight about once a second, and a
+ * watch follows every selection change — so tracking either would evict real
+ * command history. `cmd:recapture` is a refresh whose whole result is the
+ * `alpine:scopes` event that follows it; there is nothing for a row to say
+ * that the re-rendered scopes do not. The agent acks all three; the panel
+ * simply does not record them. */
 export type TrackedCommandKind = 'set' | 'call' | 'inspect' | 'dispatch';
 
 export interface PendingCommand {
@@ -27,6 +30,9 @@ export interface PendingCommand {
   /** Absent for a global event replay, which targets no component. */
   componentId?: string;
   path?: string;
+  /** Alpine scope key for a scope-addressed inspect (M5.2 §2). Its absence
+   * is what makes a path a Livewire path. */
+  scope?: string;
   method?: string;
   /** Event name for a `dispatch`; the row it belongs to keys off this. */
   eventName?: string;
@@ -38,6 +44,10 @@ export interface PendingCommand {
 export interface InspectCacheEntry {
   componentId: string;
   path: string;
+  /** Undefined for a Livewire path. A scope key and a Livewire path are
+   * different addresses even when the path text matches, so both are part of
+   * the key rather than one overwriting the other. */
+  scope?: string;
   value: JsonValue;
 }
 
@@ -50,7 +60,11 @@ export const useCommandsStore = defineStore('commands', {
   }),
   actions: {
     register(command: CommandFrame, originalId = command.data.id, reissueCount = 0) {
-      if (command.kind === 'cmd:highlight' || command.kind === 'cmd:watch') return; // see above
+      if (
+        command.kind === 'cmd:highlight' ||
+        command.kind === 'cmd:watch' ||
+        command.kind === 'cmd:recapture'
+      ) return; // see above
       const kind = command.kind.slice('cmd:'.length) as TrackedCommandKind;
       const data = command.data as Record<string, unknown>;
       this.entries.push({
@@ -60,6 +74,7 @@ export const useCommandsStore = defineStore('commands', {
         kind,
         ...(typeof data['componentId'] === 'string' ? { componentId: data['componentId'] } : {}),
         ...(typeof data['path'] === 'string' ? { path: data['path'] } : {}),
+        ...(typeof data['scope'] === 'string' ? { scope: data['scope'] } : {}),
         ...(typeof data['method'] === 'string' ? { method: data['method'] } : {}),
         ...(command.kind === 'cmd:dispatch' ? { eventName: command.data.name } : {}),
         status: 'pending',
@@ -81,7 +96,7 @@ export const useCommandsStore = defineStore('commands', {
           entry.error = 'inspect returned no value';
           return;
         }
-        this.cacheInspection(entry.componentId, entry.path, result.value);
+        this.cacheInspection(entry.componentId, entry.path, result.value, entry.scope);
       }
       entry.status = 'resolved';
     },
@@ -122,38 +137,64 @@ export const useCommandsStore = defineStore('commands', {
           continue;
         }
         const snapshot = components.find((component) => component.id === entry.componentId);
-        if (!snapshot || !statePathExists(snapshot.state, entry.path)) continue;
-        const fresh = cmdInspect(newId(), entry.componentId, entry.path);
+        if (!snapshot) continue;
+        // A Livewire path has to still exist in the new state; a scope-
+        // addressed one has to still name a scope in the new forest. Same
+        // rule, two address spaces — never reissue a read whose target the
+        // sync just told us is gone.
+        const alive =
+          entry.scope === undefined
+            ? statePathExists(snapshot.state, entry.path)
+            : (snapshot.alpine?.scopes ?? []).some((scope) => scope.key === entry.scope);
+        if (!alive) continue;
+        const fresh = cmdInspect(newId(), entry.componentId, entry.path, entry.scope);
         this.register(fresh, entry.originalId, entry.reissueCount + 1);
         reissues.push(fresh);
       }
       return reissues;
     },
-    cacheInspection(componentId: string, path: string, value: JsonValue) {
+    cacheInspection(componentId: string, path: string, value: JsonValue, scope?: string) {
       const existing = this.inspectCache.find(
-        (entry) => entry.componentId === componentId && entry.path === path,
+        (entry) =>
+          entry.componentId === componentId && entry.path === path && entry.scope === scope,
       );
       if (existing) existing.value = value;
-      else this.inspectCache.push({ componentId, path, value });
+      else this.inspectCache.push({ componentId, path, value, ...(scope !== undefined ? { scope } : {}) });
     },
-    inspectedValue(componentId: string, path: string): JsonValue | undefined {
+    inspectedValue(componentId: string, path: string, scope?: string): JsonValue | undefined {
       return this.inspectCache.find(
-        (entry) => entry.componentId === componentId && entry.path === path,
+        (entry) =>
+          entry.componentId === componentId && entry.path === path && entry.scope === scope,
       )?.value;
     },
     invalidateComponent(componentId: string) {
       this.inspectCache = this.inspectCache.filter((entry) => entry.componentId !== componentId);
     },
+    /**
+     * Drop what a scope key no longer names (ADR-0005 §5). A scope that left
+     * the forest took its values with it, and the cache must not keep showing
+     * them under a header that is now some other scope's — the exact failure
+     * identity replaced the index to prevent.
+     */
+    invalidateMissingScopes(componentId: string, liveKeys: ReadonlySet<string>) {
+      this.inspectCache = this.inspectCache.filter(
+        (entry) =>
+          entry.componentId !== componentId ||
+          entry.scope === undefined ||
+          liveKeys.has(entry.scope),
+      );
+    },
     invalidateAllInspection() {
       this.inspectCache = [];
     },
-    latestFor(componentId: string, kind: TrackedCommandKind, path?: string) {
+    latestFor(componentId: string, kind: TrackedCommandKind, path?: string, scope?: string) {
       return [...this.entries]
         .reverse()
         .find(
           (entry) =>
             entry.componentId === componentId &&
             entry.kind === kind &&
+            entry.scope === scope &&
             (path === undefined || entry.path === path),
         );
     },
