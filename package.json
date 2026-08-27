@@ -21,7 +21,8 @@
     "verify:runtime-pins": "node scripts/verify-runtime-pins.mjs",
     "corpus": "node scripts/runtime-pins/build-corpus.mjs",
     "test": "vitest run",
-    "e2e": "pnpm --filter wireprobe-e2e test"
+    "e2e": "pnpm --filter wireprobe-e2e test",
+    "e2e:surface": "pnpm --filter wireprobe-e2e exec playwright test --project=surface"
   },
   "dependencies": {
     "pinia": "^2.3.1",
