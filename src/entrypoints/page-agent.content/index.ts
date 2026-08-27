@@ -20,13 +20,19 @@ import { recaptureComponent } from '../../adapters/livewire/recapture';
 import type { LivewireAdapter } from '../../adapters/livewire/contract';
 import { createV3Adapter } from '../../adapters/livewire/v3';
 import { createV4Adapter } from '../../adapters/livewire/v4';
-import type { Frame, LivewireVersion, NormalizedEvent } from '../../protocol';
+import type {
+  Frame,
+  LivewireVersion,
+  NormalizedEvent,
+  RuntimeCoverageKey,
+} from '../../protocol';
 import {
   agentAnnounce,
   cmdResult,
   componentInit,
   isCommandFrame,
   registryScan,
+  runtimeCoverage,
   syncFull,
 } from '../../protocol';
 import {
@@ -34,6 +40,7 @@ import {
   EVENT_BUFFER_CAPACITY,
   RingBuffer,
 } from '../../shared/buffer/ring-buffer';
+import { RuntimeCoverage } from '../../shared/coverage';
 import { AgentBatcher } from '../../shared/messaging/agent-batcher';
 import { claimAgentSlot } from '../../shared/messaging/agent-slot';
 import { isPageMessage, PAGE_SOURCE } from '../../shared/messaging/page-transport';
@@ -116,6 +123,15 @@ export default defineContentScript({
       registry.overlayTargets(target, scope),
     );
 
+    // What this runtime was OBSERVED not to provide (M5.4 §7). Emitted only
+    // when the set changes, so an adapter may report the same fact on every
+    // morph without producing a stream of identical events.
+    const coverage = new RuntimeCoverage();
+    const reportCoverage = (key: RuntimeCoverageKey, available: boolean): void => {
+      const changed = coverage.report(key, available);
+      if (changed) emit(runtimeCoverage(Date.now(), changed));
+    };
+
     function announce(): void {
       // Lazy re-detection catches legacy pages (no `livewire:init`) when the
       // panel asks — detection only, never hooks (spec §2).
@@ -157,6 +173,7 @@ export default defineContentScript({
               buffer.toArray(),
               registry.snapshots(),
               registry.scanCensus(),
+              coverage.snapshot(),
             ),
           );
         } else if (frame.kind === 'cmd:watch') {
@@ -255,6 +272,10 @@ export default defineContentScript({
         );
         alpineObserver = new AlpineInteractionObserver(registry, emit);
         alpineObserver.install();
+        // Known as soon as the observer is up: either Alpine is there to hold
+        // a reactive effect or it is not, and the pane's freshness depends on
+        // which (M5.3 §3).
+        reportCoverage('reactiveStateWatch', alpineObserver.reactiveWatchAvailable);
       }
       // Legacy stays detection-only forever.
       if (version === 3) {
@@ -263,6 +284,7 @@ export default defineContentScript({
           emit,
           registry,
           livewire: (window as { Livewire?: unknown }).Livewire,
+          reportCoverage,
         });
       } else if (version === 4) {
         adapter = createV4Adapter();
@@ -270,6 +292,7 @@ export default defineContentScript({
           emit,
           registry,
           livewire: (window as { Livewire?: unknown }).Livewire,
+          reportCoverage,
         });
       }
     }

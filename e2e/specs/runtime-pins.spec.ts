@@ -227,3 +227,50 @@ test('a cyclic value written into watched state leaves both Alpine and the watch
     await context.close();
   }
 });
+
+/**
+ * §7's inverse: on a runtime that HAS the capability, nothing must be
+ * reported missing. The threshold logic runs on every morph, so a wrong one
+ * would mark `morphDurations` unavailable on a perfectly good 3.8.6 — a false
+ * degradation is worse than the silence it replaced, and only a real runtime
+ * firing real morphs can catch it.
+ */
+test('a supported runtime reports nothing unavailable, after real morphs', async () => {
+  const context: BrowserContext = await chromium.launchPersistentContext('', {
+    headless: false,
+    args: [`--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`],
+  });
+
+  try {
+    const page = await context.newPage();
+    for (const other of context.pages()) if (other !== page) await other.close();
+    await page.goto(DEMO_URL, { waitUntil: 'networkidle' });
+    const peer: Page = await openPanelPeer(context);
+
+    // Well past the unavailability threshold, and every one of them completes.
+    for (let click = 0; click < 4; click += 1) {
+      await page.getByRole('button', { name: '+' }).first().click();
+      await page.waitForTimeout(250);
+    }
+
+    await clearFrames(peer);
+    await send(peer, { pv: 1, kind: 'sync:request', data: {} });
+    await expect
+      .poll(async () => (await frames(peer)).some((frame) => frame.kind === 'sync:full'))
+      .toBe(true);
+
+    const snapshot = [...(await frames(peer))].reverse().find((frame) => frame.kind === 'sync:full') as
+      | { data?: { coverage?: string[] } }
+      | undefined;
+    expect(snapshot?.data?.coverage, 'sync:full carries a coverage report').toStrictEqual([]);
+
+    // ...and no event ever claimed otherwise during the run.
+    const claimed = (await frames(peer))
+      .filter((frame) => frame.kind === 'evt')
+      .flatMap((frame) => (frame as { data?: { events?: { type: string }[] } }).data?.events ?? [])
+      .filter((event) => event.type === 'runtime:coverage');
+    expect(claimed.flatMap((event) => (event as { unavailable?: string[] }).unavailable ?? [])).toStrictEqual([]);
+  } finally {
+    await context.close();
+  }
+});

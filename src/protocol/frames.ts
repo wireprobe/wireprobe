@@ -9,7 +9,7 @@
 
 import type { ComponentSnapshot, RegistryScan } from './component';
 import { DISPATCH_NAME_MAX_CHARS } from './events';
-import type { LivewireVersion, NormalizedEvent } from './events';
+import type { LivewireVersion, NormalizedEvent, RuntimeCoverageKey } from './events';
 import type { JsonValue } from './json';
 
 export const PV = 1 as const;
@@ -77,6 +77,16 @@ export interface SyncFullFrame {
      * Additive and optional — a frame without it renders exactly as before.
      */
     scan?: RegistryScan;
+    /**
+     * Capabilities observed to be unavailable on this runtime (M5.4 §7),
+     * carried here for the same reason `scan` is: it is current state rather
+     * than history, and replayed `events` are never reduced into the mirror,
+     * so a `runtime:coverage` riding this frame's history would be ignored.
+     *
+     * Additive and optional. Absent means "nothing reported", which is not
+     * the same as "everything works" — see `RuntimeCoverageEvent`.
+     */
+    coverage?: RuntimeCoverageKey[];
   };
 }
 
@@ -281,10 +291,20 @@ export const syncFull = (
   events: NormalizedEvent[],
   components: ComponentSnapshot[],
   scan?: RegistryScan,
+  coverage?: readonly RuntimeCoverageKey[],
 ): SyncFullFrame => ({
   pv: PV,
   kind: 'sync:full',
-  data: { sessionId, throughSeq, events, components, ...(scan !== undefined ? { scan } : {}) },
+  data: {
+    sessionId,
+    throughSeq,
+    events,
+    components,
+    ...(scan !== undefined ? { scan } : {}),
+    // An EMPTY set is meaningful — "nothing observed unavailable" — and is
+    // carried, while `undefined` means the agent reported nothing at all.
+    ...(coverage !== undefined ? { coverage: [...coverage] } : {}),
+  },
 });
 
 export const evt = (sessionId: string, seq: number, events: NormalizedEvent[]): EvtFrame => ({

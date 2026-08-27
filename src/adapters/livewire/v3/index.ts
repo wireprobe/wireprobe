@@ -88,12 +88,18 @@ export function createV3Adapter(): LivewireAdapter {
         (typeof performance !== 'undefined' ? () => performance.now() : () => Date.now());
       const getHref = services.getHref ?? (() => location.href);
 
+      const reportCoverage = services.reportCoverage ?? ((): void => {});
+
       installV3RequestCapture(lw.hook.bind(lw), {
         emit,
         newCorrelationId: newId,
         epochNow,
         monotonicNow,
       });
+      // The `request` hook is the v3 capture path and has existed since 3.0.0.
+      // Reaching here at all means `Livewire.hook` was callable, so the path
+      // is installed — reported as evidence, not assumed from the version.
+      reportCoverage('requestCapture', true);
 
       function register(raw: unknown): void {
         const live = asLiveComponent(raw);
@@ -208,14 +214,31 @@ export function createV3Adapter(): LivewireAdapter {
       // --- component-level morph spans, keyed by component id. A second
       // `morph` before its `morphed` restarts the span (the orphan start is
       // dropped, never guessed at); an unpaired `morphed` emits nothing.
+      //
+      // `morphed` did not exist before Livewire 3.5.11, and `Livewire.hook()`
+      // validates no names — the listener below is accepted on 3.0.0 and
+      // simply never called, so durations never appear and nothing says why
+      // (M5.4 §7, ADR-0009 §5). The unavailability is therefore OBSERVED
+      // rather than inferred: after this many starts with no completion, the
+      // hook is not there. Two would be within a plausible race; three is not.
+      const MORPH_STARTS_BEFORE_UNAVAILABLE = 3;
       const morphStarts = new Map<string, number>();
+      let starts = 0;
+      let completions = 0;
       lw.hook('morph', (payload: unknown) => {
         const live = asLiveComponent(isRecord(payload) ? payload['component'] : null);
-        if (live) morphStarts.set(live.id, monotonicNow());
+        if (!live) return;
+        morphStarts.set(live.id, monotonicNow());
+        starts += 1;
+        if (completions === 0 && starts >= MORPH_STARTS_BEFORE_UNAVAILABLE) {
+          reportCoverage('morphDurations', false);
+        }
       });
       lw.hook('morphed', (payload: unknown) => {
         const live = asLiveComponent(isRecord(payload) ? payload['component'] : null);
         if (!live) return;
+        completions += 1;
+        reportCoverage('morphDurations', true);
         const start = morphStarts.get(live.id);
         if (start === undefined) return;
         morphStarts.delete(live.id);

@@ -9,7 +9,7 @@
 import { DISPATCH_NAME_MAX_CHARS } from './events';
 import { PV, RUNTIME_VERSION_MAX_CHARS, type Frame } from './frames';
 import { isComponentSnapshot, isRegistryScan } from './component';
-import { isNormalizedEvent } from './events';
+import { isNormalizedEvent, isRuntimeCoverageKey } from './events';
 import { isJsonValue } from './json';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -49,7 +49,9 @@ export function isFrame(value: unknown): value is Frame {
         isEventArray(data['events']) &&
         Array.isArray(data['components']) &&
         data['components'].every(isComponentSnapshot) &&
-        (data['scan'] === undefined || isRegistryScan(data['scan']))
+        (data['scan'] === undefined || isRegistryScan(data['scan'])) &&
+        (data['coverage'] === undefined ||
+          (Array.isArray(data['coverage']) && data['coverage'].every(isRuntimeCoverageKey)))
       );
     case 'evt':
       return (

@@ -11,6 +11,7 @@
  * survive a panel reopen. Saying so beats silently forgetting settings.
  */
 import { computed } from 'vue';
+import type { RuntimeCoverageKey } from '../../../protocol';
 import CalloutBanner from '../components/ui/CalloutBanner.vue';
 import CopyButton from '../components/ui/CopyButton.vue';
 import PulseDot from '../components/ui/PulseDot.vue';
@@ -66,6 +67,42 @@ const livewireVersion = computed(() => {
       };
   }
 });
+
+/**
+ * Runtime coverage (M5.4 §7, ADR-0009 §5).
+ *
+ * Livewire publishes no version to the browser, so an untested minor can
+ * reach us at any time and we can neither refuse it nor branch on it. What is
+ * left is to make the loss visible: a feature quietly not working is the same
+ * failure as an invented fact, wearing a different hat.
+ *
+ * Two copy rules, both load-bearing and both tested:
+ *
+ * 1. Every line states what is NOT BEING REPORTED. None makes a claim about a
+ *    value on screen — a trigger the panel never saw is one it cannot know it
+ *    missed, so "this may be stale" would be a guess dressed as a fact.
+ * 2. No line names a version, because the panel does not know one. Each is
+ *    the report of something OBSERVED: a hook that never fired, an Alpine
+ *    that is not there.
+ */
+const COVERAGE_COPY: Record<RuntimeCoverageKey, { label: string; note: string }> = {
+  morphDurations: {
+    label: 'morph durations',
+    note: 'this runtime does not report when a morph completes',
+  },
+  reactiveStateWatch: {
+    label: 'live state watching',
+    note: 'without Alpine, state that moves with no request and no event is not observed',
+  },
+  requestCapture: {
+    label: 'request capture',
+    note: 'no documented capture path is installed on this runtime',
+  },
+};
+
+const coverageRows = computed(() =>
+  mirror.coverage.filter((key) => key in COVERAGE_COPY).map((key) => COVERAGE_COPY[key]),
+);
 
 const rows = computed(() => [
   { label: 'session id', value: mirror.sessionId ?? '—', note: null, copy: mirror.sessionId },
@@ -125,6 +162,25 @@ const rows = computed(() => [
       Web storage is unavailable in this window, so panel preferences (split positions, filters,
       timestamp format) apply for this session only.
     </CalloutBanner>
+
+    <SectionHeader
+      title="Runtime coverage"
+      :meta="coverageRows.length === 0 ? 'nothing reported' : String(coverageRows.length)"
+    />
+    <div class="px-2.5 py-1">
+      <!-- Deliberately not "everything works": an empty set means nothing has
+           SHOWN a capability to be missing, which also covers "not learned
+           yet". Promising the complement is the one thing this block must
+           never do. -->
+      <p v-if="coverageRows.length === 0" class="py-2 text-body text-text-secondary">
+        Nothing on this runtime has been observed to be unavailable.
+      </p>
+      <div v-for="row in coverageRows" :key="row.label" class="flex h-5.5 items-center gap-2">
+        <span class="w-[130px] shrink-0 text-small text-text-secondary">{{ row.label }}</span>
+        <span class="shrink-0 font-mono text-small">unavailable</span>
+        <span class="wp-truncate text-small text-text-muted">{{ row.note }}</span>
+      </div>
+    </div>
 
     <SectionHeader title="Connection log" :meta="String(connection.lifecycle.length)" />
     <div class="px-2.5 py-1">

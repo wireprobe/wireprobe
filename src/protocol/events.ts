@@ -248,6 +248,50 @@ export const LIFECYCLE_EVENT_NAMES = [
 
 export type LifecycleEventName = (typeof LIFECYCLE_EVENT_NAMES)[number];
 
+/**
+ * Capabilities whose availability depends on the runtime the page happens to
+ * be running (M5.4 §7, ADR-0009 §5).
+ *
+ * Livewire publishes no version to the browser, so we cannot refuse to run on
+ * an untested minor and cannot branch on one. What we CAN do is notice when a
+ * capability is not there and say so, instead of the feature quietly not
+ * working. `morph:done` on Livewire 3 is the case in hand: the `morphed` hook
+ * did not exist before 3.5.11, `Livewire.hook()` validates no names, so the
+ * listener is accepted and never called and durations simply never appear.
+ *
+ * A CLOSED set — the agent cannot invent a key at runtime, and a forged
+ * out-of-set name is dropped by the validator below.
+ */
+export const RUNTIME_COVERAGE_KEYS = [
+  'morphDurations',
+  'reactiveStateWatch',
+  'requestCapture',
+] as const;
+
+export type RuntimeCoverageKey = (typeof RUNTIME_COVERAGE_KEYS)[number];
+
+const RUNTIME_COVERAGE_SET: ReadonlySet<string> = new Set(RUNTIME_COVERAGE_KEYS);
+
+export const isRuntimeCoverageKey = (value: unknown): value is RuntimeCoverageKey =>
+  typeof value === 'string' && RUNTIME_COVERAGE_SET.has(value);
+
+/**
+ * The capabilities OBSERVED to be unavailable on this runtime — a full
+ * snapshot, replacing whatever was reported before, emitted only when the set
+ * changes.
+ *
+ * It carries unavailability and nothing else, deliberately. A key's absence
+ * here is NOT a claim that the capability works: it may equally mean nothing
+ * has yet shown that it does not (no morph has happened, so nothing has been
+ * learned about `morphed`). Reporting "available" would turn an unknown into
+ * a promise, which is the failure this whole record exists to prevent.
+ */
+export interface RuntimeCoverageEvent {
+  type: 'runtime:coverage';
+  ts: number;
+  unavailable: RuntimeCoverageKey[];
+}
+
 const LIFECYCLE_NAME_SET: ReadonlySet<string> = new Set(LIFECYCLE_EVENT_NAMES);
 
 export const isLifecycleEventName = (value: unknown): value is LifecycleEventName =>
@@ -286,6 +330,7 @@ export type NormalizedEvent =
   | ComponentStateEvent
   | ComponentDestroyEvent
   | RegistryScanEvent
+  | RuntimeCoverageEvent
   | CommitStartEvent
   | CommitSuccessEvent
   | CommitErrorEvent
@@ -320,6 +365,15 @@ export const componentDestroy = (ts: number, componentId: string): ComponentDest
   type: 'component:destroy',
   ts,
   componentId,
+});
+
+export const runtimeCoverage = (
+  ts: number,
+  unavailable: readonly RuntimeCoverageKey[],
+): RuntimeCoverageEvent => ({
+  type: 'runtime:coverage',
+  ts,
+  unavailable: [...unavailable],
 });
 
 export const registryScan = (ts: number, scan: RegistryScan): RegistryScanEvent => ({
@@ -544,6 +598,8 @@ export function isNormalizedEvent(value: unknown): value is NormalizedEvent {
       return isId(ev['componentId']);
     case 'registry:scan':
       return isRegistryScan(ev['scan']);
+    case 'runtime:coverage':
+      return Array.isArray(ev['unavailable']) && ev['unavailable'].every(isRuntimeCoverageKey);
     case 'commit:start':
       return (
         isId(ev['commitId']) &&

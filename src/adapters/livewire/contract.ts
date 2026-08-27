@@ -8,7 +8,12 @@
  * transport code (M2 §4).
  */
 
-import type { CmdResultFrame, CommandFrame, NormalizedEvent } from '../../protocol';
+import type {
+  CmdResultFrame,
+  CommandFrame,
+  NormalizedEvent,
+  RuntimeCoverageKey,
+} from '../../protocol';
 import type { ComponentRegistry } from './registry';
 
 export interface AdapterServices {
@@ -25,6 +30,12 @@ export interface AdapterServices {
   /** Current page URL — discriminates real navigations from the navigate
    * plugin's initial-load `livewire:navigated`. */
   getHref?: () => string;
+  /**
+   * Report a capability OBSERVED to be present or missing on this runtime
+   * (M5.4 §7). Optional so an adapter under test needs no stub; a report is
+   * evidence, never an inference from a version number.
+   */
+  reportCoverage?: (key: RuntimeCoverageKey, available: boolean) => void;
 }
 
 export interface LivewireAdapter {

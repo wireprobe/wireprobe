@@ -16,6 +16,7 @@ import type {
   LivewireVersion,
   NormalizedEvent,
   RegistryScan,
+  RuntimeCoverageKey,
   SyncFullFrame,
 } from '../../../protocol';
 import { appendBoundedInPlace } from '../../../shared/buffer/ring-buffer';
@@ -69,6 +70,14 @@ export const useMirrorStore = defineStore('mirror', {
      * than inventing numbers from `components.length`.
      */
     scan: null as RegistryScan | null,
+    /**
+     * Capabilities the agent OBSERVED to be missing on this runtime (M5.4 §7).
+     *
+     * Empty is the normal state and means "nothing has shown a capability is
+     * missing" — NOT "everything works". The panel therefore renders these as
+     * losses and never renders the complement as a guarantee.
+     */
+    coverage: [] as RuntimeCoverageKey[],
     queuedBatches: [] as EvtFrame[],
   }),
   actions: {
@@ -104,6 +113,7 @@ export const useMirrorStore = defineStore('mirror', {
       this.committedState = this.rebuildCommitted(data, carried);
       this.committedSession = data.sessionId;
       this.scan = data.scan ?? null;
+      this.coverage = data.coverage ?? [];
     },
     /**
      * The committed baseline after a `sync:full`, layered most-authoritative
@@ -178,6 +188,11 @@ export const useMirrorStore = defineStore('mirror', {
           break;
         case 'registry:scan':
           this.scan = event.scan;
+          break;
+        case 'runtime:coverage':
+          // A full snapshot, not a delta: the agent emits only on change, and
+          // the newest report replaces whatever stood before it.
+          this.coverage = event.unavailable;
           break;
         case 'commit:success':
           useCommandsStore().invalidateComponent(event.componentId);

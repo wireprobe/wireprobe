@@ -233,6 +233,13 @@ export function createV4Adapter(): LivewireAdapter {
           settleAction(span, 'error', 'action transport failed'));
       });
 
+      // Morph boundaries on v4 come from the interceptor's own `onMorph`
+      // callback, not from the `morphed` hook — so the 3.x availability
+      // question does not arise here, and saying so beats leaving the row
+      // unexplained on one major and not the other.
+      services.reportCoverage?.('morphDurations', true);
+      services.reportCoverage?.('requestCapture', true);
+
       installV4RequestCapture(lw.interceptRequest.bind(lw), {
         emit,
         newCorrelationId: newId,
