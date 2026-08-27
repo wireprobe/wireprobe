@@ -11,6 +11,9 @@ node_modules/
 # local pointer file for agents — untracked by design, never commit
 AGENTS.local.md
 
+# runtime-pin bundle cache (scripts/runtime-pins/build-corpus.mjs)
+.runtime-pins-cache/
+
 # test artifacts
 test-results/
 playwright-report/

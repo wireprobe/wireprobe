@@ -1,0 +1,242 @@
+#!/usr/bin/env node
+/**
+ * Corpus builder (M5.4 §1) — the ONE thing in the runtime-pin machinery that
+ * touches the network.
+ *
+ * It downloads every published stable Livewire 3.x/4.x bundle, runs the
+ * extractors over each, and writes `corpus.json`: not the bundles, the
+ * extracted FACTS. That file is committed, so every check that reads it — the
+ * build-time verifier, the tests — runs offline and deterministically. A new
+ * Livewire release shows up as a handful of added lines in one reviewed file,
+ * which is the artifact this whole scheme exists to produce.
+ *
+ *   pnpm corpus            # build/refresh, then print the summary
+ *   pnpm corpus --check    # rebuild into memory and FAIL if corpus.json differs
+ *
+ * Bundles are cached under `.runtime-pins-cache/` (gitignored) so a re-run
+ * fetches only what is new. Sizes for the variants we do not parse come from
+ * HEAD requests, which cost nothing.
+ */
+
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { extractAll } from './extract.mjs';
+
+const ROOT = resolve(process.cwd());
+const OUT = resolve(ROOT, 'scripts/runtime-pins/corpus.json');
+const CACHE = resolve(ROOT, '.runtime-pins-cache');
+const PACKAGIST = 'https://repo.packagist.org/p2/livewire/livewire.json';
+const RAW = (tag, file) => `https://raw.githubusercontent.com/livewire/livewire/${tag}/dist/${file}`;
+const CONCURRENCY = 10;
+
+/** The four files Livewire may serve. The public route is always
+ * `/livewire/livewire.js`, so which one an app got is invisible from the URL —
+ * a size dictionary has to be the union over all of them (ADR-0010). */
+const VARIANTS = { js: 'livewire.js', min: 'livewire.min.js', csp: 'livewire.csp.js', cspMin: 'livewire.csp.min.js' };
+
+const checkOnly = process.argv.includes('--check');
+
+const semver = (tag) => tag.replace(/^v/, '').split('.').map(Number);
+const bySemver = (a, b) => {
+  const [x, y] = [semver(a), semver(b)];
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+};
+
+async function mapLimit(items, limit, worker) {
+  const out = new Array(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const index = next++;
+        out[index] = await worker(items[index], index);
+      }
+    }),
+  );
+  return out;
+}
+
+async function listStableTags() {
+  const response = await fetch(PACKAGIST);
+  if (!response.ok) throw new Error(`packagist responded ${response.status}`);
+  const body = await response.json();
+  return body.packages['livewire/livewire']
+    .map((entry) => entry.version)
+    .filter((tag) => /^v[34]\.\d+\.\d+$/.test(tag))
+    .sort(bySemver);
+}
+
+async function bundleSource(tag) {
+  const cached = join(CACHE, `${tag}.js`);
+  if (existsSync(cached)) return { source: readFileSync(cached, 'utf8'), fetched: false };
+  const response = await fetch(RAW(tag, VARIANTS.js));
+  if (!response.ok) throw new Error(`${VARIANTS.js} responded ${response.status}`);
+  const source = await response.text();
+  writeFileSync(cached, source);
+  return { source, fetched: true };
+}
+
+/**
+ * Byte length of each served variant, from HEAD requests.
+ *
+ * **`accept-encoding: identity` is load-bearing.** Node's fetch negotiates
+ * gzip by default, and the origin then answers with the COMPRESSED
+ * `content-length` — 74 828 instead of 226 333 for one measured bundle. That
+ * is the same distinction a runtime read faces between `encodedBodySize`
+ * (compression- and server-dependent) and `decodedBodySize` (not), and getting
+ * it wrong here would poison the dictionary with numbers no browser will ever
+ * report. The `js` length is cross-checked against the bytes we already hold,
+ * so a future change in that negotiation fails the build instead of silently
+ * recording the wrong unit.
+ *
+ * A variant a release does not ship is absent, never zero — zero is the
+ * sentinel a runtime read uses for "size not available", and the two must
+ * never be confusable.
+ */
+async function variantSizes(tag, jsSource) {
+  const actualJsBytes = Buffer.byteLength(jsSource);
+  const sizes = {};
+  await Promise.all(
+    Object.entries(VARIANTS).map(async ([key, file]) => {
+      const response = await fetch(RAW(tag, file), {
+        method: 'HEAD',
+        headers: { 'accept-encoding': 'identity' },
+      });
+      if (!response.ok) return;
+      const length = Number(response.headers.get('content-length'));
+      if (Number.isInteger(length) && length > 0) sizes[key] = length;
+    }),
+  );
+  if (sizes.js !== actualJsBytes) {
+    throw new Error(
+      `size unit mismatch: HEAD reported ${sizes.js} for livewire.js, the bytes are ${actualJsBytes}` +
+        ' — the origin is compressing the reported length',
+    );
+  }
+  return sizes;
+}
+
+// --- build -----------------------------------------------------------------
+
+const startedAt = Date.now();
+mkdirSync(CACHE, { recursive: true });
+
+const previous = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : { releases: {} };
+const tags = await listStableTags();
+
+const failures = [];
+let fetchedCount = 0;
+
+const built = await mapLimit(tags, CONCURRENCY, async (tag) => {
+  try {
+    const { source, fetched } = await bundleSource(tag);
+    if (fetched) fetchedCount += 1;
+    const facts = extractAll(source);
+    // A short content digest of the unminified bundle. Releases that share one
+    // are byte-identical — a PHP-only release ships the previous JS — so they
+    // are the SAME runtime, and no client-side signal can or should separate
+    // them (ADR-0010). It is what makes a `3.7.5-3.7.9` range a fact.
+    const digest = createHash('sha256').update(source).digest('hex').slice(0, 12);
+    return [tag.replace(/^v/, ''), { digest, ...facts, sizes: await variantSizes(tag, source) }];
+  } catch (error) {
+    failures.push(`${tag}: ${error.message}`);
+    return null;
+  }
+});
+
+const releases = Object.fromEntries(built.filter(Boolean));
+const corpus = {
+  // Deliberately NOT a timestamp: a regenerated corpus with identical facts
+  // must produce an identical file, or `--check` is noise and every refresh is
+  // a diff. What the file records is the runtimes, not when we looked.
+  source: 'https://raw.githubusercontent.com/livewire/livewire/<tag>/dist/',
+  releases,
+};
+
+if (checkOnly) {
+  const current = existsSync(OUT) ? readFileSync(OUT, 'utf8') : '';
+  if (current !== `${JSON.stringify(corpus, null, 2)}\n`) {
+    console.error('corpus check FAILED: corpus.json is out of date — run `pnpm corpus`');
+    process.exit(1);
+  }
+} else {
+  writeFileSync(OUT, `${JSON.stringify(corpus, null, 2)}\n`);
+}
+
+// --- summary ---------------------------------------------------------------
+
+const versions = Object.keys(releases).sort(bySemver);
+const added = versions.filter((version) => !previous.releases[version]);
+const SETS = ['magics', 'lifecycle', 'hooks', 'wireAliases', 'wireProperties', 'dispatchFields'];
+
+/** Where each set changed, walking the corpus in release order per major. */
+function history(set) {
+  const events = [];
+  for (const major of [3, 4]) {
+    let seen = null;
+    for (const version of versions.filter((v) => semver(v)[0] === major)) {
+      const now = releases[version][set];
+      if (seen) {
+        const gained = now.filter((name) => !seen.includes(name));
+        const lost = seen.filter((name) => !now.includes(name));
+        if (gained.length || lost.length) {
+          events.push(`${version} ${[...gained.map((n) => `+${n}`), ...lost.map((n) => `-${n}`)].join(' ')}`);
+        }
+      }
+      seen = now;
+    }
+  }
+  return events;
+}
+
+const runtimes = new Set(versions.map((version) => releases[version].digest));
+
+/** size -> the releases shipping a variant of that byte length. A size is
+ * AMBIGUOUS only when the releases sharing it are genuinely different runtimes;
+ * byte-identical releases sharing a size is the expected case, not a clash. */
+const sizeIndex = new Map();
+for (const version of versions) {
+  for (const size of Object.values(releases[version].sizes)) {
+    sizeIndex.set(size, [...(sizeIndex.get(size) ?? []), version]);
+  }
+}
+const sizeCollisions = [...sizeIndex.entries()]
+  .map(([size, group]) => [size, [...new Set(group)]])
+  .filter(([, group]) => new Set(group.map((version) => releases[version].digest)).size > 1);
+
+const seconds = ((Date.now() - startedAt) / 1000).toFixed(1);
+const majorCount = (major) => versions.filter((v) => semver(v)[0] === major).length;
+
+console.log(`\ncorpus ${checkOnly ? 'check' : 'build'} complete in ${seconds}s`);
+console.log(`  releases      ${versions.length}  (3.x ${majorCount(3)} · 4.x ${majorCount(4)})`);
+console.log(`  downloaded    ${fetchedCount} new, ${versions.length - fetchedCount} from cache`);
+console.log(`  distinct runtimes   ${runtimes.size} (releases sharing a digest ship identical JS)`);
+console.log(`  distinct sizes      ${sizeIndex.size} across ${[...sizeIndex.values()].reduce((total, group) => total + group.length, 0)} variant files`);
+console.log(`  ambiguous sizes     ${sizeCollisions.length} (byte lengths that cannot separate two runtimes)`);
+
+if (added.length > 0) {
+  const shown = added.length > 12 ? `${added.slice(0, 12).join(', ')} … and ${added.length - 12} more` : added.join(', ');
+  console.log(`\n  new since the committed corpus (${added.length}): ${shown}`);
+} else if (Object.keys(previous.releases).length > 0) {
+  console.log('\n  no releases added since the committed corpus');
+}
+
+console.log('\n  set history (where each closed set changed):');
+for (const set of SETS) {
+  const events = history(set);
+  console.log(`    ${set.padEnd(16)} ${events.length === 0 ? 'stable across every release' : `${events.length} change(s)`}`);
+  for (const event of events) console.log(`      ${event}`);
+}
+
+if (sizeCollisions.length > 0) {
+  console.log('\n  ambiguous sizes (ADR-0010 — a byte length these runtimes share):');
+  for (const [size, group] of sizeCollisions) console.log(`    ${size}  ${group.join(', ')}`);
+}
+
+if (failures.length > 0) {
+  console.error(`\n  EXTRACTION FAILURES (${failures.length}) — a pattern stopped matching:`);
+  for (const failure of failures) console.error(`    ✗ ${failure}`);
+  process.exit(1);
+}
+console.log('');
