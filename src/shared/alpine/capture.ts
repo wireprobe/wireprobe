@@ -97,6 +97,16 @@ export function ownedScopeElements(root: Element): Element[] {
   });
 }
 
+/**
+ * Alpine's `$data` returns a MERGE proxy: it reads its own and its inherited
+ * keys fine, but `Object.keys` on it is empty, so enumeration has to go
+ * through `Reflect.ownKeys` on the prototype chain instead.
+ *
+ * Pinned against the shipped runtime by
+ * `e2e/specs/runtime-pins.spec.ts` ("returns a merge proxy that enumerates
+ * EMPTY"), both lanes — ADR-0009 §4, because there is nothing to feature-test
+ * here and a comment asserting it is exactly what that decision forbids.
+ */
 function proxyKeys(value: unknown): string[] {
   if ((typeof value !== 'object' || value === null) && typeof value !== 'function') return [];
   try {

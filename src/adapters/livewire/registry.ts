@@ -276,6 +276,13 @@ export class ComponentRegistry {
    * What a reactive watch has to read to subscribe to this component's state:
    * the same property names and the same `$wire.$get` the capture uses. Null
    * when the component is gone, or has no readable `$wire`.
+   *
+   * Two runtime properties this rests on, both pinned in
+   * `e2e/specs/runtime-pins.spec.ts` rather than assumed: `$wire.$get` reads
+   * THROUGH the reactive proxy (or the effect would subscribe to nothing and
+   * report nothing, silently), and a component's reactive object keeps its
+   * identity across a commit (or the subscription would be left holding a
+   * detached object). ADR-0009 §4.
    */
   stateReader(id: string): { names: string[]; read: (name: string) => unknown } | null {
     const entry = this.entries.get(id);

@@ -28,6 +28,13 @@
  * things Alpine's own version does not do: the body is wrapped, the walk is
  * bounded and cycle-safe, and nothing runs inside the flush except reads.
  *
+ * The CONSEQUENCE is what is pinned, not the cause: `e2e/specs/runtime-pins
+ * .spec.ts` writes a cyclic value into a watched property and asserts that
+ * both an unrelated Alpine binding and this watch are still alive afterwards.
+ * That assertion stays true whether or not Livewire ever guards `flushJobs`,
+ * which is ADR-0009 §4's rule — prefer the defence that does not need to know
+ * the version — applied to its own test.
+ *
  * ## Passivity, and what it costs (§6c)
  *
  * §6c says the agent registers nothing with Alpine. This registers exactly one
