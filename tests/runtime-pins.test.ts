@@ -11,6 +11,7 @@ import {
   extractMagics,
   extractWireAliases,
 } from '../scripts/runtime-pins/extract.mjs';
+import { checkClosedSet, checkRegisteredHooks } from '../scripts/runtime-pins/rules.mjs';
 
 const FIXTURES = ['3.0.0', '3.8.6', '4.0.0', '4.4.2'] as const;
 
@@ -120,5 +121,88 @@ describe('the corpus itself (every published 3.x/4.x release)', () => {
         expect(size, version).toBeGreaterThan(0);
       }
     }
+  });
+});
+
+// The three directions of M5.4 §2, on a synthetic corpus so each rule is
+// exercised in isolation rather than inferred from the real one passing.
+describe('the three comparison rules (M5.4 §2)', () => {
+  const synthetic = {
+    '3.0.0': { magics: ['$a', '$b'] },
+    '3.1.0': { magics: ['$a', '$b', '$late'] },
+    '4.0.0': { magics: ['$a', '$b', '$late'] },
+  };
+  const check = (ours: string[], extras?: Record<string, string>) =>
+    checkClosedSet({
+      label: 'MAGICS',
+      ours: new Set(ours),
+      releases: synthetic,
+      factOf: (release) => release.magics,
+      extras,
+    });
+
+  it('rule 1: a name the runtime has and we do not is a failure, named with its release', () => {
+    const { failures } = check(['$a', '$b']);
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toContain("'$late' (since 3.1.0)");
+  });
+
+  it('rule 2: a name of ours absent from OLDER releases passes, and is reported', () => {
+    const { failures, notes } = check(['$a', '$b', '$late']);
+    expect(failures).toStrictEqual([]);
+    expect(notes.some((note) => note.includes("'$late' exists from 3.1.0"))).toBe(true);
+  });
+
+  it('rule 3: a name of ours absent from the NEWEST release is a failure', () => {
+    const { failures } = check(['$a', '$b', '$late', '$gone']);
+    expect(failures.every((failure) => failure.includes("'$gone'"))).toBe(true);
+    expect(failures.length).toBeGreaterThan(0);
+  });
+
+  it('rule 3 skips a deliberate extra, so a documented denial is not a removal', () => {
+    const { failures } = check(['$a', '$b', '$late', '$ours'], { $ours: 'never published as such' });
+    expect(failures).toStrictEqual([]);
+  });
+
+  it('scopes to the majors it is given, so a per-major denylist is not cross-checked', () => {
+    const perMajor = checkClosedSet({
+      label: 'MAGICS',
+      ours: new Set(['$a', '$b']),
+      releases: synthetic,
+      factOf: (release) => release.magics,
+      majors: [4],
+    });
+    expect(perMajor.failures[0]).toContain('(since 4.0.0)');
+  });
+});
+
+describe('registered hook names (M5.4 §2, the reverse direction)', () => {
+  const releases = {
+    '3.0.0': { hooks: ['commit', 'morph'] },
+    '3.6.0': { hooks: ['commit', 'morph', 'morphed'] },
+  };
+
+  it('fails on a hook the newest release does not fire — it would never be called', () => {
+    const { failures } = checkRegisteredHooks({
+      names: ['commit', 'imaginary'],
+      releases,
+      major: 3,
+      source: 'v3/index.ts',
+    });
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toContain("'imaginary'");
+  });
+
+  // ADR-0009 §5: a feature that is absent on an older runtime is a loss the
+  // user must be able to see, so the rule surfaces it rather than staying quiet.
+  it('reports the release a hook became available, rather than passing silently', () => {
+    const { failures, notes } = checkRegisteredHooks({
+      names: ['morphed'],
+      releases,
+      major: 3,
+      source: 'v3/index.ts',
+    });
+    expect(failures).toStrictEqual([]);
+    expect(notes[0]).toContain("'morphed' exists from 3.6.0");
   });
 });

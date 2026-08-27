@@ -22,6 +22,25 @@
 
 import { DISPATCH_NAME_MAX_CHARS, type DispatchTarget } from '../../protocol';
 
+/**
+ * Every `effects.dispatches` entry field either major has ever carried, and
+ * the closed set `scripts/verify-runtime-pins.mjs` checks the corpus against.
+ * A field appearing in a bundle that is NOT here is a fact we would silently
+ * drop, which is why the build fails on it rather than a reviewer catching it.
+ *
+ * `name` and `params` are read by the adapters; the remaining five are the
+ * targeting fields this module reads.
+ */
+export const KNOWN_DISPATCH_FIELDS: readonly string[] = [
+  'name',
+  'params',
+  'self',
+  'to',
+  'component',
+  'ref',
+  'el',
+];
+
 const safeRead = (record: Record<string, unknown>, key: string): unknown => {
   try {
     return record[key];

@@ -15,9 +15,10 @@
     "run:chrome:v4": "scripts/run-extension chrome v4",
     "run:firefox": "scripts/run-extension firefox v3",
     "run:firefox:v4": "scripts/run-extension firefox v4",
-    "build": "node scripts/verify-tokens.mjs && wxt build -b chrome && wxt build -b firefox && node scripts/verify-manifests.mjs",
+    "build": "node scripts/verify-tokens.mjs && node scripts/verify-runtime-pins.mjs && wxt build -b chrome && wxt build -b firefox && node scripts/verify-manifests.mjs",
     "typecheck": "vue-tsc --noEmit",
     "verify:tokens": "node scripts/verify-tokens.mjs",
+    "verify:runtime-pins": "node scripts/verify-runtime-pins.mjs",
     "corpus": "node scripts/runtime-pins/build-corpus.mjs",
     "test": "vitest run",
     "e2e": "pnpm --filter wireprobe-e2e test"
