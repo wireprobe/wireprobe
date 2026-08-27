@@ -18,7 +18,7 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { checkClosedSet, checkRegisteredHooks } from './runtime-pins/rules.mjs';
+import { bySemver, checkClosedSet, checkRegisteredHooks } from './runtime-pins/rules.mjs';
 
 const ROOT = resolve(process.cwd());
 const read = (path) => readFileSync(resolve(ROOT, path), 'utf8');
@@ -122,6 +122,35 @@ for (const [major, identifier] of [
       extras: DELIBERATE_EXTRAS[identifier],
     }),
   );
+}
+
+/**
+ * The response-effect keys we pull out of the generic path (effects.ts's
+ * SPECIAL_KEYS) and the download identity fields. These are presence checks,
+ * not a closed set: `effects` is an open record, and every key we do not name
+ * is serialized generically. A rename of one we DO name is silent — we simply
+ * stop reporting redirects, or downloads — which is why it fails a build.
+ */
+{
+  const SPECIAL_KEYS = constantFrom('src/adapters/livewire/effects.ts', 'SPECIAL_KEYS');
+  const DOWNLOAD_FIELDS = ['name', 'contentType'];
+  for (const major of [3, 4]) {
+    const newest = Object.keys(releases)
+      .filter((version) => Number(version.split('.')[0]) === major)
+      .sort(bySemver)
+      .at(-1);
+    const facts = releases[newest].specialEffects;
+    for (const key of SPECIAL_KEYS) {
+      if (facts[key] !== true) {
+        failures.push(`effects.${key} is not present in ${newest} — captureEffects would silently stop reporting it`);
+      }
+    }
+    for (const field of DOWNLOAD_FIELDS) {
+      if (!facts.downloadFields.includes(field)) {
+        failures.push(`effects.download.${field} is not present in ${newest} — the download identity would be empty`);
+      }
+    }
+  }
 }
 
 for (const [major, path] of [

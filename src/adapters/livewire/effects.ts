@@ -58,8 +58,16 @@ const identity = (value: unknown): string | undefined =>
     ? value.slice(0, EFFECT_IDENTITY_MAX_CHARS)
     : undefined;
 
-/** Handled explicitly; these never reach the generic serializer. */
-const SPECIAL_KEYS = new Set(['html', 'redirect', 'redirectUsingNavigate', 'download']);
+/**
+ * Handled explicitly; these never reach the generic serializer.
+ *
+ * Exported because `scripts/verify-runtime-pins.mjs` checks each one still
+ * EXISTS in the newest release of both majors. `effects` itself is an open
+ * record — every key not named here is serialized generically, so a new one
+ * needs no change — but a rename of one that IS named here is silent: we would
+ * simply stop reporting redirects, or downloads, with nothing to say so.
+ */
+export const SPECIAL_KEYS = new Set(['html', 'redirect', 'redirectUsingNavigate', 'download']);
 
 export interface CapturedEffects {
   /** Generic summary — `htmlBytes` plus every non-special effect. */

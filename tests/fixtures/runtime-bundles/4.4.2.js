@@ -1,6 +1,6 @@
 // Excerpt of livewire/livewire v4.4.2 dist/livewire.js — the lines the
-// runtime-pin extractors match, verbatim, nothing rewritten. Regenerate with
-// tests/fixtures/runtime-bundles/README.md.
+// runtime-pin extractors match, verbatim, nothing rewritten.
+// Regenerate with: node scripts/runtime-pins/build-fixtures.mjs
     dispatch2(document, "alpine:init");
     dispatch2(document, "alpine:initializing");
     dispatch2(document, "alpine:initialized");
@@ -16,9 +16,12 @@
   magic("el", (el) => el);
       trigger2("request", {
       trigger2("commit", {
+  function interceptRequest(callback) {
+    return interceptRequest(({ request, ...rest }) => {
               trigger2("stream", json);
           await triggerAsync("payload.intercept", responseJson);
     trigger2("navigate.request", {
+  registerLegacyEventSupport(interceptRequest, interceptMessage);
   var aliases = {
     "on": "$on",
     "el": "$el",
@@ -109,6 +112,7 @@
             trigger2("directive.global.init", { el, directive: directive3, cleanup: (callback) => {
     dispatch(document, "livewire:initialized");
   module_default.magic("js", (el) => {
+    delete effects.html;
     trigger2("morph", { el, toEl: to, component });
     trigger2("morphed", { el, component });
     trigger2("island.morph", { startNode, endNode, component });
@@ -119,11 +123,20 @@
         trigger2("morph.removed", { el, component });
         trigger2("morph.adding", { el, component });
         trigger2("morph.added", { el });
+          html = payload.effects.html;
     dispatches.forEach(({ name, params = {}, self = false, component: componentName, ref, el }) => {
+        download = effects.download;
+        base64toBlob(download.content, download.contentType)
+      invisibleLink.download = download.name;
   document.addEventListener("livewire:initialized", () => {
   document.addEventListener("alpine:navigate", (e) => forwardEvent("livewire:navigate", e));
   document.addEventListener("alpine:navigating", (e) => forwardEvent("livewire:navigating", e));
   document.addEventListener("alpine:navigated", (e) => forwardEvent("livewire:navigated", e));
+      forceNavigate = effects.redirectUsingNavigate;
+    if (!Object.prototype.hasOwnProperty.call(effects, "redirect") || !effects["redirect"])
+    request.invokeOnRedirect({ url: effects["redirect"], preventDefault: () => preventDefault = true });
+    let url = effects["redirect"];
   document.addEventListener("livewire:navigated", () => {
   document.addEventListener("alpine:navigating", () => {
   document.addEventListener("livewire:navigated", () => {
+    interceptRequest: (callback) => interceptRequest(callback),

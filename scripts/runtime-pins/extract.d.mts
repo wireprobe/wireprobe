@@ -11,6 +11,14 @@ export interface RuntimeDetectFacts {
   hook: boolean;
 }
 
+export interface SpecialEffectFacts {
+  html: boolean;
+  redirect: boolean;
+  redirectUsingNavigate: boolean;
+  download: boolean;
+  downloadFields: string[];
+}
+
 export interface RuntimeFacts {
   alpine: string;
   magics: string[];
@@ -19,6 +27,7 @@ export interface RuntimeFacts {
   wireAliases: string[];
   wireProperties: string[];
   dispatchFields: string[];
+  specialEffects: SpecialEffectFacts;
   detect: RuntimeDetectFacts;
 }
 
@@ -33,5 +42,6 @@ export declare function extractHooks(source: string): string[];
 export declare function extractWireAliases(source: string): string[];
 export declare function extractWireProperties(source: string): string[];
 export declare function extractDispatchFields(source: string): string[];
+export declare function extractSpecialEffects(source: string): SpecialEffectFacts;
 export declare function extractDetect(source: string): RuntimeDetectFacts;
 export declare function extractAll(source: string): RuntimeFacts;

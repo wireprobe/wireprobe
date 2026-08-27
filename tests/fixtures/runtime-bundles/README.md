@@ -1,16 +1,24 @@
 # Bundle excerpts
 
 Verbatim line excerpts of `livewire/livewire`'s `dist/livewire.js` at four
-releases — the two majors' first releases and the two the demos pin. Nothing
-is rewritten; these are the lines the runtime-pin extractors match, lifted out
-of the real bundle, plus the whole `var aliases = {…}` block.
+releases — the two majors' first releases and the two the demos pin. Nothing is
+rewritten; these are the lines the runtime-pin extractors match, lifted out of
+the real bundle, plus the whole `var aliases = {…}` block.
 
-They exist so the extractors have a test that does not need the network and
-does not commit a megabyte of vendor JS. `tests/runtime-pins.test.ts` asserts
-each one extracts exactly what `scripts/runtime-pins/corpus.json` records for
-that release, which is what keeps the excerpt honest: if it ever stopped
-representing the full bundle, that test fails.
+They exist so the extractors have a test that needs neither the network nor a
+megabyte of vendor JS in the repository.
 
-To regenerate after adding a release, run `pnpm corpus` first (the builder
-caches full bundles under `.runtime-pins-cache/`), then keep the lines matching
-the extractor patterns in `scripts/runtime-pins/extract.mjs`.
+`tests/runtime-pins.test.ts` asserts each excerpt extracts to exactly what
+`scripts/runtime-pins/corpus.json` records for that release — built from the
+FULL file. That is what keeps a trimmed fixture honest: if it ever stopped
+representing the bundle it came from, that test fails.
+
+## Regenerating
+
+```
+pnpm corpus                                  # caches full bundles under .runtime-pins-cache/
+node scripts/runtime-pins/build-fixtures.mjs
+```
+
+Add a pattern to `build-fixtures.mjs` whenever you add an extractor, or the new
+extractor will read an excerpt that never contained its input.

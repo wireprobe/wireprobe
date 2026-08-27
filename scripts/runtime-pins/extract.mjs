@@ -134,6 +134,30 @@ export function extractDispatchFields(source) {
 }
 
 /**
+ * The response-effect keys `captureEffects` handles explicitly, and the fields
+ * of the download identity.
+ *
+ * `effects` is NOT a closed set and must not be checked as one: every key we
+ * do not name is serialized generically, so a new one flows through on its own
+ * and neither leaks nor goes missing. What is load-bearing is the four keys we
+ * pull OUT of that generic path — rename `redirect` and we stop reporting
+ * redirects, silently — so these are presence facts, not a membership set.
+ */
+export function extractSpecialEffects(source) {
+  const present = (key) =>
+    new RegExp(String.raw`effects(?:\.${key}\b|\["${key}"\])`).test(source);
+  return {
+    html: present('html'),
+    redirect: present('redirect'),
+    redirectUsingNavigate: present('redirectUsingNavigate'),
+    download: present('download'),
+    downloadFields: ['content', 'contentType', 'name'].filter((field) =>
+      new RegExp(String.raw`download\.${field}\b`).test(source),
+    ),
+  };
+}
+
+/**
  * The two presence facts `detectVersion` orders itself by. Recorded per
  * release so the ordering rule — v4 KEEPS `Livewire.hook`, so the specific
  * test must come first — is asserted against the whole published history
@@ -156,6 +180,7 @@ export function extractAll(source) {
     wireAliases: extractWireAliases(source),
     wireProperties: extractWireProperties(source),
     dispatchFields: extractDispatchFields(source),
+    specialEffects: extractSpecialEffects(source),
     detect: extractDetect(source),
   };
 }

@@ -35,6 +35,7 @@ describe('runtime-pin extractors (M5.4 §1)', () => {
       wireAliases: releases[version]!.wireAliases,
       wireProperties: releases[version]!.wireProperties,
       dispatchFields: releases[version]!.dispatchFields,
+      specialEffects: releases[version]!.specialEffects,
       detect: releases[version]!.detect,
     });
   });
@@ -113,6 +114,21 @@ describe('the corpus itself (every published 3.x/4.x release)', () => {
   // ADR-0010: sizes are byte lengths of the served file. A compressed length
   // would be smaller, server-dependent, and useless — and it is the mistake
   // the builder is written to make, so it is worth an assertion here too.
+  // `effects` is an OPEN record — a new key is serialized generically and
+  // needs no change here. These four are the ones lifted out of that path, so
+  // a rename of one is silent: redirects would simply stop being reported.
+  it('confirms every specially-handled response effect still exists', () => {
+    for (const [version, release] of Object.entries(releases)) {
+      const { specialEffects } = release;
+      expect(specialEffects.html, version).toBe(true);
+      expect(specialEffects.redirect, version).toBe(true);
+      expect(specialEffects.redirectUsingNavigate, version).toBe(true);
+      expect(specialEffects.download, version).toBe(true);
+      expect(specialEffects.downloadFields, version).toContain('name');
+      expect(specialEffects.downloadFields, version).toContain('contentType');
+    }
+  });
+
   it('records byte lengths, never compressed lengths', () => {
     for (const [version, release] of Object.entries(releases)) {
       expect(release.sizes.js, version).toBeGreaterThan(200_000);

@@ -88,6 +88,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -184,13 +195,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 110225,
-        "js": 256388
+        "js": 256388,
+        "min": 110225
       }
     },
     "3.0.2": {
@@ -280,6 +302,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -376,6 +409,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -472,6 +516,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -568,13 +623,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 114379,
-        "js": 265882
+        "js": 265882,
+        "min": 114379
       }
     },
     "3.0.6": {
@@ -664,13 +730,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 266197,
-        "min": 114681
+        "min": 114681,
+        "js": 266197
       }
     },
     "3.0.7": {
@@ -760,6 +837,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -856,13 +944,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 112347,
-        "js": 260520
+        "js": 260520,
+        "min": 112347
       }
     },
     "3.0.9": {
@@ -952,13 +1051,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 260543,
-        "min": 112369
+        "min": 112369,
+        "js": 260543
       }
     },
     "3.0.10": {
@@ -1048,13 +1158,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 260543,
-        "min": 112369
+        "min": 112369,
+        "js": 260543
       }
     },
     "3.1.0": {
@@ -1145,13 +1266,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 309546,
-        "min": 130643
+        "min": 130643,
+        "js": 309546
       }
     },
     "3.2.0": {
@@ -1246,13 +1378,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 314194,
-        "min": 132538
+        "min": 132538,
+        "js": 314194
       }
     },
     "3.2.1": {
@@ -1347,6 +1490,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -1449,13 +1603,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 133312,
-        "js": 315903
+        "js": 315903,
+        "min": 133312
       }
     },
     "3.2.3": {
@@ -1551,13 +1716,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 133372,
-        "js": 316044
+        "js": 316044,
+        "min": 133372
       }
     },
     "3.2.4": {
@@ -1653,13 +1829,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 315757,
-        "min": 132488
+        "min": 132488,
+        "js": 315757
       }
     },
     "3.2.5": {
@@ -1755,13 +1942,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 316253,
-        "min": 133441
+        "min": 133441,
+        "js": 316253
       }
     },
     "3.2.6": {
@@ -1857,6 +2055,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -1961,13 +2170,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 135257,
-        "js": 319812
+        "js": 319812,
+        "min": 135257
       }
     },
     "3.3.1": {
@@ -2065,13 +2285,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 320657,
-        "min": 135643
+        "min": 135643,
+        "js": 320657
       }
     },
     "3.3.2": {
@@ -2169,13 +2400,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 320657,
-        "min": 135643
+        "min": 135643,
+        "js": 320657
       }
     },
     "3.3.3": {
@@ -2273,13 +2515,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 320657,
-        "min": 135643
+        "min": 135643,
+        "js": 320657
       }
     },
     "3.3.4": {
@@ -2378,6 +2631,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -2484,13 +2748,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 136055,
-        "js": 321342
+        "js": 321342,
+        "min": 136055
       }
     },
     "3.4.0": {
@@ -2592,6 +2867,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -2700,13 +2986,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 137924,
-        "js": 325763
+        "js": 325763,
+        "min": 137924
       }
     },
     "3.4.2": {
@@ -2808,13 +3105,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 325627,
-        "min": 137078
+        "min": 137078,
+        "js": 325627
       }
     },
     "3.4.3": {
@@ -2916,6 +3224,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -3024,13 +3343,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 137217,
-        "js": 325881
+        "js": 325881,
+        "min": 137217
       }
     },
     "3.4.5": {
@@ -3132,13 +3462,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 138381,
-        "js": 327065
+        "js": 327065,
+        "min": 138381
       }
     },
     "3.4.6": {
@@ -3240,6 +3581,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -3348,6 +3700,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -3456,6 +3819,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -3564,6 +3938,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -3674,13 +4059,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 140575,
-        "js": 332889
+        "js": 332889,
+        "min": 140575
       }
     },
     "3.4.11": {
@@ -3784,13 +4180,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 335128,
-        "min": 141622
+        "min": 141622,
+        "js": 335128
       }
     },
     "3.4.12": {
@@ -3894,13 +4301,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 335100,
-        "min": 141610
+        "min": 141610,
+        "js": 335100
       }
     },
     "3.5.0": {
@@ -4004,13 +4422,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 335813,
-        "min": 141998
+        "min": 141998,
+        "js": 335813
       }
     },
     "3.5.1": {
@@ -4114,6 +4543,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -4224,13 +4664,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 142200,
-        "js": 336410
+        "js": 336410,
+        "min": 142200
       }
     },
     "3.5.3": {
@@ -4334,6 +4785,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -4444,6 +4906,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -4554,6 +5027,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -4664,6 +5148,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -4774,13 +5269,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 338368,
-        "min": 142934
+        "min": 142934,
+        "js": 338368
       }
     },
     "3.5.8": {
@@ -4884,6 +5390,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -4994,13 +5511,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 338368,
-        "min": 142934
+        "min": 142934,
+        "js": 338368
       }
     },
     "3.5.10": {
@@ -5104,6 +5632,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -5215,13 +5754,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 339972,
-        "min": 143799
+        "min": 143799,
+        "js": 339972
       }
     },
     "3.5.12": {
@@ -5326,13 +5876,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 340160,
-        "min": 143898
+        "min": 143898,
+        "js": 340160
       }
     },
     "3.5.13": {
@@ -5438,6 +5999,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -5550,6 +6122,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -5662,13 +6245,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 342876,
-        "min": 145110
+        "min": 145110,
+        "js": 342876
       }
     },
     "3.5.16": {
@@ -5774,13 +6368,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 342878,
-        "min": 145125
+        "min": 145125,
+        "js": 342878
       }
     },
     "3.5.17": {
@@ -5888,13 +6493,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 145375,
-        "js": 343506
+        "js": 343506,
+        "min": 145375
       }
     },
     "3.5.18": {
@@ -6002,13 +6618,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 145514,
-        "js": 343767
+        "js": 343767,
+        "min": 145514
       }
     },
     "3.5.19": {
@@ -6116,6 +6743,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -6230,6 +6868,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -6347,6 +6996,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -6464,13 +7124,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 147151,
-        "js": 346971
+        "js": 346971,
+        "min": 147151
       }
     },
     "3.6.2": {
@@ -6581,6 +7252,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -6698,13 +7380,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 347518,
-        "min": 147400
+        "min": 147400,
+        "js": 347518
       }
     },
     "3.6.4": {
@@ -6815,13 +7508,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 347518,
-        "min": 147400
+        "min": 147400,
+        "js": 347518
       }
     },
     "3.7.0": {
@@ -6932,13 +7636,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 353136,
-        "min": 150178
+        "min": 150178,
+        "js": 353136
       }
     },
     "3.7.1": {
@@ -7049,13 +7764,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 355518,
-        "min": 151525
+        "min": 151525,
+        "js": 355518
       }
     },
     "3.7.2": {
@@ -7166,6 +7892,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -7283,6 +8020,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -7400,6 +8148,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -7517,13 +8276,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 152666,
-        "js": 358252
+        "js": 358252,
+        "min": 152666
       }
     },
     "3.7.6": {
@@ -7634,6 +8404,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -7751,6 +8532,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -7868,6 +8660,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -7985,6 +8788,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -8102,13 +8916,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 152726,
-        "js": 358487
+        "js": 358487,
+        "min": 152726
       }
     },
     "3.7.11": {
@@ -8219,13 +9044,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 358697,
-        "min": 152808
+        "min": 152808,
+        "js": 358697
       }
     },
     "3.7.12": {
@@ -8336,13 +9172,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 361066,
-        "min": 153818
+        "min": 153818,
+        "js": 361066
       }
     },
     "3.7.13": {
@@ -8453,13 +9300,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 164373,
-        "js": 386510
+        "js": 386510,
+        "min": 164373
       }
     },
     "3.7.14": {
@@ -8570,13 +9428,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 164313,
-        "js": 386432
+        "js": 386432,
+        "min": 164313
       }
     },
     "3.7.15": {
@@ -8687,13 +9556,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 164623,
-        "js": 386947
+        "js": 386947,
+        "min": 164623
       }
     },
     "3.8.0": {
@@ -8804,13 +9684,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 164765,
-        "js": 387252
+        "js": 387252,
+        "min": 164765
       }
     },
     "3.8.1": {
@@ -8921,13 +9812,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 164883,
-        "js": 387412
+        "js": 387412,
+        "min": 164883
       }
     },
     "3.8.2": {
@@ -9038,13 +9940,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 387412,
-        "min": 164883
+        "min": 164883,
+        "js": 387412
       }
     },
     "3.8.3": {
@@ -9155,6 +10068,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -9272,13 +10196,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "min": 165960,
-        "js": 389085
+        "js": 389085,
+        "min": 165960
       }
     },
     "3.8.5": {
@@ -9389,13 +10324,24 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
       },
       "sizes": {
-        "js": 389602,
-        "min": 166146
+        "min": 166146,
+        "js": 389602
       }
     },
     "3.8.6": {
@@ -9506,6 +10452,17 @@
         "self",
         "to"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": false,
         "hook": true
@@ -9641,15 +10598,26 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
-        "cspMin": 250034,
-        "csp": 590257,
         "min": 221603,
-        "js": 513539
+        "cspMin": 250034,
+        "js": 513539,
+        "csp": 590257
       }
     },
     "4.0.1": {
@@ -9778,15 +10746,26 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
-        "js": 513881,
-        "csp": 590596,
         "min": 221783,
-        "cspMin": 250214
+        "cspMin": 250214,
+        "csp": 590596,
+        "js": 513881
       }
     },
     "4.0.2": {
@@ -9915,15 +10894,26 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
-        "min": 222079,
         "cspMin": 250510,
+        "csp": 591512,
         "js": 514797,
-        "csp": 591512
+        "min": 222079
       }
     },
     "4.0.3": {
@@ -10052,15 +11042,26 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
-        "csp": 591575,
-        "cspMin": 250521,
+        "min": 222090,
         "js": 514860,
-        "min": 222090
+        "csp": 591575,
+        "cspMin": 250521
       }
     },
     "4.1.0": {
@@ -10189,14 +11190,25 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
-        "cspMin": 251198,
-        "csp": 594117,
         "js": 517299,
+        "csp": 594117,
+        "cspMin": 251198,
         "min": 222767
       }
     },
@@ -10330,15 +11342,26 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
-        "csp": 597152,
-        "min": 223960,
+        "cspMin": 252392,
         "js": 520183,
-        "cspMin": 252392
+        "min": 223960,
+        "csp": 597152
       }
     },
     "4.1.2": {
@@ -10471,6 +11494,17 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
@@ -10612,15 +11646,26 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
-        "min": 224156,
         "js": 520699,
+        "cspMin": 252588,
         "csp": 597668,
-        "cspMin": 252588
+        "min": 224156
       }
     },
     "4.1.4": {
@@ -10753,6 +11798,17 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
@@ -10894,15 +11950,26 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
-        "js": 525373,
-        "min": 226333,
         "cspMin": 254792,
-        "csp": 602387
+        "csp": 602387,
+        "js": 525373,
+        "min": 226333
       }
     },
     "4.2.1": {
@@ -11035,15 +12102,26 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
         "js": 525357,
+        "csp": 602371,
         "cspMin": 254792,
-        "min": 226333,
-        "csp": 602371
+        "min": 226333
       }
     },
     "4.2.2": {
@@ -11176,15 +12254,26 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
         "min": 226493,
-        "cspMin": 254955,
         "csp": 603260,
-        "js": 526244
+        "js": 526244,
+        "cspMin": 254955
       }
     },
     "4.2.3": {
@@ -11317,15 +12406,26 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
+        "min": 237082,
         "cspMin": 264661,
         "csp": 626140,
-        "js": 551688,
-        "min": 237082
+        "js": 551688
       }
     },
     "4.2.4": {
@@ -11458,15 +12558,26 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
-        "min": 237673,
         "js": 552966,
-        "cspMin": 265273,
-        "csp": 627461
+        "min": 237673,
+        "csp": 627461,
+        "cspMin": 265273
       }
     },
     "4.3.0": {
@@ -11599,15 +12710,26 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
-        "min": 238305,
-        "cspMin": 266754,
         "js": 554294,
-        "csp": 630099
+        "min": 238305,
+        "csp": 630099,
+        "cspMin": 266754
       }
     },
     "4.3.1": {
@@ -11740,15 +12862,26 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
-        "cspMin": 266848,
         "min": 238399,
-        "csp": 630197,
-        "js": 554392
+        "js": 554392,
+        "cspMin": 266848,
+        "csp": 630197
       }
     },
     "4.3.2": {
@@ -11881,6 +13014,17 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
@@ -12022,15 +13166,26 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
-        "min": 238794,
+        "cspMin": 267245,
         "csp": 631414,
         "js": 555609,
-        "cspMin": 267245
+        "min": 238794
       }
     },
     "4.3.4": {
@@ -12163,6 +13318,17 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
@@ -12304,15 +13470,26 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
-        "js": 559561,
         "min": 241096,
+        "csp": 635365,
         "cspMin": 269548,
-        "csp": 635365
+        "js": 559561
       }
     },
     "4.4.0": {
@@ -12445,14 +13622,25 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
+        "js": 564841,
         "min": 243284,
         "cspMin": 271736,
-        "js": 564841,
         "csp": 641053
       }
     },
@@ -12586,15 +13774,26 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
-        "js": 583339,
-        "min": 250972,
         "cspMin": 291748,
-        "csp": 693980
+        "js": 583339,
+        "csp": 693980,
+        "min": 250972
       }
     },
     "4.4.2": {
@@ -12728,15 +13927,26 @@
         "ref",
         "self"
       ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
       "detect": {
         "interceptRequest": true,
         "hook": true
       },
       "sizes": {
-        "js": 590308,
         "cspMin": 294501,
+        "csp": 700940,
         "min": 253749,
-        "csp": 700940
+        "js": 590308
       }
     }
   }

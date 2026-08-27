@@ -1,6 +1,6 @@
 // Excerpt of livewire/livewire v3.0.0 dist/livewire.js — the lines the
-// runtime-pin extractors match, verbatim, nothing rewritten. Regenerate with
-// tests/fixtures/runtime-bundles/README.md.
+// runtime-pin extractors match, verbatim, nothing rewritten.
+// Regenerate with: node scripts/runtime-pins/build-fixtures.mjs
       let finishProfile = trigger("request.profile", options);
       trigger("request", {
       trigger("commit.prepare", { component: this.component });
@@ -66,10 +66,16 @@
         trigger("element.init", { el, component });
           trigger("directive.init", { el, component, directive: directive3, cleanup: (callback) => {
     dispatch(document, "livewire:initialized");
+      let download = effects.download;
+      let url = urlObject.createObjectURL(base64toBlob(download.content, download.contentType));
+      invisibleLink.download = download.name;
   document.addEventListener("alpine:navigated", (e) => {
     document.dispatchEvent(new CustomEvent("livewire:navigated", { bubbles: true }));
   document.addEventListener("alpine:navigating", (e) => {
     document.dispatchEvent(new CustomEvent("livewire:navigating", { bubbles: true }));
+    let forceNavigate = effects.redirectUsingNavigate;
+    if (!effects["redirect"])
+    let url = effects["redirect"];
     trigger("morph", { el, toEl: to, component });
         trigger("morph.updating", { el: el2, toEl, component, skip, childrenOnly });
         trigger("morph.updated", { el: el2, component });
@@ -77,5 +83,6 @@
         trigger("morph.removed", { el: el2, component });
         trigger("morph.adding", { el: el2, component });
         trigger("morph.added", el2);
+    let html = effects.html;
   document.addEventListener("alpine:navigating", () => {
             trigger("stream", streamed);
