@@ -20,8 +20,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
-      # build includes scripts/verify-manifests.mjs — MV3 both targets,
-      # empty permissions, Firefox event page + strict_min_version (spec §4).
+      # build includes scripts/verify-manifests.mjs — MV3 both targets, empty
+      # permissions, Firefox event page + strict_min_version (spec §4) — and
+      # scripts/verify-runtime-pins.mjs, which compares the closed sets in src/
+      # against every published Livewire 3.x/4.x release. That check reads the
+      # committed corpus, so it is offline and needs no demo vendor.
       - run: pnpm build
 
   e2e:
@@ -62,9 +65,43 @@ jobs:
       - name: Serve demo app
         working-directory: ${{ matrix.demo }}
         run: php artisan serve --host=127.0.0.1 --port=8080 &
+      # The corpus claims to describe the runtime CI tests. This is the only
+      # job where `demo/*/vendor` exists, so it is the only place that claim
+      # can be checked against the bundle composer actually installed.
+      - run: pnpm verify:demo-bundle ${{ format('v{0}', matrix.livewire) }}
       - run: pnpm --filter wireprobe-e2e exec playwright install chromium --with-deps
-      # Extension e2e needs a headed Chrome — xvfb provides the display.
-      - run: xvfb-run --auto-servernum pnpm e2e
+      # Extension e2e needs a headed Chrome — xvfb provides the display. The
+      # `surface` project is excluded here: it needs no demo and no extension,
+      # and has its own job below.
+      - run: xvfb-run --auto-servernum pnpm --filter wireprobe-e2e exec playwright test --project=extension
         env:
           DEMO_PORT: '8080'
           DEMO_LIVEWIRE: ${{ matrix.livewire }}
+
+  # Tier 2 (M5.4 §4): Livewire bundles booted in a blank page — no PHP, no demo
+  # app, no extension. Runs the ANCHOR SET only (each major's first and last).
+  #
+  # The full 110-release sweep belongs to a scheduled refresh, not here: a
+  # Livewire release on a Tuesday must not turn every unrelated pull request
+  # red. `--cache-only` warms bundles WITHOUT asserting the committed corpus is
+  # current, which is the same separation.
+  runtime-surface:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Cache Livewire bundles
+        uses: actions/cache@v4
+        with:
+          path: .runtime-pins-cache
+          key: runtime-pins-anchors-${{ hashFiles('scripts/runtime-pins/corpus.json') }}
+      - run: pnpm corpus --cache-only --anchors
+      - run: pnpm --filter wireprobe-e2e exec playwright install chromium --with-deps
+      - run: pnpm e2e:surface

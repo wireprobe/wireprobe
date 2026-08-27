@@ -10,8 +10,16 @@
  * Livewire release shows up as a handful of added lines in one reviewed file,
  * which is the artifact this whole scheme exists to produce.
  *
- *   pnpm corpus            # build/refresh, then print the summary
- *   pnpm corpus --check    # rebuild into memory and FAIL if corpus.json differs
+ *   pnpm corpus                     # build/refresh, then print the summary
+ *   pnpm corpus --check             # rebuild in memory and FAIL if corpus.json differs
+ *   pnpm corpus --cache-only        # fetch bundles ONLY: no extraction, no write
+ *   pnpm corpus --cache-only --anchors   # ...and only each major's first and last
+ *
+ * `--cache-only` exists for CI: warming the cache for the runtime-surface
+ * sweep must NOT also assert that the committed corpus is current, or a
+ * Livewire release on a Tuesday turns every unrelated pull request red. That
+ * assertion belongs to a scheduled refresh, deliberately, and is what
+ * `--check` is for.
  *
  * Bundles are cached under `.runtime-pins-cache/` (gitignored) so a re-run
  * fetches only what is new. Sizes for the variants we do not parse come from
@@ -21,6 +29,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { anchorVersions } from './anchors.mjs';
 import { extractAll } from './extract.mjs';
 
 const ROOT = resolve(process.cwd());
@@ -36,6 +45,8 @@ const CONCURRENCY = 10;
 const VARIANTS = { js: 'livewire.js', min: 'livewire.min.js', csp: 'livewire.csp.js', cspMin: 'livewire.csp.min.js' };
 
 const checkOnly = process.argv.includes('--check');
+const cacheOnly = process.argv.includes('--cache-only');
+const anchorsOnly = process.argv.includes('--anchors');
 
 const semver = (tag) => tag.replace(/^v/, '').split('.').map(Number);
 const bySemver = (a, b) => {
@@ -123,7 +134,23 @@ const startedAt = Date.now();
 mkdirSync(CACHE, { recursive: true });
 
 const previous = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : { releases: {} };
-const tags = await listStableTags();
+const allTags = await listStableTags();
+const tags = anchorsOnly
+  ? anchorVersions(allTags.map((tag) => tag.replace(/^v/, ''))).map((version) => `v${version}`)
+  : allTags;
+
+if (cacheOnly) {
+  let warmed = 0;
+  await mapLimit(tags, CONCURRENCY, async (tag) => {
+    const { fetched } = await bundleSource(tag);
+    if (fetched) warmed += 1;
+  });
+  console.log(
+    `\ncache warmed: ${tags.length} bundle(s) ready (${warmed} downloaded, ${tags.length - warmed} already cached)`,
+  );
+  console.log(`  ${tags.join(', ')}\n`);
+  process.exit(0);
+}
 
 const failures = [];
 let fetchedCount = 0;

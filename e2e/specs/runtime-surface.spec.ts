@@ -24,6 +24,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { anchorVersions } from '../../scripts/runtime-pins/anchors.mjs';
 import { detectVersion } from '../../src/adapters/livewire/detect';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -40,24 +41,13 @@ const bySemver = (a: string, b: string): number => {
 
 const allVersions = Object.keys(corpus.releases).sort(bySemver);
 
-/** Each major's first and last release. Both demo pins fall in here today,
- * which is the point — the tier that sweeps everything still covers what the
- * heavyweight tier tests, so a disagreement between them is visible. */
-function anchorVersions(): string[] {
-  const anchors = new Set<string>();
-  for (const major of [3, 4]) {
-    const scoped = allVersions.filter((version) => majorOf(version) === major);
-    if (scoped.length > 0) {
-      anchors.add(scoped[0]!);
-      anchors.add(scoped.at(-1)!);
-    }
-  }
-  return [...anchors].sort(bySemver);
-}
-
+/** The anchor set comes from `scripts/runtime-pins/anchors.mjs`, the same
+ * module the CI step that warms the bundle cache uses. If the two disagreed,
+ * every test here would SKIP for want of a bundle — and a silent skip is
+ * exactly the failure this milestone exists to remove. */
 function selectedVersions(): string[] {
   const requested: string | undefined = process.env['RUNTIME_PIN_VERSIONS'];
-  if (requested === undefined || requested.trim() === '') return anchorVersions();
+  if (requested === undefined || requested.trim() === '') return anchorVersions(allVersions);
   if (requested.trim() === 'all') return allVersions;
   return requested
     .split(',')

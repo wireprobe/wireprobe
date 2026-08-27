@@ -19,6 +19,7 @@
     "typecheck": "vue-tsc --noEmit",
     "verify:tokens": "node scripts/verify-tokens.mjs",
     "verify:runtime-pins": "node scripts/verify-runtime-pins.mjs",
+    "verify:demo-bundle": "node scripts/runtime-pins/verify-demo-bundle.mjs",
     "corpus": "node scripts/runtime-pins/build-corpus.mjs",
     "test": "vitest run",
     "e2e": "pnpm --filter wireprobe-e2e test",
