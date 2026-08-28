@@ -1,0 +1,70 @@
+/**
+ * Resolving a Livewire release from the bundle's byte length (ADR-0010).
+ *
+ * Livewire publishes no version to the browser, so this is a LOOKUP and never
+ * an inference. A size the dictionary does not contain resolves to "not
+ * identified" — it never interpolates to a neighbour, never picks the newest
+ * known release, and never widens a range beyond what the corpus recorded.
+ * That is what makes shipping a dictionary that is stale by construction safe:
+ * a release published after this build simply does not match.
+ *
+ * ## Why a range is an answer, not a hedge
+ *
+ * Releases sharing a size ship byte-identical JavaScript — a PHP-only release
+ * reuses its predecessor's bundle. For a devtool every observable property is
+ * therefore identical across the group, and `3.7.5–3.7.9` is the true answer.
+ * Naming one member would be the guess this record exists to avoid.
+ */
+
+import dictionary from '../runtime-dictionary.json';
+
+export type RuntimeRelease =
+  | { kind: 'exact'; release: string }
+  /** Byte-identical releases: the same runtime under several version numbers. */
+  | { kind: 'range'; releases: string[]; label: string }
+  | { kind: 'unidentified' };
+
+const UNIDENTIFIED: RuntimeRelease = { kind: 'unidentified' };
+
+const bySize = dictionary.bySize as Record<string, string[]>;
+const alpineOf = dictionary.alpine as Record<string, string>;
+
+/** How many releases this dictionary was built from — shown so a reader can
+ * tell "no entry" from "no dictionary". */
+export const DICTIONARY_RELEASES: number = dictionary.releases;
+
+export function resolveRuntimeRelease(
+  bundleBytes: number | null | undefined,
+  alpineVersion: string | null | undefined,
+): RuntimeRelease {
+  if (typeof bundleBytes !== 'number' || !Number.isInteger(bundleBytes) || bundleBytes <= 0) {
+    return UNIDENTIFIED;
+  }
+  const matched = bySize[String(bundleBytes)];
+  if (!matched || matched.length === 0) return UNIDENTIFIED;
+
+  /**
+   * ADR-0010 decision 3. Two different bundles CAN share a byte length — two
+   * do, out of 220 measured — and a future release could collide with a past
+   * one. The panel already knows the running Alpine version, so a candidate
+   * whose recorded Alpine disagrees with the page is dropped.
+   *
+   * Only applied when Alpine actually reported a version: an Alpine-less page
+   * would otherwise discard every candidate and turn a good size match into a
+   * false "not identified".
+   */
+  const candidates =
+    typeof alpineVersion === 'string' && alpineVersion.length > 0
+      ? matched.filter((release) => alpineOf[release] === alpineVersion)
+      : matched;
+
+  // The cross-check ruling everything out is a contradiction, not a near-miss:
+  // the size says one thing and the runtime says another, so we know nothing.
+  if (candidates.length === 0) return UNIDENTIFIED;
+  if (candidates.length === 1) return { kind: 'exact', release: candidates[0]! };
+  return {
+    kind: 'range',
+    releases: candidates,
+    label: `${candidates[0]}–${candidates[candidates.length - 1]}`,
+  };
+}

@@ -16,12 +16,20 @@
  */
 
 import { chromium, expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { openPanelPeer, send } from './peer';
+
 
 const DIST = fileURLToPath(new URL('../../.output/chrome-mv3', import.meta.url));
 const DEMO_PORT = process.env['DEMO_PORT'] ?? '8080';
 const DEMO_URL = `http://localhost:${DEMO_PORT}`;
+
+/** Read rather than imported: Playwright's loader wants an import attribute
+ * for JSON, and the corpus is data this spec compares against, not a module. */
+const corpus = JSON.parse(
+  readFileSync(fileURLToPath(new URL('../../scripts/runtime-pins/corpus.json', import.meta.url)), 'utf8'),
+) as { releases: Record<string, { alpine: string; sizes: { js: number } }> };
 
 // ---------------------------------------------------------------------------
 // Runtime-only pins. No extension: these are facts about Livewire and Alpine,
@@ -270,6 +278,55 @@ test('a supported runtime reports nothing unavailable, after real morphs', async
       .flatMap((frame) => (frame as { data?: { events?: { type: string }[] } }).data?.events ?? [])
       .filter((event) => event.type === 'runtime:coverage');
     expect(claimed.flatMap((event) => (event as { unavailable?: string[] }).unavailable ?? [])).toStrictEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+/**
+ * §10 end to end: the panel names the release the demo actually runs, with the
+ * extension making no network request of its own to learn it (ADR-0010).
+ */
+test('the runtime is identified from the bundle it loaded, with zero requests for it', async () => {
+  const context: BrowserContext = await chromium.launchPersistentContext('', {
+    headless: false,
+    args: [`--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`],
+  });
+
+  try {
+    const page = await context.newPage();
+    for (const other of context.pages()) if (other !== page) await other.close();
+
+    // An independent oracle: every request for the bundle, counted from the
+    // browser rather than from the extension's own account of itself.
+    let bundleRequests = 0;
+    page.on('request', (request) => {
+      if (request.url().includes('/livewire/livewire.js')) bundleRequests += 1;
+    });
+
+    await page.goto(DEMO_URL, { waitUntil: 'networkidle' });
+    const peer: Page = await openPanelPeer(context);
+    const afterLoad = bundleRequests;
+
+    await send(peer, { pv: 1, kind: 'hello', data: {} });
+    await expect
+      .poll(async () => (await frames(peer)).some((frame) => frame.kind === 'agent:announce'))
+      .toBe(true);
+
+    const announced = [...(await frames(peer))]
+      .reverse()
+      .find((frame) => frame.kind === 'agent:announce') as
+      | { data?: { bundleBytes?: number; alpineVersion?: string } }
+      | undefined;
+
+    // The demo serves the unminified bundle (app.debug), so the size is the
+    // one the corpus recorded for the pinned release.
+    const pinned = process.env['DEMO_LIVEWIRE'] === '4' ? '4.4.2' : '3.8.6';
+    expect(announced?.data?.bundleBytes, `${pinned} bundle size`).toBe(corpus.releases[pinned]!.sizes.js);
+    expect(announced?.data?.alpineVersion).toBe(corpus.releases[pinned]!.alpine);
+
+    // The size came from a request the PAGE made. The extension made none.
+    expect(bundleRequests, 'the extension fetched the bundle').toBe(afterLoad);
   } finally {
     await context.close();
   }

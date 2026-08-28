@@ -514,12 +514,57 @@ describe('Requests view', () => {
 // ---------------------------------------------------------------------------
 
 describe('Diagnostics version row', () => {
-  it('states that the major is all the browser is told', async () => {
+  // The major is detected by capability. The RELEASE is a separate row,
+  // resolved from the bundle's byte length (ADR-0010) — and with no size
+  // reported it must say so rather than implying the major is the whole answer.
+  it('shows the major, and reports the release unidentified without a size', async () => {
     const view = await render(DiagnosticsView, () => {
       useMirrorStore().livewireVersion = 4;
     });
     expect(view.text()).toContain('v4');
-    expect(view.text()).toContain('major only — Livewire publishes no version to the browser');
+    expect(view.text()).toContain('Livewire release');
+    expect(view.text()).toContain('not identified');
+    view.unmount();
+  });
+
+  it('names the release when the bundle size resolves to exactly one', async () => {
+    const view = await render(DiagnosticsView, () => {
+      const mirror = useMirrorStore();
+      // Livewire 4.4.2's unminified bundle, from the shipped dictionary.
+      mirror.setAnnounce({
+        sessionId: 's',
+        livewireVersion: 4,
+        alpineVersion: '3.16.3',
+        bundleBytes: 590_308,
+      });
+    });
+    expect(view.text()).toContain('4.4.2');
+    expect(view.text()).toContain('identified from the bundle it loaded');
+    view.unmount();
+  });
+
+  // Byte-identical releases are one runtime under several numbers; naming a
+  // member would be the guess ADR-0010 exists to prevent.
+  it('renders byte-identical releases as a range', async () => {
+    const view = await render(DiagnosticsView, () => {
+      useMirrorStore().setAnnounce({
+        sessionId: 's',
+        livewireVersion: 3,
+        alpineVersion: '3.15.4',
+        // 3.7.5-3.7.9 ship one file.
+        bundleBytes: 358_252,
+      });
+    });
+    expect(view.text()).toContain('3.7.5–3.7.9');
+    expect(view.text()).toContain('identical bundle');
+    view.unmount();
+  });
+
+  it('shows no release row at all for a runtime with no adapter', async () => {
+    const view = await render(DiagnosticsView, () => {
+      useMirrorStore().livewireVersion = 'legacy';
+    });
+    expect(view.text()).not.toContain('Livewire release');
     view.unmount();
   });
 
@@ -535,7 +580,7 @@ describe('Diagnostics version row', () => {
   it('says nothing about a version it never detected', async () => {
     const view = await render(DiagnosticsView, () => {});
     expect(view.text()).toContain('not detected');
-    expect(view.text()).not.toContain('major only');
+    expect(view.text()).not.toContain('Livewire release');
     view.unmount();
   });
 

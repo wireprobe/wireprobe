@@ -23,6 +23,14 @@ export interface HelloFrame {
   data: Record<string, never>;
 }
 
+/**
+ * Upper bound on a reported bundle size (ADR-0010). The largest published
+ * Livewire bundle is ~700 KB; 8 MB is far above any plausible growth and far
+ * below anything worth carrying, so it bounds the field without ever being
+ * reachable by a real runtime.
+ */
+export const BUNDLE_BYTES_MAX = 8 * 1024 * 1024;
+
 export interface AgentAnnounceFrame {
   pv: typeof PV;
   kind: 'agent:announce';
@@ -39,6 +47,19 @@ export interface AgentAnnounceFrame {
      * there is deliberately no `livewireVersionExact` beside this.
      */
     alpineVersion?: string;
+    /**
+     * Byte length of the Livewire bundle this page loaded (ADR-0010), read
+     * passively from `PerformanceResourceTiming.decodedBodySize`.
+     *
+     * The panel resolves it against a shipped size dictionary to name the
+     * release — which is why this carries the SIZE and not a version: the
+     * agent observes a fact, the panel does the lookup, and a dictionary that
+     * has no entry yields "not identified" rather than a guess.
+     *
+     * Absent whenever the read was not sound: an app-bundled Livewire, a
+     * cross-origin asset, an evicted timing entry.
+     */
+    bundleBytes?: number;
   };
 }
 
@@ -273,6 +294,7 @@ export const agentAnnounce = (
   sessionId: string,
   livewireVersion: LivewireVersion,
   alpineVersion?: string,
+  bundleBytes?: number,
 ): AgentAnnounceFrame => ({
   pv: PV,
   kind: 'agent:announce',
@@ -280,6 +302,7 @@ export const agentAnnounce = (
     sessionId,
     livewireVersion,
     ...(alpineVersion !== undefined ? { alpineVersion } : {}),
+    ...(bundleBytes !== undefined ? { bundleBytes } : {}),
   },
 });
 

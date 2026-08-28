@@ -12,6 +12,7 @@
  */
 import { computed } from 'vue';
 import type { RuntimeCoverageKey } from '../../../protocol';
+import { DICTIONARY_RELEASES, resolveRuntimeRelease } from '../viewmodel/runtime-release';
 import CalloutBanner from '../components/ui/CalloutBanner.vue';
 import CopyButton from '../components/ui/CopyButton.vue';
 import PulseDot from '../components/ui/PulseDot.vue';
@@ -40,19 +41,9 @@ const logEntries = computed(() =>
 );
 
 /**
- * The exact Livewire version is NOT obtainable here, and the row says so
- * rather than implying `v4` is all there is to know.
- *
- * Verified against both pinned runtimes (3.8.2 and 4.3.3): `window.Livewire`
- * exposes no version property, `window.livewireScriptConfig` carries none,
- * and the asset URL's `?id=` is a build hash, not a release. Reading that
- * hash would mean parsing Livewire's own script tag — an undocumented
- * internal that changes between minor releases (hard constraint #3) — and
- * fetching the asset to read a banner would be a network request the
- * extension is not allowed to make (constraint #5).
- *
- * The exact version is a server-side fact. It reaches the panel when the
- * companion package publishes it, and this row renders it the moment it does.
+ * The major, detected by capability — `Livewire.interceptRequest` for v4,
+ * `Livewire.hook` for v3 — and never by a version number, because Livewire
+ * publishes none to the browser.
  */
 const livewireVersion = computed(() => {
   switch (mirror.livewireVersion) {
@@ -61,9 +52,42 @@ const livewireVersion = computed(() => {
     case 'legacy':
       return { value: 'v2 or older', note: 'unsupported — detection only' };
     default:
+      return { value: `v${mirror.livewireVersion}`, note: null };
+  }
+});
+
+/**
+ * The release, resolved from the bundle's byte length (ADR-0010).
+ *
+ * Livewire still publishes no version to the browser; what it leaves behind is
+ * the asset, and 218 distinct byte lengths separate 220 distinct bundles
+ * across every published 3.x/4.x release. The size is read passively from
+ * `PerformanceResourceTiming` — no fetch, no permission, exact from cache and
+ * under compression — and resolved against a dictionary shipped with the
+ * panel.
+ *
+ * Three answers, and no fourth. A RANGE is not a hedge: releases sharing a
+ * size ship byte-identical JavaScript, so every property a devtool can observe
+ * is the same across the group and naming one member would be a guess. "Not
+ * identified" covers a size no dictionary entry matches, an app that bundles
+ * Livewire through its own build, and a cross-origin asset — all of which are
+ * expected, none of which is worth inventing an answer for.
+ */
+const livewireRelease = computed(() => {
+  if (mirror.livewireVersion !== 3 && mirror.livewireVersion !== 4) return null;
+  const resolved = resolveRuntimeRelease(mirror.bundleBytes, mirror.alpineVersion);
+  switch (resolved.kind) {
+    case 'exact':
+      return { value: resolved.release, note: 'identified from the bundle it loaded' };
+    case 'range':
       return {
-        value: `v${mirror.livewireVersion}`,
-        note: 'major only — Livewire publishes no version to the browser',
+        value: resolved.label,
+        note: 'these releases ship an identical bundle — nothing here can tell them apart',
+      };
+    default:
+      return {
+        value: 'not identified',
+        note: `no match among the ${DICTIONARY_RELEASES} releases this build knows`,
       };
   }
 });
@@ -112,6 +136,16 @@ const rows = computed(() => [
     note: livewireVersion.value.note,
     copy: null,
   },
+  ...(livewireRelease.value === null
+    ? []
+    : [
+        {
+          label: 'Livewire release',
+          value: livewireRelease.value.value,
+          note: livewireRelease.value.note,
+          copy: null,
+        },
+      ]),
   {
     // Alpine, unlike Livewire, does publish its exact version — so this row
     // needs no apology beside it.

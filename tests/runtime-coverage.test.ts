@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   RUNTIME_COVERAGE_KEYS,
+  agentAnnounce,
   isNormalizedEvent,
   isRuntimeCoverageKey,
   isFrame,
@@ -185,5 +186,31 @@ describe('the v3 adapter observes a missing morphed hook', () => {
   it('reports the request capture path installed', () => {
     const { reported } = install();
     expect(reported).toContainEqual(['requestCapture', true]);
+  });
+});
+
+/** ADR-0010's field on the announce: a size, bounded, never a version. */
+describe('bundleBytes on agent:announce (M5.4 §10)', () => {
+  it('is additive — an announce without it still validates', () => {
+    expect(isFrame(agentAnnounce('s', 3))).toBe(true);
+    expect(isFrame(agentAnnounce('s', 3, '3.15.12'))).toBe(true);
+  });
+
+  it('carries a positive integer size and nothing else', () => {
+    const frame = agentAnnounce('s', 4, '3.16.3', 253_749);
+    expect(frame.data.bundleBytes).toBe(253_749);
+    expect(isFrame(frame)).toBe(true);
+    expect('bundleBytes' in agentAnnounce('s', 4, '3.16.3').data).toBe(false);
+  });
+
+  it('rejects a forged size that is not a plausible bundle', () => {
+    const forged = (bundleBytes: unknown): unknown => ({
+      pv: 1,
+      kind: 'agent:announce',
+      data: { sessionId: 's', livewireVersion: 4, bundleBytes },
+    });
+    for (const bad of [0, -1, 1.5, '253749', null, Number.NaN, 9 * 1024 * 1024]) {
+      expect(isFrame(forged(bad)), String(bad)).toBe(false);
+    }
   });
 });

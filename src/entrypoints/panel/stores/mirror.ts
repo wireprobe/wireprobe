@@ -78,6 +78,9 @@ export const useMirrorStore = defineStore('mirror', {
      * losses and never renders the complement as a guarantee.
      */
     coverage: [] as RuntimeCoverageKey[],
+    /** Byte length of the Livewire bundle this page loaded (ADR-0010); the
+     * panel resolves it against the shipped size dictionary. */
+    bundleBytes: null as number | null,
     queuedBatches: [] as EvtFrame[],
   }),
   actions: {
@@ -85,12 +88,16 @@ export const useMirrorStore = defineStore('mirror', {
       sessionId: string;
       livewireVersion: LivewireVersion;
       alpineVersion?: string;
+      bundleBytes?: number;
     }) {
       this.sessionId = data.sessionId;
       this.livewireVersion = data.livewireVersion;
       // An announce that predates Alpine's boot must not erase a version a
       // later one already established.
       if (data.alpineVersion !== undefined) this.alpineVersion = data.alpineVersion;
+      // Same rule, same reason: the first announce can precede the bundle's
+      // resource-timing entry existing at all.
+      if (data.bundleBytes !== undefined) this.bundleBytes = data.bundleBytes;
     },
     /** Replacement semantics — clear and rebuild, never merge (spec §6). */
     replaceFromSync(data: SyncFullFrame['data']) {

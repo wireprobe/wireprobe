@@ -53,6 +53,7 @@ import {
   readScopePath,
   SCOPE_GONE,
 } from '../../shared/alpine';
+import { readLivewireBundleBytes } from '../../shared/bundle-size';
 import { installLifecycleListeners } from '../../shared/lifecycle';
 import { PageOverlay } from '../../shared/overlay';
 
@@ -139,7 +140,18 @@ export default defineContentScript({
       // Read on every announce, not once: the first announce can precede
       // Alpine's own boot, and the `livewire:init` announce that follows
       // then carries it.
-      post(agentAnnounce(sessionId, version, readAlpineVersion(window)));
+      // Both reads happen on EVERY announce, not once. The first announce can
+      // precede Alpine's boot, and the resource-timing entry for the bundle
+      // only exists once the bundle has loaded — the `livewire:init` announce
+      // that follows carries what the first one could not.
+      post(
+        agentAnnounce(
+          sessionId,
+          version,
+          readAlpineVersion(window),
+          readLivewireBundleBytes(window),
+        ),
+      );
     }
 
     window.addEventListener('message', (e: MessageEvent) => {

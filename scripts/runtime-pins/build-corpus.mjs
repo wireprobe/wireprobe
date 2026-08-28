@@ -34,6 +34,9 @@ import { extractAll } from './extract.mjs';
 
 const ROOT = resolve(process.cwd());
 const OUT = resolve(ROOT, 'scripts/runtime-pins/corpus.json');
+/** Shipped INSIDE the panel bundle (ADR-0010) — the corpus is a build-time
+ * record, this is the small derived slice the panel actually needs. */
+const DICTIONARY = resolve(ROOT, 'src/entrypoints/panel/runtime-dictionary.json');
 const CACHE = resolve(ROOT, '.runtime-pins-cache');
 const PACKAGIST = 'https://repo.packagist.org/p2/livewire/livewire.json';
 const RAW = (tag, file) => `https://raw.githubusercontent.com/livewire/livewire/${tag}/dist/${file}`;
@@ -181,14 +184,55 @@ const corpus = {
   releases,
 };
 
+/**
+ * The size dictionary the panel ships (ADR-0010).
+ *
+ * Byte length identifies the runtime: 218 distinct sizes across 220 distinct
+ * bundles, measured. It is derived rather than authored, and it maps a size to
+ * ALL the releases carrying it — a byte-identical group is a fact about those
+ * releases, not an ambiguity to resolve by picking one of them.
+ *
+ * `alpine` rides along as the cross-check ADR-0010 decision 3 asks for: the
+ * panel already knows the running Alpine version, so a size match whose
+ * recorded Alpine disagrees with what the page reports is dropped rather than
+ * displayed.
+ */
+function buildDictionary(entries) {
+  const bySize = {};
+  const alpine = {};
+  for (const [version, release] of Object.entries(entries)) {
+    alpine[version] = release.alpine;
+    for (const size of Object.values(release.sizes)) {
+      const key = String(size);
+      if (!bySize[key]) bySize[key] = [];
+      if (!bySize[key].includes(version)) bySize[key].push(version);
+    }
+  }
+  for (const key of Object.keys(bySize)) bySize[key].sort(bySemver);
+  const ordered = Object.fromEntries(
+    Object.keys(bySize)
+      .sort((a, b) => Number(a) - Number(b))
+      .map((key) => [key, bySize[key]]),
+  );
+  return { releases: Object.keys(entries).length, bySize: ordered, alpine };
+}
+
+const dictionary = buildDictionary(releases);
+const asFile = (value) => `${JSON.stringify(value, null, 2)}\n`;
+
 if (checkOnly) {
-  const current = existsSync(OUT) ? readFileSync(OUT, 'utf8') : '';
-  if (current !== `${JSON.stringify(corpus, null, 2)}\n`) {
-    console.error('corpus check FAILED: corpus.json is out of date — run `pnpm corpus`');
+  const stale = [
+    [OUT, asFile(corpus)],
+    [DICTIONARY, asFile(dictionary)],
+  ].filter(([path, expected]) => (existsSync(path) ? readFileSync(path, 'utf8') : '') !== expected);
+  if (stale.length > 0) {
+    console.error('corpus check FAILED: out of date — run `pnpm corpus`');
+    for (const [path] of stale) console.error(`  ✗ ${path.replace(`${ROOT}/`, '')}`);
     process.exit(1);
   }
 } else {
-  writeFileSync(OUT, `${JSON.stringify(corpus, null, 2)}\n`);
+  writeFileSync(OUT, asFile(corpus));
+  writeFileSync(DICTIONARY, asFile(dictionary));
 }
 
 // --- summary ---------------------------------------------------------------

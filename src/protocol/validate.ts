@@ -7,7 +7,7 @@
  */
 
 import { DISPATCH_NAME_MAX_CHARS } from './events';
-import { PV, RUNTIME_VERSION_MAX_CHARS, type Frame } from './frames';
+import { BUNDLE_BYTES_MAX, PV, RUNTIME_VERSION_MAX_CHARS, type Frame } from './frames';
 import { isComponentSnapshot, isRegistryScan } from './component';
 import { isNormalizedEvent, isRuntimeCoverageKey } from './events';
 import { isJsonValue } from './json';
@@ -33,13 +33,21 @@ export function isFrame(value: unknown): value is Frame {
     case 'agent:announce': {
       const v = data['livewireVersion'];
       const alpine = data['alpineVersion'];
+      const bytes = data['bundleBytes'];
       return (
         typeof data['sessionId'] === 'string' &&
         (v === 3 || v === 4 || v === 'legacy' || v === null) &&
         (alpine === undefined ||
           (typeof alpine === 'string' &&
             alpine.length > 0 &&
-            alpine.length <= RUNTIME_VERSION_MAX_CHARS))
+            alpine.length <= RUNTIME_VERSION_MAX_CHARS)) &&
+        // A size, not a version: a positive integer, and bounded so a hostile
+        // page cannot smuggle anything through a numeric field.
+        (bytes === undefined ||
+          (typeof bytes === 'number' &&
+            Number.isInteger(bytes) &&
+            bytes > 0 &&
+            bytes <= BUNDLE_BYTES_MAX))
       );
     }
     case 'sync:full':
