@@ -222,3 +222,46 @@ describe('registered hook names (M5.4 §2, the reverse direction)', () => {
     expect(notes[0]).toContain("'morphed' exists from 3.6.0");
   });
 });
+
+/**
+ * The docs state two behavioural floors by release number. Those numbers come
+ * from the corpus, so they can go stale the same way a hand-maintained set
+ * can — which is the failure this milestone exists to remove. Deriving them
+ * here and requiring the prose to match closes that loop.
+ */
+describe('the floors docs/installation.md states', () => {
+  const installation = readFileSync(resolve(__dirname, '../docs/installation.md'), 'utf8');
+  const v3 = Object.keys(releases)
+    .filter((version) => majorOf(version) === 3)
+    .sort((a, b) => {
+      const [x, y] = [a.split('.').map(Number), b.split('.').map(Number)];
+      return x[0]! - y[0]! || x[1]! - y[1]! || x[2]! - y[2]!;
+    });
+
+  const firstWith = (has: (release: Release) => boolean): string =>
+    v3.find((version) => has(releases[version]!))!;
+
+  it('names the release where navigate lifecycle rows became possible', () => {
+    const since = firstWith((release) => release.lifecycle.includes('livewire:navigate'));
+    expect(installation).toContain(since);
+    expect(installation).toMatch(new RegExp(`${since.replace(/\./g, '\\.')}[\\s\\S]{0,120}navigate`));
+  });
+
+  it('names the release where morph durations became possible', () => {
+    const since = firstWith((release) => release.hooks.includes('morphed'));
+    expect(installation).toContain(since);
+    expect(installation).toMatch(new RegExp(`${since.replace(/\./g, '\\.')}[\\s\\S]{0,120}[Mm]orph`));
+  });
+
+  // The gate ADR-0009 rejects: Livewire publishes no version to the browser,
+  // so a minimum-version requirement would be a claim we cannot check.
+  it('states no minimum Livewire version as a requirement', () => {
+    // Quoted spans are stripped: the page names the gate ADR-0009 rejects in
+    // order to reject it, and discussing a claim is not making one.
+    const requirements = installation
+      .slice(0, installation.indexOf('## From the browser stores'))
+      .replace(/"[^"]*"/g, '');
+    expect(requirements).not.toMatch(/requires Livewire\s*[≥>]/i);
+    expect(requirements).toContain('best-effort');
+  });
+});

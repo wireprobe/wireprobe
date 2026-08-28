@@ -12,6 +12,48 @@ Wireprobe is a browser DevTools extension for [Laravel Livewire](https://livewir
 Wireprobe works with Livewire **v3 and v4** applications. Livewire v2 and
 older are detected but not supported.
 
+### Which Livewire releases
+
+Every 3.x and 4.x release, on a best-effort basis — including ones published
+after the version of Wireprobe you installed.
+
+That is a deliberate choice rather than a boast. Livewire publishes no version
+number to the browser, so an extension cannot check which release your app is
+running before deciding whether to work. A "requires Livewire ≥ X" gate would
+be a claim Wireprobe has no way to verify, and it would refuse to help exactly
+the person most likely to need help. So Wireprobe runs, and where a release
+does not provide something it needs, the feature is missing rather than broken
+— and **Diagnostics says which**, under *Runtime coverage*.
+
+Two known cases, both on older Livewire 3:
+
+| Below | What is missing |
+|---|---|
+| 3.4.10 | `livewire:navigate` / `alpine:navigate` rows in the Events view |
+| 3.5.11 | Morph durations on the timeline — Livewire does not report when a morph finishes |
+
+Nothing else in the panel changes, and neither affects Livewire 4.
+
+### The release Diagnostics shows
+
+Diagnostics reports a **Livewire release** alongside the major. Livewire still
+publishes no version to the browser; the release is identified from the byte
+length of the bundle your app loaded, which the browser already recorded when
+it fetched it. Wireprobe makes no request of its own to work this out.
+
+Three answers are possible, and it will not give a fourth:
+
+- **an exact release**, for example `4.4.2`;
+- **a range**, for example `3.7.5–3.7.9` — those releases ship a byte-identical
+  bundle, because a release with no JavaScript changes reuses the previous one.
+  They are the same runtime under different version numbers, and nothing the
+  browser can see tells them apart;
+- **not identified** — the size matches nothing this build knows. Expected when
+  your app bundles Livewire through its own build step, when the asset is
+  served from another origin, or simply when the release is newer than the
+  version of Wireprobe you installed. It is not a defect, and Wireprobe will
+  not guess a nearby release instead.
+
 ## From the browser stores
 
 Store listings are coming with the first public release — until then, install

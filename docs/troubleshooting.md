@@ -93,6 +93,25 @@ the new page's activity and notes `session replaced` in the connection log.
 Activity from before the reload belongs to the previous session and is
 intentionally cleared.
 
+## A feature in the docs does not appear in my panel
+
+Open **Diagnostics** and look at **Runtime coverage** first.
+
+Wireprobe works with every Livewire 3.x and 4.x release, but not every release
+provides everything it reads. Where one does not, the feature is absent rather
+than broken, and that section names it — for example *morph durations: this
+runtime does not report when a morph completes*, which is what you see on
+Livewire below 3.5.11.
+
+Two things that section deliberately does **not** do. It never tells you to
+upgrade, because Wireprobe cannot read your Livewire version and will not
+guess one from what it can see. And it never claims a value on screen is out of
+date: a change the panel never observed is one it cannot know it missed, so a
+"possibly stale" warning would be a guess wearing the clothes of a fact.
+
+An empty section means nothing has been observed to be missing. That is not the
+same as a promise that everything works — only that nothing has shown otherwise.
+
 ## Reporting bugs
 
 Please include: browser + version, Livewire version, what the status bar
