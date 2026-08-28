@@ -11,10 +11,17 @@
  *
  * ## Two keys, and why the answer is their intersection
  *
- * The byte length is primary: it depends on nothing but the file. It is also
- * unavailable whenever the browser reports a compressed length for a cached
- * response, which Firefox does — the normal state after a first visit. The
- * asset id survives that, because it lives in the URL.
+ * Neither key has priority over the other, and that is deliberate — they are
+ * intersected, not ranked. The byte length is the one we would rather depend
+ * on, because it derives from nothing but the file itself while the id
+ * depends on an undocumented scheme; but it is unavailable whenever the
+ * browser reports a compressed length for a cached response, which Firefox
+ * does — the normal state after a first visit. The asset id survives that,
+ * because it lives in the URL.
+ *
+ * Ranking them would mean resolving a disagreement in one signal's favour.
+ * Intersecting means a disagreement resolves to "not identified", which is
+ * what two signals contradicting each other actually supports.
  *
  * They are not equivalent. Measured across the corpus, the id is a STRICT
  * REFINEMENT: 93 groups against the size's 90, splitting three byte-identical
