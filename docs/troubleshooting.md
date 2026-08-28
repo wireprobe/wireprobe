@@ -110,11 +110,11 @@ compressed size."** The browser reported a number far too small to be a
 Livewire bundle: the *compressed* length of the gzipped asset rather than its
 real size.
 
-This happens in **Firefox when the bundle comes from its cache**, which is the
-normal state on every visit after the first. To get the release, open the
-Network panel, tick **Disable cache**, and reload — the same browser then
-reports the real size and the release resolves. Chromium reports it correctly
-either way.
+This **can** happen in Firefox when the bundle comes from its cache, which is
+the normal state on every visit after the first. Not every cached response
+behaves this way, so it may come and go. To get the release, open the Network
+panel, tick **Disable cache**, and reload — the same browser then reports the
+real size and the release resolves. Chromium reports it correctly either way.
 
 Nothing is wrong with your app, and it is not a gap in Wireprobe's data. The
 real size simply is not available to read while the cached value is what the
