@@ -106,19 +106,19 @@ another origin. If neither applies, reload the page — a tab that was already
 open when the extension was updated keeps the older agent until it reloads.
 
 **"…below the smallest known bundle — not a usable reading."** The browser
-reported a number far too small to be a Livewire bundle. Older Firefox versions
-report the *compressed* length when your server gzips the asset, rather than
-the real size. Measured: **Firefox 140 reports it wrong, Firefox 151 reports it
-correctly**; Chromium is correct throughout.
+reported a number far too small to be a Livewire bundle — the *compressed*
+length of a gzipped asset rather than its real size.
 
-This is a Firefox **version** difference, not an ESR one — ESR is the same
-browser on a long-term-support branch, so a release-channel Firefox of the same
-version behaves the same way. It shows up on Linux because Debian ships only
-`firefox-esr`, currently on the 140 branch.
+Nothing is wrong with your app, and it is not a gap in Wireprobe's data. Seen
+on Firefox; on the same machine, same page and same server, a **clean Firefox
+profile reports the size correctly**, so the cause is something in the profile
+rather than the browser itself. The usual candidate is another extension that
+inspects or rewrites responses. Firefox's **Troubleshoot Mode** (Help →
+Troubleshoot Mode, which disables other extensions) will confirm it in a few
+seconds.
 
-Nothing is wrong with your app, and nothing is wrong with Wireprobe's data —
-the reading simply cannot be used. A current Firefox, or Chromium, identifies
-the release on the same page.
+Chromium identifies the release on the same page, so there is always a way to
+get the answer.
 
 **"…matches none of the N releases this build knows."** A real bundle size
 arrived and no release Wireprobe knows ships it. Almost always a Livewire

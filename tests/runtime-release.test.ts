@@ -74,15 +74,17 @@ describe('resolving a release from a byte length', () => {
   });
 
   /**
-   * Field-found, 2026-08-28: Firefox 140 reports `decodedBodySize` as the
-   * COMPRESSED length for a gzipped response, so a real application's 353,136-byte bundle
-   * arrived as 78,665 — below anything Livewire has ever shipped. Reporting
-   * that as "no match among the releases" blames the dictionary for the
-   * browser. Firefox 151 and Chromium report it correctly; all three measured.
+   * Field-found, 2026-08-28: on a real application a 353,136-byte bundle was reported as
+   * 78,665 — its gzipped length, and below anything Livewire has ever shipped.
+   * Reporting that as "no match among the releases" blames the dictionary for
+   * something that is not its doing.
    *
-   * A VERSION difference, not an ESR one: ESR is the same browser on a
-   * long-term-support branch. It surfaces on Linux because Debian ships only
-   * `firefox-esr`, currently on the 140 branch.
+   * The cause is deliberately NOT named here, because it was not established.
+   * Measured on the same machine: Chromium correct, Firefox 151 correct, and
+   * the same Firefox 140.14.0esr binary correct in a clean profile over both
+   * HTTP/1.1 and HTTP/2 with gzip. So the browser build is fine and something
+   * profile-local is responsible. The floor check does not care which, which
+   * is exactly why it is a floor check.
    */
   it('calls a size below the smallest known bundle unusable, not a missing release', () => {
     const resolved = resolveRuntimeRelease(78_665, '3.14.9');
