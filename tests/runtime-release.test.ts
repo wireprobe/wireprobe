@@ -11,6 +11,7 @@ import dictionary from '../src/entrypoints/panel/runtime-dictionary.json';
 import { readLivewireBundleBytes } from '../src/shared/bundle-size';
 import {
   DICTIONARY_RELEASES,
+  SMALLEST_KNOWN_BYTES,
   resolveRuntimeRelease,
 } from '../src/entrypoints/panel/viewmodel/runtime-release';
 
@@ -64,7 +65,7 @@ describe('resolving a release from a byte length', () => {
 
   // The property that makes a dictionary stale-by-construction safe to ship.
   it('fails closed on a size it does not know, rather than picking a neighbour', () => {
-    for (const size of [exactSize + 1, 1, 999_999_999]) {
+    for (const size of [exactSize + 1, 999_999_999]) {
       const resolved = resolveRuntimeRelease(size, null);
       expect(resolved.kind, String(size)).toBe('unmatched');
       // The size is carried so a reader can look it up instead of guessing.
@@ -72,9 +73,31 @@ describe('resolving a release from a byte length', () => {
     }
   });
 
-  // Two ways of not knowing, with different causes and different fixes. The
-  // panel must never assert "no match in the dictionary" when the truth is
-  // that no size ever arrived — that would be inventing a cause.
+  /**
+   * Field-found, 2026-08-28: Firefox 140 ESR reports `decodedBodySize` as the
+   * COMPRESSED length for a gzipped response, so a real application's 353,136-byte bundle
+   * arrived as 78,665 — below anything Livewire has ever shipped. Reporting
+   * that as "no match among the releases" blames the dictionary for the
+   * browser. Firefox 151 and Chromium report it correctly; all three are
+   * measured.
+   */
+  it('calls a size below the smallest known bundle unusable, not a missing release', () => {
+    const resolved = resolveRuntimeRelease(78_665, '3.14.9');
+    expect(resolved.kind).toBe('implausible');
+    if (resolved.kind !== 'implausible') return;
+    expect(resolved.bundleBytes).toBe(78_665);
+    expect(resolved.smallestKnown).toBe(SMALLEST_KNOWN_BYTES);
+  });
+
+  it('derives the floor from the dictionary rather than choosing one', () => {
+    const sizes = Object.keys(bySize).map(Number);
+    expect(SMALLEST_KNOWN_BYTES).toBe(Math.min(...sizes));
+    // A real bundle sits above it, so the floor never swallows a valid reading.
+    expect(resolveRuntimeRelease(SMALLEST_KNOWN_BYTES, null).kind).not.toBe('implausible');
+  });
+
+  // Three ways of not knowing, with different causes and different fixes. The
+  // panel must never assert one while observing another.
   it('distinguishes a size that never arrived from one that matched nothing', () => {
     for (const value of [null, undefined, 0, -1, 1.5, Number.NaN]) {
       expect(resolveRuntimeRelease(value, null).kind, String(value)).toBe('unreported');

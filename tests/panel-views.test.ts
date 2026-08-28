@@ -530,16 +530,29 @@ describe('Diagnostics version row', () => {
     view.unmount();
   });
 
+  // Firefox 140 ESR reports the gzipped length; the panel must not present
+  // that as a gap in its own dictionary.
+  it('reports an impossibly small size as an unusable reading, not a missing release', async () => {
+    const view = await render(DiagnosticsView, () => {
+      useMirrorStore().setAnnounce({ sessionId: 's', livewireVersion: 3, bundleBytes: 78_665 });
+    });
+    expect(view.text()).toContain('not identified');
+    expect(view.text()).toContain('78,665');
+    expect(view.text()).toContain('not a usable reading');
+    expect(view.text()).not.toContain('matches none of the');
+    view.unmount();
+  });
+
   it('says a size matched nothing, and shows the size, when one did arrive', async () => {
     const view = await render(DiagnosticsView, () => {
       useMirrorStore().setAnnounce({
         sessionId: 's',
         livewireVersion: 4,
-        bundleBytes: 123_456,
+        bundleBytes: 1_234_567,
       });
     });
     expect(view.text()).toContain('not identified');
-    expect(view.text()).toContain('123,456 bytes matches none of the');
+    expect(view.text()).toContain('1,234,567 bytes matches none of the');
     expect(view.text()).not.toContain('reported no bundle size');
     view.unmount();
   });

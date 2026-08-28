@@ -93,6 +93,30 @@ the new page's activity and notes `session replaced` in the connection log.
 Activity from before the reload belongs to the previous session and is
 intentionally cleared.
 
+## Diagnostics says the Livewire release is "not identified"
+
+The release is worked out from the byte length of the bundle your app loaded,
+which the browser records for every request it makes. The row says which of
+three things happened, and they have different causes:
+
+**"this page reported no bundle size."** The browser gave no measurement to
+read. Expected when your app bundles Livewire through its own build step
+rather than loading `/livewire/livewire.js`, and when the asset is served from
+another origin. If neither applies, reload the page — a tab that was already
+open when the extension was updated keeps the older agent until it reloads.
+
+**"…below the smallest known bundle — not a usable reading."** The browser
+reported a number far too small to be a Livewire bundle. Some browsers report
+the *compressed* length when your server gzips the asset — **Firefox 140 ESR
+does this**, while Firefox 151 and Chromium report the real size. Nothing is
+wrong with your app; the reading simply cannot be used. Chromium will identify
+the release on the same page.
+
+**"…matches none of the N releases this build knows."** A real bundle size
+arrived and no release Wireprobe knows ships it. Almost always a Livewire
+release newer than the version of Wireprobe you installed. Nothing is broken —
+the panel declines to guess a nearby release rather than name the wrong one.
+
 ## A feature in the docs does not appear in my panel
 
 Open **Diagnostics** and look at **Runtime coverage** first.

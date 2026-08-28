@@ -70,14 +70,21 @@ const livewireVersion = computed(() => {
  * JavaScript, so every property a devtool can observe is the same across the
  * group and naming one member would be a guess.
  *
- * The two ways of not knowing are kept APART, because they have different
- * causes and different fixes and the panel must not assert one when it
- * observed the other. "No size reported" means the page never gave us one — an
- * app that bundles Livewire through its own build, a cross-origin asset, or an
- * agent that predates this feature and needs the page reloaded. "No match"
- * means a size arrived and the dictionary has no entry for it, which is what a
- * release newer than this build looks like; the size is shown so it can be
- * looked up rather than guessed at.
+ * The THREE ways of not knowing are kept apart, because they have different
+ * causes and different fixes, and the panel must not assert one while
+ * observing another:
+ *
+ * - **no size reported** — the page gave us none. An app that bundles Livewire
+ *   through its own build, a cross-origin asset, or an agent that predates the
+ *   feature and needs the page reloaded.
+ * - **implausible** — a size arrived that is smaller than any bundle Livewire
+ *   has ever shipped, so it is not one. Firefox 140 ESR reports
+ *   `decodedBodySize` as the compressed length for a gzipped response;
+ *   Firefox 151 and Chromium do not. Blaming the dictionary for that would be
+ *   blaming the wrong thing.
+ * - **no match** — a size arrived, it is a plausible bundle, and no release we
+ *   know ships it. That is what a release newer than this build looks like,
+ *   and the size is shown so it can be looked up rather than guessed at.
  */
 const livewireRelease = computed(() => {
   if (mirror.livewireVersion !== 3 && mirror.livewireVersion !== 4) return null;
@@ -89,6 +96,11 @@ const livewireRelease = computed(() => {
       return {
         value: resolved.label,
         note: 'these releases ship an identical bundle — nothing here can tell them apart',
+      };
+    case 'implausible':
+      return {
+        value: 'not identified',
+        note: `this browser reported ${resolved.bundleBytes.toLocaleString()} bytes, below the smallest known bundle (${resolved.smallestKnown.toLocaleString()}) — not a usable reading`,
       };
     case 'unmatched':
       return {

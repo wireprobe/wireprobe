@@ -31,6 +31,15 @@ export type RuntimeRelease =
    * than this build.
    */
   | { kind: 'unreported' }
+  /**
+   * A size arrived that is smaller than any bundle Livewire has ever shipped,
+   * so it is not one. Measured cause: some browsers report `decodedBodySize`
+   * as the COMPRESSED length for a gzipped response — Firefox 140 ESR does,
+   * Firefox 151 does not, Chromium does not. That is a reading we cannot use,
+   * and it is a different thing from a release we have never seen. Saying
+   * "no match" here would blame the dictionary for the browser.
+   */
+  | { kind: 'implausible'; bundleBytes: number; smallestKnown: number }
   | { kind: 'unmatched'; bundleBytes: number };
 
 const bySize = dictionary.bySize as Record<string, string[]>;
@@ -40,6 +49,14 @@ const alpineOf = dictionary.alpine as Record<string, string>;
  * tell "no entry" from "no dictionary". */
 export const DICTIONARY_RELEASES: number = dictionary.releases;
 
+/** The smallest bundle any known release ships, across all four served
+ * variants. Derived, not chosen: it is the floor below which a reported size
+ * cannot be a Livewire bundle at all. */
+export const SMALLEST_KNOWN_BYTES: number = Object.keys(bySize).reduce(
+  (smallest, size) => Math.min(smallest, Number(size)),
+  Number.POSITIVE_INFINITY,
+);
+
 export function resolveRuntimeRelease(
   bundleBytes: number | null | undefined,
   alpineVersion: string | null | undefined,
@@ -48,7 +65,11 @@ export function resolveRuntimeRelease(
     return { kind: 'unreported' };
   }
   const matched = bySize[String(bundleBytes)];
-  if (!matched || matched.length === 0) return { kind: 'unmatched', bundleBytes };
+  if (!matched || matched.length === 0) {
+    return bundleBytes < SMALLEST_KNOWN_BYTES
+      ? { kind: 'implausible', bundleBytes, smallestKnown: SMALLEST_KNOWN_BYTES }
+      : { kind: 'unmatched', bundleBytes };
+  }
 
   /**
    * ADR-0010 decision 3. Two different bundles CAN share a byte length — two
