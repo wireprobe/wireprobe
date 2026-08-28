@@ -105,20 +105,21 @@ rather than loading `/livewire/livewire.js`, and when the asset is served from
 another origin. If neither applies, reload the page — a tab that was already
 open when the extension was updated keeps the older agent until it reloads.
 
-**"…below the smallest known bundle — not a usable reading."** The browser
-reported a number far too small to be a Livewire bundle — the *compressed*
-length of a gzipped asset rather than its real size.
+**"…below the smallest known bundle — a cached response can report its
+compressed size."** The browser reported a number far too small to be a
+Livewire bundle: the *compressed* length of the gzipped asset rather than its
+real size.
 
-Nothing is wrong with your app, and it is not a gap in Wireprobe's data. Seen
-on Firefox; on the same machine, same page and same server, a **clean Firefox
-profile reports the size correctly**, so the cause is something in the profile
-rather than the browser itself. The usual candidate is another extension that
-inspects or rewrites responses. Firefox's **Troubleshoot Mode** (Help →
-Troubleshoot Mode, which disables other extensions) will confirm it in a few
-seconds.
+This happens in **Firefox when the bundle comes from its cache**, which is the
+normal state on every visit after the first. To get the release, open the
+Network panel, tick **Disable cache**, and reload — the same browser then
+reports the real size and the release resolves. Chromium reports it correctly
+either way.
 
-Chromium identifies the release on the same page, so there is always a way to
-get the answer.
+Nothing is wrong with your app, and it is not a gap in Wireprobe's data. The
+real size simply is not available to read while the cached value is what the
+browser reports, so Wireprobe says the reading is unusable rather than guessing
+a release from it.
 
 **"…matches none of the N releases this build knows."** A real bundle size
 arrived and no release Wireprobe knows ships it. Almost always a Livewire

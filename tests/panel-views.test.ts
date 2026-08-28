@@ -538,7 +538,9 @@ describe('Diagnostics version row', () => {
     });
     expect(view.text()).toContain('not identified');
     expect(view.text()).toContain('78,665');
-    expect(view.text()).toContain('not a usable reading');
+    expect(view.text()).toContain('below the smallest known bundle');
+    // The remedy travels with the finding — a dead end is not a diagnosis.
+    expect(view.text()).toContain('reload with the cache disabled');
     expect(view.text()).not.toContain('matches none of the');
     view.unmount();
   });

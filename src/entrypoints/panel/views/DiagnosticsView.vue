@@ -78,10 +78,12 @@ const livewireVersion = computed(() => {
  *   through its own build, a cross-origin asset, or an agent that predates the
  *   feature and needs the page reloaded.
  * - **implausible** — a size arrived that is smaller than any bundle Livewire
- *   has ever shipped, so it is not one. Seen in the field as the compressed
- *   length of a gzipped bundle; a clean browser profile on the same page and
- *   server reads it correctly, so the cause is profile-local rather than the
- *   browser. Blaming the dictionary for that would be blaming the wrong thing.
+ *   has ever shipped, so it is not one. Established in the field: Firefox
+ *   serving the bundle **from its cache** reports the COMPRESSED length in
+ *   `decodedBodySize`; the same page with the cache disabled reports the real
+ *   size and resolves. A warm cache is the normal state after a first visit,
+ *   so this is common rather than exotic — and the note carries the remedy,
+ *   because "not a usable reading" alone leaves a reader with nowhere to go.
  * - **no match** — a size arrived, it is a plausible bundle, and no release we
  *   know ships it. That is what a release newer than this build looks like,
  *   and the size is shown so it can be looked up rather than guessed at.
@@ -100,7 +102,7 @@ const livewireRelease = computed(() => {
     case 'implausible':
       return {
         value: 'not identified',
-        note: `this browser reported ${resolved.bundleBytes.toLocaleString()} bytes, below the smallest known bundle (${resolved.smallestKnown.toLocaleString()}) — not a usable reading`,
+        note: `${resolved.bundleBytes.toLocaleString()} bytes is below the smallest known bundle (${resolved.smallestKnown.toLocaleString()}) — a cached response can report its compressed size; reload with the cache disabled`,
       };
     case 'unmatched':
       return {

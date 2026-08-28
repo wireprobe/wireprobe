@@ -33,16 +33,17 @@ export type RuntimeRelease =
   | { kind: 'unreported' }
   /**
    * A size arrived that is smaller than any bundle Livewire has ever shipped,
-   * so it is not one. Seen in the field: `decodedBodySize` arriving as the
-   * COMPRESSED length of a gzipped bundle. The cause is NOT the browser build
-   * — a clean Firefox profile on the same machine, page and server reports the
-   * size correctly over both HTTP/1.1 and HTTP/2, as do Chromium and a newer
-   * Firefox — so something profile-local is rewriting what gets measured.
+   * so it is not one. Established in the field 2026-08-28: **Firefox serving
+   * the bundle from its cache** reports the COMPRESSED length here. Ticking
+   * "Disable cache" and reloading the same page makes the same browser report
+   * the real size, and the release resolves.
    *
-   * We do not need the cause to be honest about the effect, which is the point
-   * of this branch: the reading cannot be used, and that is a different thing
-   * from a release we have never seen. Saying "no match" here would blame the
-   * dictionary for something that is not its doing.
+   * A warm cache is the normal state after a first visit, so this branch is
+   * the common Firefox outcome rather than an exotic one. The size cannot be
+   * recovered — there is no other passive source — so the honest move is to
+   * name the reading unusable and hand over the remedy, which is a different
+   * thing from a release we have never seen. Saying "no match" here would
+   * blame the dictionary for something that is not its doing.
    */
   | { kind: 'implausible'; bundleBytes: number; smallestKnown: number }
   | { kind: 'unmatched'; bundleBytes: number };
