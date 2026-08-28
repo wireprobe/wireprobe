@@ -33,11 +33,12 @@ export type RuntimeRelease =
   | { kind: 'unreported' }
   /**
    * A size arrived that is smaller than any bundle Livewire has ever shipped,
-   * so it is not one. Measured cause: some browsers report `decodedBodySize`
-   * as the COMPRESSED length for a gzipped response — Firefox 140 ESR does,
-   * Firefox 151 does not, Chromium does not. That is a reading we cannot use,
-   * and it is a different thing from a release we have never seen. Saying
-   * "no match" here would blame the dictionary for the browser.
+   * so it is not one. Measured cause: older Firefox reports `decodedBodySize`
+   * as the COMPRESSED length for a gzipped response — 140 does, 151 does not,
+   * Chromium does not. A version difference, not an ESR one: ESR is the same
+   * browser on a support branch. That is a reading we cannot use, and it is a
+   * different thing from a release we have never seen — saying "no match"
+   * here would blame the dictionary for the browser.
    */
   | { kind: 'implausible'; bundleBytes: number; smallestKnown: number }
   | { kind: 'unmatched'; bundleBytes: number };

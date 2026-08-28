@@ -74,12 +74,15 @@ describe('resolving a release from a byte length', () => {
   });
 
   /**
-   * Field-found, 2026-08-28: Firefox 140 ESR reports `decodedBodySize` as the
+   * Field-found, 2026-08-28: Firefox 140 reports `decodedBodySize` as the
    * COMPRESSED length for a gzipped response, so a real application's 353,136-byte bundle
    * arrived as 78,665 — below anything Livewire has ever shipped. Reporting
    * that as "no match among the releases" blames the dictionary for the
-   * browser. Firefox 151 and Chromium report it correctly; all three are
-   * measured.
+   * browser. Firefox 151 and Chromium report it correctly; all three measured.
+   *
+   * A VERSION difference, not an ESR one: ESR is the same browser on a
+   * long-term-support branch. It surfaces on Linux because Debian ships only
+   * `firefox-esr`, currently on the 140 branch.
    */
   it('calls a size below the smallest known bundle unusable, not a missing release', () => {
     const resolved = resolveRuntimeRelease(78_665, '3.14.9');
