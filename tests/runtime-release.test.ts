@@ -5,10 +5,16 @@
  * A stale dictionary is safe precisely because an unknown size fails closed.
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import corpus from '../scripts/runtime-pins/corpus.json';
 import dictionary from '../src/entrypoints/panel/runtime-dictionary.json';
-import { readLivewireAssetId, readLivewireBundleBytes } from '../src/shared/bundle-identity';
+import {
+  BUNDLE_FILENAMES,
+  readLivewireAssetId,
+  readLivewireBundleBytes,
+} from '../src/shared/bundle-identity';
 import {
   DICTIONARY_RELEASES,
   SMALLEST_KNOWN_BYTES,
@@ -149,6 +155,45 @@ describe('reading the size off the page', () => {
     expect(
       readLivewireBundleBytes(perf([entry('http://app.test/livewire/livewire.js?id=abc', 253_749)])),
     ).toBe(253_749);
+  });
+
+  /**
+   * Field regression, 2026-08-28: with `APP_DEBUG=false` Livewire serves
+   * `livewire.min.js`, and a reader matching only `livewire.js` found nothing
+   * — no size and no id — so the release stopped being identified on every
+   * production-mode app. The dictionary had indexed all four variants from the
+   * start; the reader had not.
+   */
+  it.each([
+    ['livewire.js', 353_136],
+    ['livewire.min.js', 150_178],
+    ['livewire.csp.js', 400_000],
+    ['livewire.csp.min.js', 170_000],
+  ])('reads %s — every variant the server may pick', (file, bytes) => {
+    expect(readLivewireBundleBytes(perf([entry(`https://app.test/livewire/${file}?id=x`, bytes)]))).toBe(bytes);
+  });
+
+  it('reads the asset id off every variant too', () => {
+    for (const file of ['livewire.js', 'livewire.min.js', 'livewire.csp.js', 'livewire.csp.min.js']) {
+      expect(
+        readLivewireAssetId({
+          performance: { getEntriesByType: () => [entry(`/livewire/${file}?id=657d57c2`, 1)] },
+          document: { scripts: [] },
+        }),
+        file,
+      ).toBe('657d57c2');
+    }
+  });
+
+  // The dictionary and the reader must know the same variants: one the
+  // dictionary indexes and the reader misses is a release we could name and do
+  // not, which is exactly the regression above.
+  it('resolves a minified bundle to its release, as the dictionary always could', () => {
+    const min = releases['4.3.3']!.sizes['min'];
+    expect(resolveRuntimeRelease(min, '3.15.12', releases['4.3.3']!.assetId)).toStrictEqual({
+      kind: 'exact',
+      release: '4.3.3',
+    });
   });
 
   it('ignores everything that is not the bundle', () => {
@@ -297,5 +342,31 @@ describe('reading the asset id off the page', () => {
   it('never throws on a hostile or absent page', () => {
     expect(readLivewireAssetId(undefined)).toBeUndefined();
     expect(readLivewireAssetId({})).toBeUndefined();
+  });
+});
+
+/**
+ * The invariant the field regression actually broke.
+ *
+ * `build-corpus.mjs` indexes the dictionary over every file name Livewire may
+ * serve; `bundle-identity.ts` decides which of them to read. They were out of
+ * step — the dictionary knew `livewire.min.js` and the reader did not — so on
+ * every production-mode app the release was identifiable and not identified.
+ *
+ * A comment saying "keep these in step" is what was there before. This is the
+ * version that fails.
+ */
+describe('the reader and the corpus agree on which files are the bundle', () => {
+  it('knows exactly the variants the dictionary is built over', () => {
+    const builder = readFileSync(
+      resolve(__dirname, '../scripts/runtime-pins/build-corpus.mjs'),
+      'utf8',
+    );
+    const block = builder.match(/const VARIANTS = \{([\s\S]*?)\};/);
+    expect(block, 'VARIANTS moved or changed shape in build-corpus.mjs').not.toBeNull();
+
+    const indexed = [...block![1]!.matchAll(/'([^']+\.js)'/g)].map((match) => match[1]!);
+    expect(indexed.length).toBeGreaterThan(1);
+    expect([...indexed].sort()).toStrictEqual([...BUNDLE_FILENAMES].sort());
   });
 });

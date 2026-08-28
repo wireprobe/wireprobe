@@ -50,10 +50,25 @@ interface PerformanceLike {
   getEntriesByType?: (type: string) => unknown;
 }
 
-/** The published route is always `/livewire/livewire.js`, whichever file the
- * server picked off disk — minified or not, CSP or not, all four are served
- * under this one name, which is why the dictionary spans every variant. */
-const BUNDLE_FILENAME = 'livewire.js';
+/**
+ * Every file name Livewire may serve the bundle under.
+ *
+ * The route was assumed to be `/livewire/livewire.js` whatever the server
+ * picked off disk. **That is wrong, and it cost a field regression**: with
+ * `APP_DEBUG=false` Livewire serves `livewire.min.js`, under that name, and a
+ * reader matching only `livewire.js` finds nothing at all — no size and no id,
+ * so the release stops being identified on every production-mode app.
+ *
+ * The dictionary has always indexed all four variants. This is the list it was
+ * built from, and the two must stay in step: a variant the dictionary knows
+ * and the reader does not is a release we could name and do not.
+ */
+export const BUNDLE_FILENAMES: ReadonlySet<string> = new Set([
+  'livewire.js',
+  'livewire.min.js',
+  'livewire.csp.js',
+  'livewire.csp.min.js',
+]);
 
 const lastSegment = (url: string): string => {
   const withoutQuery = url.split(/[?#]/)[0] ?? '';
@@ -69,7 +84,7 @@ function bundleEntries(win: unknown): ResourceTimingLike[] {
     (raw) =>
       raw?.initiatorType === 'script' &&
       typeof raw.name === 'string' &&
-      lastSegment(raw.name) === BUNDLE_FILENAME,
+      BUNDLE_FILENAMES.has(lastSegment(raw.name)),
   );
 }
 
@@ -117,7 +132,7 @@ export function readLivewireAssetId(win: unknown): string | undefined {
         ?.document?.scripts;
       for (let index = 0; index < (scripts?.length ?? 0); index += 1) {
         const src = scripts![index]?.src;
-        if (typeof src === 'string' && lastSegment(src) === BUNDLE_FILENAME) urls.push(src);
+        if (typeof src === 'string' && BUNDLE_FILENAMES.has(lastSegment(src))) urls.push(src);
       }
     }
 

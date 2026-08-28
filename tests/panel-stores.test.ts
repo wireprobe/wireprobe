@@ -191,3 +191,40 @@ describe('ui store — panel-local state survives re-sync, pruned by reference (
     expect(ui.isExpanded('a', 'p')).toBe(false);
   });
 });
+
+/**
+ * Runtime identity is per-document (ADR-0010). Field-found 2026-08-28: a panel
+ * that had seen one app kept its bundle size across a navigation to another
+ * and offered it as the new page's identity — a wrong release was averted only
+ * by the Alpine cross-check, which is luck rather than design.
+ */
+describe('runtime identity does not survive a session replacement', () => {
+  it('clears the bundle identity when the session changes', () => {
+    setActivePinia(createPinia());
+    const mirror = useMirrorStore();
+    mirror.setAnnounce({
+      sessionId: 'first',
+      livewireVersion: 4,
+      alpineVersion: '3.15.8',
+      bundleBytes: 526_244,
+      bundleAssetId: '1c586ae0',
+    });
+    expect(mirror.bundleBytes).toBe(526_244);
+
+    // A new document that reports no identity yet must not inherit one.
+    mirror.setAnnounce({ sessionId: 'second', livewireVersion: 4 });
+    expect(mirror.bundleBytes).toBeNull();
+    expect(mirror.bundleAssetId).toBeNull();
+    expect(mirror.alpineVersion).toBeNull();
+  });
+
+  // The opposite rule inside one session: the first announce can precede
+  // Alpine's boot and the bundle's timing entry, so a later one fills them in.
+  it('keeps what a later announce established within the same session', () => {
+    setActivePinia(createPinia());
+    const mirror = useMirrorStore();
+    mirror.setAnnounce({ sessionId: 's', livewireVersion: 4, bundleBytes: 555_609 });
+    mirror.setAnnounce({ sessionId: 's', livewireVersion: 4 });
+    expect(mirror.bundleBytes).toBe(555_609);
+  });
+});

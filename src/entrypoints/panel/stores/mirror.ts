@@ -94,13 +94,23 @@ export const useMirrorStore = defineStore('mirror', {
       bundleBytes?: number;
       bundleAssetId?: string;
     }) {
+      // A new session is a new document, and nothing the old one reported is
+      // evidence about this one. Field-found: a panel that had seen one app
+      // kept its bundle size across a navigation to another and offered it as
+      // this page's identity — only the Alpine cross-check stopped a wrong
+      // release being named. Runtime identity is per-document, so it clears
+      // with the document.
+      if (data.sessionId !== this.sessionId) {
+        this.alpineVersion = null;
+        this.bundleBytes = null;
+        this.bundleAssetId = null;
+      }
       this.sessionId = data.sessionId;
       this.livewireVersion = data.livewireVersion;
-      // An announce that predates Alpine's boot must not erase a version a
-      // later one already established.
+      // Within ONE session the rule is the opposite: an announce that predates
+      // Alpine's boot, or the bundle's timing entry existing, must not erase
+      // what a later one established.
       if (data.alpineVersion !== undefined) this.alpineVersion = data.alpineVersion;
-      // Same rule, same reason: the first announce can precede the bundle's
-      // resource-timing entry existing at all.
       if (data.bundleBytes !== undefined) this.bundleBytes = data.bundleBytes;
       if (data.bundleAssetId !== undefined) this.bundleAssetId = data.bundleAssetId;
     },
