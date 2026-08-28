@@ -524,6 +524,23 @@ describe('Diagnostics version row', () => {
     expect(view.text()).toContain('v4');
     expect(view.text()).toContain('Livewire release');
     expect(view.text()).toContain('not identified');
+    // The cause it actually observed, not the one that sounds similar.
+    expect(view.text()).toContain('this page reported no bundle size');
+    expect(view.text()).not.toContain('matches none of the');
+    view.unmount();
+  });
+
+  it('says a size matched nothing, and shows the size, when one did arrive', async () => {
+    const view = await render(DiagnosticsView, () => {
+      useMirrorStore().setAnnounce({
+        sessionId: 's',
+        livewireVersion: 4,
+        bundleBytes: 123_456,
+      });
+    });
+    expect(view.text()).toContain('not identified');
+    expect(view.text()).toContain('123,456 bytes matches none of the');
+    expect(view.text()).not.toContain('reported no bundle size');
     view.unmount();
   });
 

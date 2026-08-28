@@ -64,20 +64,29 @@ describe('resolving a release from a byte length', () => {
 
   // The property that makes a dictionary stale-by-construction safe to ship.
   it('fails closed on a size it does not know, rather than picking a neighbour', () => {
-    expect(resolveRuntimeRelease(exactSize + 1, null).kind).toBe('unidentified');
-    expect(resolveRuntimeRelease(1, null).kind).toBe('unidentified');
-    expect(resolveRuntimeRelease(999_999_999, null).kind).toBe('unidentified');
-  });
-
-  it('treats a missing, zero or non-integer size as no answer', () => {
-    for (const value of [null, undefined, 0, -1, 1.5, Number.NaN]) {
-      expect(resolveRuntimeRelease(value, null).kind, String(value)).toBe('unidentified');
+    for (const size of [exactSize + 1, 1, 999_999_999]) {
+      const resolved = resolveRuntimeRelease(size, null);
+      expect(resolved.kind, String(size)).toBe('unmatched');
+      // The size is carried so a reader can look it up instead of guessing.
+      if (resolved.kind === 'unmatched') expect(resolved.bundleBytes).toBe(size);
     }
   });
 
+  // Two ways of not knowing, with different causes and different fixes. The
+  // panel must never assert "no match in the dictionary" when the truth is
+  // that no size ever arrived — that would be inventing a cause.
+  it('distinguishes a size that never arrived from one that matched nothing', () => {
+    for (const value of [null, undefined, 0, -1, 1.5, Number.NaN]) {
+      expect(resolveRuntimeRelease(value, null).kind, String(value)).toBe('unreported');
+    }
+    expect(resolveRuntimeRelease(exactSize + 1, null).kind).toBe('unmatched');
+  });
+
   // ADR-0010 decision 3 — the size says one thing, the runtime says another.
+  // A contradiction is `unmatched`: a size DID arrive, it just resolved to
+  // nothing we can stand behind.
   it('drops a candidate whose recorded Alpine contradicts the running one', () => {
-    expect(resolveRuntimeRelease(exactSize, '0.0.0-not-a-real-alpine').kind).toBe('unidentified');
+    expect(resolveRuntimeRelease(exactSize, '0.0.0-not-a-real-alpine').kind).toBe('unmatched');
   });
 
   it('still answers when Alpine reported nothing, rather than discarding everything', () => {
@@ -90,7 +99,7 @@ describe('resolving a release from a byte length', () => {
   it('resolves every release in the corpus from its own bundle size', () => {
     for (const [version, release] of Object.entries(releases)) {
       const resolved = resolveRuntimeRelease(release.sizes['js'], release.alpine);
-      expect(resolved.kind, version).not.toBe('unidentified');
+      expect(resolved.kind, version).toMatch(/^(exact|range)$/);
       const named = resolved.kind === 'exact' ? [resolved.release] : (resolved as { releases: string[] }).releases;
       expect(named, version).toContain(version);
     }

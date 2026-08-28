@@ -22,9 +22,16 @@ export type RuntimeRelease =
   | { kind: 'exact'; release: string }
   /** Byte-identical releases: the same runtime under several version numbers. */
   | { kind: 'range'; releases: string[]; label: string }
-  | { kind: 'unidentified' };
-
-const UNIDENTIFIED: RuntimeRelease = { kind: 'unidentified' };
+  /**
+   * No size reached the panel at all. Distinct from `unmatched` on purpose:
+   * "the dictionary has no entry for this size" is a claim about the
+   * dictionary, and making it when no size ever arrived would be inventing a
+   * cause we did not observe. The two have different fixes, too — an app that
+   * bundles Livewire itself, or a cross-origin asset, versus a release newer
+   * than this build.
+   */
+  | { kind: 'unreported' }
+  | { kind: 'unmatched'; bundleBytes: number };
 
 const bySize = dictionary.bySize as Record<string, string[]>;
 const alpineOf = dictionary.alpine as Record<string, string>;
@@ -38,10 +45,10 @@ export function resolveRuntimeRelease(
   alpineVersion: string | null | undefined,
 ): RuntimeRelease {
   if (typeof bundleBytes !== 'number' || !Number.isInteger(bundleBytes) || bundleBytes <= 0) {
-    return UNIDENTIFIED;
+    return { kind: 'unreported' };
   }
   const matched = bySize[String(bundleBytes)];
-  if (!matched || matched.length === 0) return UNIDENTIFIED;
+  if (!matched || matched.length === 0) return { kind: 'unmatched', bundleBytes };
 
   /**
    * ADR-0010 decision 3. Two different bundles CAN share a byte length — two
@@ -60,7 +67,9 @@ export function resolveRuntimeRelease(
 
   // The cross-check ruling everything out is a contradiction, not a near-miss:
   // the size says one thing and the runtime says another, so we know nothing.
-  if (candidates.length === 0) return UNIDENTIFIED;
+  // It counts as `unmatched` — a size WAS reported, it just resolved to no
+  // release we can stand behind.
+  if (candidates.length === 0) return { kind: 'unmatched', bundleBytes };
   if (candidates.length === 1) return { kind: 'exact', release: candidates[0]! };
   return {
     kind: 'range',

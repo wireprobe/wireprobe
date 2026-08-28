@@ -66,12 +66,18 @@ const livewireVersion = computed(() => {
  * under compression — and resolved against a dictionary shipped with the
  * panel.
  *
- * Three answers, and no fourth. A RANGE is not a hedge: releases sharing a
- * size ship byte-identical JavaScript, so every property a devtool can observe
- * is the same across the group and naming one member would be a guess. "Not
- * identified" covers a size no dictionary entry matches, an app that bundles
- * Livewire through its own build, and a cross-origin asset — all of which are
- * expected, none of which is worth inventing an answer for.
+ * A RANGE is not a hedge: releases sharing a size ship byte-identical
+ * JavaScript, so every property a devtool can observe is the same across the
+ * group and naming one member would be a guess.
+ *
+ * The two ways of not knowing are kept APART, because they have different
+ * causes and different fixes and the panel must not assert one when it
+ * observed the other. "No size reported" means the page never gave us one — an
+ * app that bundles Livewire through its own build, a cross-origin asset, or an
+ * agent that predates this feature and needs the page reloaded. "No match"
+ * means a size arrived and the dictionary has no entry for it, which is what a
+ * release newer than this build looks like; the size is shown so it can be
+ * looked up rather than guessed at.
  */
 const livewireRelease = computed(() => {
   if (mirror.livewireVersion !== 3 && mirror.livewireVersion !== 4) return null;
@@ -84,10 +90,15 @@ const livewireRelease = computed(() => {
         value: resolved.label,
         note: 'these releases ship an identical bundle — nothing here can tell them apart',
       };
+    case 'unmatched':
+      return {
+        value: 'not identified',
+        note: `${resolved.bundleBytes.toLocaleString()} bytes matches none of the ${DICTIONARY_RELEASES} releases this build knows`,
+      };
     default:
       return {
         value: 'not identified',
-        note: `no match among the ${DICTIONARY_RELEASES} releases this build knows`,
+        note: 'this page reported no bundle size',
       };
   }
 });
