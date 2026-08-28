@@ -58,6 +58,18 @@ for (const lane of lanes) {
 
   const actual = extractAll(readFileSync(bundle, 'utf8'));
   const before = failures.length;
+
+  // The asset id lives beside the bundle, not inside it (ADR-0010 amendment 1),
+  // so it is checked here rather than by the extractors.
+  const manifestPath = resolve(ROOT, demo, 'vendor/livewire/livewire/dist/manifest.json');
+  if (existsSync(manifestPath)) {
+    const installedId = JSON.parse(readFileSync(manifestPath, 'utf8'))['/livewire.js'];
+    if (installedId !== recorded.assetId) {
+      failures.push(
+        `${demo} (${pinned}): asset id differs from the corpus\n      installed: ${installedId}\n      corpus:    ${recorded.assetId}`,
+      );
+    }
+  }
   for (const key of ['alpine', 'magics', 'lifecycle', 'hooks', 'wireAliases', 'wireProperties', 'dispatchFields', 'specialEffects', 'detect']) {
     const a = JSON.stringify(actual[key]);
     const b = JSON.stringify(recorded[key]);

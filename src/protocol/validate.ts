@@ -7,7 +7,13 @@
  */
 
 import { DISPATCH_NAME_MAX_CHARS } from './events';
-import { BUNDLE_BYTES_MAX, PV, RUNTIME_VERSION_MAX_CHARS, type Frame } from './frames';
+import {
+  BUNDLE_ASSET_ID_MAX_CHARS,
+  BUNDLE_BYTES_MAX,
+  PV,
+  RUNTIME_VERSION_MAX_CHARS,
+  type Frame,
+} from './frames';
 import { isComponentSnapshot, isRegistryScan } from './component';
 import { isNormalizedEvent, isRuntimeCoverageKey } from './events';
 import { isJsonValue } from './json';
@@ -34,6 +40,7 @@ export function isFrame(value: unknown): value is Frame {
       const v = data['livewireVersion'];
       const alpine = data['alpineVersion'];
       const bytes = data['bundleBytes'];
+      const assetId = data['bundleAssetId'];
       return (
         typeof data['sessionId'] === 'string' &&
         (v === 3 || v === 4 || v === 'legacy' || v === null) &&
@@ -47,7 +54,14 @@ export function isFrame(value: unknown): value is Frame {
           (typeof bytes === 'number' &&
             Number.isInteger(bytes) &&
             bytes > 0 &&
-            bytes <= BUNDLE_BYTES_MAX))
+            bytes <= BUNDLE_BYTES_MAX)) &&
+        // A short opaque token and nothing else. The scheme is undocumented,
+        // so anything that does not look like one is refused at the boundary.
+        (assetId === undefined ||
+          (typeof assetId === 'string' &&
+            assetId.length > 0 &&
+            assetId.length <= BUNDLE_ASSET_ID_MAX_CHARS &&
+            /^[A-Za-z0-9]+$/.test(assetId)))
       );
     }
     case 'sync:full':

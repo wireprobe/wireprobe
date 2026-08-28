@@ -81,6 +81,23 @@ async function listStableTags() {
     .sort(bySemver);
 }
 
+/**
+ * The asset-version hash Livewire renders as `livewire.js?id=<hash>`.
+ *
+ * It is `dist/manifest.json`, a content hash of the built JS — so it groups
+ * releases exactly as the byte length does, and is a second key into the same
+ * dictionary rather than a second kind of claim (ADR-0010 amendment 1). It is
+ * recorded because it survives what the size reading does not: a cached
+ * compressed response.
+ */
+async function assetId(tag) {
+  const response = await fetch(RAW(tag, 'manifest.json'));
+  if (!response.ok) return undefined;
+  const manifest = await response.json().catch(() => null);
+  const id = manifest?.['/livewire.js'];
+  return typeof id === 'string' && /^[A-Za-z0-9]{4,64}$/.test(id) ? id : undefined;
+}
+
 async function bundleSource(tag) {
   const cached = join(CACHE, `${tag}.js`);
   if (existsSync(cached)) return { source: readFileSync(cached, 'utf8'), fetched: false };
@@ -168,7 +185,8 @@ const built = await mapLimit(tags, CONCURRENCY, async (tag) => {
     // are the SAME runtime, and no client-side signal can or should separate
     // them (ADR-0010). It is what makes a `3.7.5-3.7.9` range a fact.
     const digest = createHash('sha256').update(source).digest('hex').slice(0, 12);
-    return [tag.replace(/^v/, ''), { digest, ...facts, sizes: await variantSizes(tag, source) }];
+    const [sizes, id] = await Promise.all([variantSizes(tag, source), assetId(tag)]);
+    return [tag.replace(/^v/, ''), { digest, ...facts, sizes, ...(id ? { assetId: id } : {}) }];
   } catch (error) {
     failures.push(`${tag}: ${error.message}`);
     return null;
@@ -199,6 +217,7 @@ const corpus = {
  */
 function buildDictionary(entries) {
   const bySize = {};
+  const byAssetId = {};
   const alpine = {};
   for (const [version, release] of Object.entries(entries)) {
     alpine[version] = release.alpine;
@@ -207,14 +226,20 @@ function buildDictionary(entries) {
       if (!bySize[key]) bySize[key] = [];
       if (!bySize[key].includes(version)) bySize[key].push(version);
     }
+    if (release.assetId) {
+      if (!byAssetId[release.assetId]) byAssetId[release.assetId] = [];
+      byAssetId[release.assetId].push(version);
+    }
   }
   for (const key of Object.keys(bySize)) bySize[key].sort(bySemver);
-  const ordered = Object.fromEntries(
-    Object.keys(bySize)
-      .sort((a, b) => Number(a) - Number(b))
-      .map((key) => [key, bySize[key]]),
+  for (const key of Object.keys(byAssetId)) byAssetId[key].sort(bySemver);
+  const orderedSizes = Object.fromEntries(
+    Object.keys(bySize).sort((a, b) => Number(a) - Number(b)).map((key) => [key, bySize[key]]),
   );
-  return { releases: Object.keys(entries).length, bySize: ordered, alpine };
+  const orderedIds = Object.fromEntries(
+    Object.keys(byAssetId).sort().map((key) => [key, byAssetId[key]]),
+  );
+  return { releases: Object.keys(entries).length, bySize: orderedSizes, byAssetId: orderedIds, alpine };
 }
 
 const dictionary = buildDictionary(releases);
@@ -285,6 +310,7 @@ console.log(`  downloaded    ${fetchedCount} new, ${versions.length - fetchedCou
 console.log(`  distinct runtimes   ${runtimes.size} (releases sharing a digest ship identical JS)`);
 console.log(`  distinct sizes      ${sizeIndex.size} across ${[...sizeIndex.values()].reduce((total, group) => total + group.length, 0)} variant files`);
 console.log(`  ambiguous sizes     ${sizeCollisions.length} (byte lengths that cannot separate two runtimes)`);
+console.log(`  asset ids           ${versions.filter((v) => releases[v].assetId).length}/${versions.length} releases publish one`);
 
 if (added.length > 0) {
   const shown = added.length > 12 ? `${added.slice(0, 12).join(', ')} … and ${added.length - 12} more` : added.join(', ');

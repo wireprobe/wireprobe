@@ -37,9 +37,10 @@ Nothing else in the panel changes, and neither affects Livewire 4.
 ### The release Diagnostics shows
 
 Diagnostics reports a **Livewire release** alongside the major. Livewire still
-publishes no version to the browser; the release is identified from the byte
-length of the bundle your app loaded, which the browser already recorded when
-it fetched it. Wireprobe makes no request of its own to work this out.
+publishes no version to the browser; the release is identified from what your
+app already loaded — the byte length of the bundle, and the `?id=` value on its
+script URL — both of which the browser recorded when it fetched the page.
+Wireprobe makes no request of its own to work this out.
 
 Three answers are possible, and it will not give a fourth:
 

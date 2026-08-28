@@ -53,7 +53,7 @@ import {
   readScopePath,
   SCOPE_GONE,
 } from '../../shared/alpine';
-import { readLivewireBundleBytes } from '../../shared/bundle-size';
+import { readLivewireAssetId, readLivewireBundleBytes } from '../../shared/bundle-identity';
 import { installLifecycleListeners } from '../../shared/lifecycle';
 import { PageOverlay } from '../../shared/overlay';
 
@@ -150,6 +150,7 @@ export default defineContentScript({
           version,
           readAlpineVersion(window),
           readLivewireBundleBytes(window),
+          readLivewireAssetId(window),
         ),
       );
     }

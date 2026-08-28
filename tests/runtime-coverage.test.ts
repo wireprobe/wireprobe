@@ -203,6 +203,27 @@ describe('bundleBytes on agent:announce (M5.4 §10)', () => {
     expect('bundleBytes' in agentAnnounce('s', 4, '3.16.3').data).toBe(false);
   });
 
+  it('carries the asset id as a bounded opaque token', () => {
+    const frame = agentAnnounce('s', 3, '3.14.9', 353_136, 'f084fdfb');
+    expect(frame.data.bundleAssetId).toBe('f084fdfb');
+    expect(isFrame(frame)).toBe(true);
+    expect('bundleAssetId' in agentAnnounce('s', 3, '3.14.9', 353_136).data).toBe(false);
+  });
+
+  // The scheme is undocumented (ADR-0010 amendment 1), so the boundary refuses
+  // anything that does not look like one rather than passing it through.
+  it('rejects a forged asset id', () => {
+    const forged = (bundleAssetId: unknown): unknown => ({
+      pv: 1,
+      kind: 'agent:announce',
+      data: { sessionId: 's', livewireVersion: 3, bundleAssetId },
+    });
+    for (const bad of ['', 'a'.repeat(65), 'has-dash', 'has.dot', '../x', 42, null]) {
+      expect(isFrame(forged(bad)), String(bad)).toBe(false);
+    }
+    expect(isFrame(forged('f084fdfb'))).toBe(true);
+  });
+
   it('rejects a forged size that is not a plausible bundle', () => {
     const forged = (bundleBytes: unknown): unknown => ({
       pv: 1,

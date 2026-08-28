@@ -57,14 +57,14 @@ const livewireVersion = computed(() => {
 });
 
 /**
- * The release, resolved from the bundle's byte length (ADR-0010).
+ * The release, resolved from what the page loaded (ADR-0010 + amendment 1).
  *
  * Livewire still publishes no version to the browser; what it leaves behind is
- * the asset, and 218 distinct byte lengths separate 220 distinct bundles
- * across every published 3.x/4.x release. The size is read passively from
- * `PerformanceResourceTiming` — no fetch, no permission, exact from cache and
- * under compression — and resolved against a dictionary shipped with the
- * panel.
+ * the asset. Two keys into one dictionary: the bundle's byte length (218
+ * distinct lengths across 220 bundles) and the `?id=` hash on its URL (finer
+ * still, 93 groups against 90). Both are read passively — no fetch, no
+ * permission — and the id is what answers when a browser reports a cached
+ * response's compressed length instead of its real size.
  *
  * A RANGE is not a hedge: releases sharing a size ship byte-identical
  * JavaScript, so every property a devtool can observe is the same across the
@@ -78,19 +78,21 @@ const livewireVersion = computed(() => {
  *   through its own build, a cross-origin asset, or an agent that predates the
  *   feature and needs the page reloaded.
  * - **implausible** — a size arrived that is smaller than any bundle Livewire
- *   has ever shipped, so it is not one. Established in the field: Firefox
- *   serving the bundle **from its cache** reports the COMPRESSED length in
- *   `decodedBodySize`; the same page with the cache disabled reports the real
- *   size and resolves. A warm cache is the normal state after a first visit,
- *   so this is common rather than exotic — and the note carries the remedy,
- *   because "not a usable reading" alone leaves a reader with nowhere to go.
+ *   has ever shipped, so it is not one: Firefox reports a cached compressed
+ *   response's encoded length. Since amendment 1 the asset id usually answers
+ *   anyway, so this is now the rare case where BOTH keys failed — and the note
+ *   still carries the remedy rather than leaving a reader nowhere to go.
  * - **no match** — a size arrived, it is a plausible bundle, and no release we
  *   know ships it. That is what a release newer than this build looks like,
  *   and the size is shown so it can be looked up rather than guessed at.
  */
 const livewireRelease = computed(() => {
   if (mirror.livewireVersion !== 3 && mirror.livewireVersion !== 4) return null;
-  const resolved = resolveRuntimeRelease(mirror.bundleBytes, mirror.alpineVersion);
+  const resolved = resolveRuntimeRelease(
+    mirror.bundleBytes,
+    mirror.alpineVersion,
+    mirror.bundleAssetId,
+  );
   switch (resolved.kind) {
     case 'exact':
       return { value: resolved.release, note: 'identified from the bundle it loaded' };

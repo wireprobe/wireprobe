@@ -31,6 +31,10 @@ export interface HelloFrame {
  */
 export const BUNDLE_BYTES_MAX = 8 * 1024 * 1024;
 
+/** Livewire's asset hashes are 8 hex characters today; 64 bounds the field
+ * without constraining a scheme we do not control (ADR-0010 amendment 1). */
+export const BUNDLE_ASSET_ID_MAX_CHARS = 64;
+
 export interface AgentAnnounceFrame {
   pv: typeof PV;
   kind: 'agent:announce';
@@ -60,6 +64,16 @@ export interface AgentAnnounceFrame {
      * cross-origin asset, an evicted timing entry.
      */
     bundleBytes?: number;
+    /**
+     * The `?id=` asset hash on the bundle's URL (ADR-0010 amendment 1) — a
+     * second key into the same release dictionary, and the one that survives a
+     * cached response, where the byte length does not.
+     *
+     * Carried as the raw token, never as a version: the agent observes, the
+     * panel looks up, and an id the dictionary has never seen means "not
+     * identified" rather than a guess.
+     */
+    bundleAssetId?: string;
   };
 }
 
@@ -295,6 +309,7 @@ export const agentAnnounce = (
   livewireVersion: LivewireVersion,
   alpineVersion?: string,
   bundleBytes?: number,
+  bundleAssetId?: string,
 ): AgentAnnounceFrame => ({
   pv: PV,
   kind: 'agent:announce',
@@ -303,6 +318,7 @@ export const agentAnnounce = (
     livewireVersion,
     ...(alpineVersion !== undefined ? { alpineVersion } : {}),
     ...(bundleBytes !== undefined ? { bundleBytes } : {}),
+    ...(bundleAssetId !== undefined ? { bundleAssetId } : {}),
   },
 });
 

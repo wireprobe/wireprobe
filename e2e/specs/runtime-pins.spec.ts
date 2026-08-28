@@ -324,6 +324,9 @@ test('the runtime is identified from the bundle it loaded, with zero requests fo
     const pinned = process.env['DEMO_LIVEWIRE'] === '4' ? '4.4.2' : '3.8.6';
     expect(announced?.data?.bundleBytes, `${pinned} bundle size`).toBe(corpus.releases[pinned]!.sizes.js);
     expect(announced?.data?.alpineVersion).toBe(corpus.releases[pinned]!.alpine);
+    // ADR-0010 amendment 1: the second key, read off the script URL, which is
+    // what still answers when a cached response hides the real byte length.
+    expect(announced?.data?.bundleAssetId, `${pinned} asset id`).toBe(corpus.releases[pinned]!.assetId);
 
     // The size came from a request the PAGE made. The extension made none.
     expect(bundleRequests, 'the extension fetched the bundle').toBe(afterLoad);

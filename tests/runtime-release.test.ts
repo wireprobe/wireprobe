@@ -8,16 +8,17 @@
 import { describe, expect, it } from 'vitest';
 import corpus from '../scripts/runtime-pins/corpus.json';
 import dictionary from '../src/entrypoints/panel/runtime-dictionary.json';
-import { readLivewireBundleBytes } from '../src/shared/bundle-size';
+import { readLivewireAssetId, readLivewireBundleBytes } from '../src/shared/bundle-identity';
 import {
   DICTIONARY_RELEASES,
   SMALLEST_KNOWN_BYTES,
   resolveRuntimeRelease,
 } from '../src/entrypoints/panel/viewmodel/runtime-release';
 
-type Release = { alpine: string; sizes: Record<string, number> };
+type Release = { alpine: string; sizes: Record<string, number>; assetId?: string };
 const releases = corpus.releases as unknown as Record<string, Release>;
 const bySize = dictionary.bySize as Record<string, string[]>;
+const byAssetId = dictionary.byAssetId as Record<string, string[]>;
 
 describe('the shipped dictionary', () => {
   it('is derived from the corpus and covers every release', () => {
@@ -196,5 +197,105 @@ describe('reading the size off the page', () => {
       }),
     ).toBeUndefined();
     expect(readLivewireBundleBytes({ performance: { getEntriesByType: () => 'not-an-array' } })).toBeUndefined();
+  });
+});
+
+/**
+ * The asset id (ADR-0010 amendment 1) — the key that survives what the byte
+ * length does not: a browser reporting a cached compressed response's encoded
+ * length. Measured in the field on both Livewire majors.
+ */
+describe('the asset-id key', () => {
+  it('covers every release the corpus knows', () => {
+    for (const [version, release] of Object.entries(releases)) {
+      expect(release.assetId, version).toMatch(/^[A-Za-z0-9]{4,64}$/);
+      expect(byAssetId[release.assetId!], version).toContain(version);
+    }
+  });
+
+  // It is a STRICT REFINEMENT of the byte length, not an equal — the first
+  // reading of this claimed they group identically and they do not.
+  it('never merges two releases that ship different JavaScript', () => {
+    for (const [id, group] of Object.entries(byAssetId)) {
+      const alpines = new Set(group.map((version) => releases[version]!.alpine));
+      expect(alpines.size, `${id} spans runtimes`).toBe(1);
+    }
+    expect(Object.keys(byAssetId).length).toBeGreaterThan(Object.keys(bySize).length / 3);
+  });
+
+  it('resolves the field cases exactly, both majors', () => {
+    // Two real applications (Livewire 3.7.0 and 4.3.3), measured 2026-08-28.
+    expect(resolveRuntimeRelease(null, '3.14.9', 'f084fdfb')).toStrictEqual({
+      kind: 'exact', release: '3.7.0',
+    });
+    expect(resolveRuntimeRelease(null, '3.15.12', '657d57c2')).toStrictEqual({
+      kind: 'exact', release: '4.3.3',
+    });
+  });
+
+  it('answers alone when the size reading is unusable — the whole point', () => {
+    // 78,665 is the cached gzipped length one of them reported in Firefox.
+    const resolved = resolveRuntimeRelease(78_665, '3.14.9', 'f084fdfb');
+    expect(resolved).toStrictEqual({ kind: 'exact', release: '3.7.0' });
+  });
+
+  it('narrows a byte-identical range to the exact release', () => {
+    // 4.3.2 and 4.3.3 ship one file; only the id can tell them apart.
+    const size = releases['4.3.3']!.sizes['js'];
+    expect(resolveRuntimeRelease(size, '3.15.12', undefined).kind).toBe('range');
+    expect(resolveRuntimeRelease(size, '3.15.12', releases['4.3.3']!.assetId)).toStrictEqual({
+      kind: 'exact', release: '4.3.3',
+    });
+  });
+
+  // Two signals disagreeing about one file means we know nothing — the same
+  // discipline the Alpine cross-check applies.
+  it('refuses to answer when the two keys contradict each other', () => {
+    const resolved = resolveRuntimeRelease(releases['3.7.0']!.sizes['js'], null, '657d57c2');
+    expect(resolved.kind).not.toBe('exact');
+    expect(resolved.kind).not.toBe('range');
+  });
+
+  it('fails closed on an id it has never seen, rather than falling back to a guess', () => {
+    expect(resolveRuntimeRelease(null, null, 'deadbeef').kind).toBe('unreported');
+    expect(resolveRuntimeRelease(null, null, '').kind).toBe('unreported');
+  });
+});
+
+describe('reading the asset id off the page', () => {
+  const win = (entries: unknown[], scripts: unknown[] = []): unknown => ({
+    performance: { getEntriesByType: (t: string) => (t === 'resource' ? entries : []) },
+    document: { scripts },
+  });
+  const entry = (name: string): unknown => ({ name, initiatorType: 'script', decodedBodySize: 1 });
+
+  it('reads the id from the bundle URL', () => {
+    expect(readLivewireAssetId(win([entry('https://app.test/livewire/livewire.js?id=f084fdfb')]))).toBe('f084fdfb');
+  });
+
+  // A page busy enough to evict the timing entry still has the script tag.
+  it('falls back to the DOM when no timing entry survives', () => {
+    expect(
+      readLivewireAssetId(win([], [{ src: 'https://app.test/livewire/livewire.js?id=657d57c2' }])),
+    ).toBe('657d57c2');
+  });
+
+  // The scheme is undocumented, so a changed one must fail closed.
+  it('refuses anything that is not a plain short token', () => {
+    for (const bad of ['', 'dev', '../etc', 'a'.repeat(80), 'has-dash', 'has.dot']) {
+      expect(readLivewireAssetId(win([entry(`/livewire/livewire.js?id=${bad}`)])), bad).toBeUndefined();
+    }
+    expect(readLivewireAssetId(win([entry('/livewire/livewire.js')]))).toBeUndefined();
+  });
+
+  it('declines when two different ids are present', () => {
+    expect(
+      readLivewireAssetId(win([entry('/livewire/livewire.js?id=aaaa1111'), entry('/x/livewire.js?id=bbbb2222')])),
+    ).toBeUndefined();
+  });
+
+  it('never throws on a hostile or absent page', () => {
+    expect(readLivewireAssetId(undefined)).toBeUndefined();
+    expect(readLivewireAssetId({})).toBeUndefined();
   });
 });

@@ -81,6 +81,9 @@ export const useMirrorStore = defineStore('mirror', {
     /** Byte length of the Livewire bundle this page loaded (ADR-0010); the
      * panel resolves it against the shipped size dictionary. */
     bundleBytes: null as number | null,
+    /** The `?id=` asset hash on the bundle's URL — the key that survives a
+     * cached response, where the byte length does not (ADR-0010 amendment 1). */
+    bundleAssetId: null as string | null,
     queuedBatches: [] as EvtFrame[],
   }),
   actions: {
@@ -89,6 +92,7 @@ export const useMirrorStore = defineStore('mirror', {
       livewireVersion: LivewireVersion;
       alpineVersion?: string;
       bundleBytes?: number;
+      bundleAssetId?: string;
     }) {
       this.sessionId = data.sessionId;
       this.livewireVersion = data.livewireVersion;
@@ -98,6 +102,7 @@ export const useMirrorStore = defineStore('mirror', {
       // Same rule, same reason: the first announce can precede the bundle's
       // resource-timing entry existing at all.
       if (data.bundleBytes !== undefined) this.bundleBytes = data.bundleBytes;
+      if (data.bundleAssetId !== undefined) this.bundleAssetId = data.bundleAssetId;
     },
     /** Replacement semantics — clear and rebuild, never merge (spec §6). */
     replaceFromSync(data: SyncFullFrame['data']) {
