@@ -22,3 +22,4 @@ coverage/
 # editor/os noise
 .vscode/
 .DS_Store
+.zed/
