@@ -14,6 +14,7 @@ import {
   RUNTIME_VERSION_MAX_CHARS,
   type Frame,
 } from './frames';
+import { isCompanionState } from './companion';
 import { isComponentSnapshot, isRegistryScan } from './component';
 import { isNormalizedEvent, isRuntimeCoverageKey } from './events';
 import { isJsonValue } from './json';
@@ -73,7 +74,8 @@ export function isFrame(value: unknown): value is Frame {
         data['components'].every(isComponentSnapshot) &&
         (data['scan'] === undefined || isRegistryScan(data['scan'])) &&
         (data['coverage'] === undefined ||
-          (Array.isArray(data['coverage']) && data['coverage'].every(isRuntimeCoverageKey)))
+          (Array.isArray(data['coverage']) && data['coverage'].every(isRuntimeCoverageKey))) &&
+        (data['companion'] === undefined || isCompanionState(data['companion']))
       );
     case 'evt':
       return (

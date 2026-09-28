@@ -21,12 +21,16 @@ import {
   COMPANION_PAYLOAD_MAX_BYTES,
   codePointLength,
   companionData,
+  companionState,
+  isFrame,
+  syncFull,
   isNormalizedEvent,
   isCompanionOrigin,
   isCompanionPayload,
   isCompanionPayloadShape,
   isCompanionState,
 } from '../src/protocol';
+import { projectEventForReplay } from '../src/shared/alpine';
 import { clone, component, openRow, payload, withheldRow } from './fixtures/companion-builders';
 
 const many = <T>(n: number, make: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => make(i));
@@ -227,5 +231,20 @@ describe('pro:data', () => {
     expect(isNormalizedEvent(companionData(1, 'u1', over, carried, 'r1'))).toBe(false);
     const refused = { v: 1 as const, id: 'u1', phase: 'update' as const, notes: [{ code: 'payload_oversized', reason: 'dropped' }] };
     expect(isNormalizedEvent(companionData(1, 'u1', over, refused, 'r1'))).toBe(true);
+  });
+});
+
+describe('companion state on the wire', () => {
+  it('rides companion:state and sync:full, both validated', () => {
+    const state = { observed: true, lastSeenTs: 5, v: 1 as const, app: { livewire: '3.8.10' } };
+    expect(isNormalizedEvent(companionState(1, state))).toBe(true);
+    expect(isNormalizedEvent(companionState(1, { observed: 'yes' } as never))).toBe(false);
+    expect(isFrame(syncFull('s1', 0, [], [], undefined, undefined, state))).toBe(true);
+    expect(isFrame(syncFull('s1', 0, [], [], undefined, undefined, { observed: true, v: 9 } as never))).toBe(false);
+    expect('companion' in syncFull('s1', 0, [], []).data, 'additive: absent unless given').toBe(false);
+  });
+
+  it('is never retained for replay — sync:full carries it', () => {
+    expect(projectEventForReplay(companionState(1, { observed: true }), Infinity)).toBeNull();
   });
 });

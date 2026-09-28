@@ -7,6 +7,7 @@
  * sequencing (`sessionId`, per-batch `seq`, `throughSeq` watermark).
  */
 
+import type { CompanionState } from './companion';
 import type { ComponentSnapshot, RegistryScan } from './component';
 import type { LivewireVersion, NormalizedEvent, RuntimeCoverageKey } from './events';
 import type { JsonValue } from './json';
@@ -121,6 +122,18 @@ export interface SyncFullFrame {
      * the same as "everything works" — see `RuntimeCoverageEvent`.
      */
     coverage?: RuntimeCoverageKey[];
+    /**
+     * What the agent knows about the companion in this document (M6
+     * decision 12), carried here for the same reason as `scan` and
+     * `coverage`: it is current state, and the `pro:data` history that
+     * established it is shed from the replay buffer over a long session —
+     * the exact Livewire release in Diagnostics must not go with it.
+     *
+     * Additive and optional. The agent always sends it; a frame without it
+     * (an older agent) renders as "not observed", which is also what a page
+     * without the companion shows.
+     */
+    companion?: CompanionState;
   };
 }
 
@@ -330,6 +343,7 @@ export const syncFull = (
   components: ComponentSnapshot[],
   scan?: RegistryScan,
   coverage?: readonly RuntimeCoverageKey[],
+  companion?: CompanionState,
 ): SyncFullFrame => ({
   pv: PV,
   kind: 'sync:full',
@@ -342,6 +356,7 @@ export const syncFull = (
     // An EMPTY set is meaningful — "nothing observed unavailable" — and is
     // carried, while `undefined` means the agent reported nothing at all.
     ...(coverage !== undefined ? { coverage: [...coverage] } : {}),
+    ...(companion !== undefined ? { companion } : {}),
   },
 });
 

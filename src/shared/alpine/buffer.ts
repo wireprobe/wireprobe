@@ -22,6 +22,9 @@ export function projectEventForReplay(
   // bytes — which belong to timeline history — on a value that is at best
   // redundant and at worst an older read replayed after a fresher sync.
   if (event.type === 'component:state') return null;
+  // Same reasoning for the companion's document state: `sync:full` carries
+  // it authoritatively, so a buffered copy could only ever be stale.
+  if (event.type === 'companion:state') return null;
   if (approximateJsonBytes(event) <= availableBytes) return event;
   if (event.type === 'alpine:scopes') return null;
   if (event.type === 'component:init' && event.component.alpine !== undefined) {

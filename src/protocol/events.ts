@@ -10,12 +10,13 @@
 
 import type { AlpineScopeForest } from './alpine';
 import { isAlpineScopeForest } from './alpine';
-import type { CompanionPayload, CompanionPhase } from './companion';
+import type { CompanionPayload, CompanionPhase, CompanionState } from './companion';
 import {
   COMPANION_NAME_MAX_CHARS,
   COMPANION_PAYLOAD_MAX_BYTES,
   isCompanionPayload,
   isCompanionPhase,
+  isCompanionState,
 } from './companion';
 import type { ComponentSnapshot, RegistryScan } from './component';
 import { isComponentSnapshot, isRegistryScan } from './component';
@@ -356,6 +357,17 @@ export interface CompanionDataEvent {
   data: CompanionPayload;
 }
 
+/**
+ * The companion's document-scoped state changed (`CompanionState`) — a full
+ * snapshot, like `runtime:coverage`. The same state rides `sync:full`, which
+ * is why this event is never retained for replay.
+ */
+export interface CompanionStateEvent {
+  type: 'companion:state';
+  ts: number;
+  state: CompanionState;
+}
+
 export type NormalizedEvent =
   | LivewireDetectedEvent
   | PageNavigatedEvent
@@ -378,6 +390,7 @@ export type NormalizedEvent =
   | AlpineScopesEvent
   | DomEvent
   | CompanionDataEvent
+  | CompanionStateEvent
   | RequestEvent;
 
 // ---------------------------------------------------------------------------
@@ -601,6 +614,12 @@ export const companionData = (
   data,
 });
 
+export const companionState = (ts: number, state: CompanionState): CompanionStateEvent => ({
+  type: 'companion:state',
+  ts,
+  state,
+});
+
 // ---------------------------------------------------------------------------
 // Validation (structural — unknown event types are rejected, M2 §1)
 
@@ -748,6 +767,8 @@ export function isNormalizedEvent(value: unknown): value is NormalizedEvent {
         ((ev['bytes'] as number) <= COMPANION_PAYLOAD_MAX_BYTES || data.notes !== undefined)
       );
     }
+    case 'companion:state':
+      return isCompanionState(ev['state']);
     case 'dom:event':
       return (
         isId(ev['componentId']) &&
