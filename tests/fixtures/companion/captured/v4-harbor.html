@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Wireprobe demo — Livewire v4 harbor</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; }
+        .fixture { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+        .fixture h2 { margin-top: 0; font-size: 1rem; }
+        label { display: block; margin: .25rem 0; }
+    </style>
+<!-- Livewire Styles --><style >[wire\:loading][wire\:loading], [wire\:loading\.delay][wire\:loading\.delay], [wire\:loading\.list-item][wire\:loading\.list-item], [wire\:loading\.inline-block][wire\:loading\.inline-block], [wire\:loading\.inline][wire\:loading\.inline], [wire\:loading\.block][wire\:loading\.block], [wire\:loading\.flex][wire\:loading\.flex], [wire\:loading\.table][wire\:loading\.table], [wire\:loading\.grid][wire\:loading\.grid], [wire\:loading\.inline-flex][wire\:loading\.inline-flex] {display: none;}[wire\:loading\.delay\.none][wire\:loading\.delay\.none], [wire\:loading\.delay\.shortest][wire\:loading\.delay\.shortest], [wire\:loading\.delay\.shorter][wire\:loading\.delay\.shorter], [wire\:loading\.delay\.short][wire\:loading\.delay\.short], [wire\:loading\.delay\.default][wire\:loading\.delay\.default], [wire\:loading\.delay\.long][wire\:loading\.delay\.long], [wire\:loading\.delay\.longer][wire\:loading\.delay\.longer], [wire\:loading\.delay\.longest][wire\:loading\.delay\.longest] {display: none;}[wire\:offline][wire\:offline] {display: none;}[wire\:dirty]:not(textarea):not(input):not(select) {display: none;}:root {--livewire-progress-bar-color: #2299dd;}[x-cloak="x-cloak"],[x-cloak=""] {display: none !important;}[wire\:cloak="wire:cloak"],[wire\:cloak=""] {display: none !important;}dialog#livewire-error::backdrop {background-color: rgba(0, 0, 0, .6);}</style>
+</head>
+<body>
+    
+    <h1>Wireprobe demo — Livewire v4 harbor</h1>
+    <nav>
+        <a href="/" wire:navigate>fixtures (wire:navigate)</a>
+        · <a href="/second" wire:navigate>second page (wire:navigate)</a>
+    </nav>
+
+    <div wire:key="lw-335444900-0" wire:snapshot="{&quot;data&quot;:{&quot;tide&quot;:&quot;high&quot;,&quot;cargo&quot;:0,&quot;audits&quot;:0,&quot;surveyed&quot;:0},&quot;memo&quot;:{&quot;id&quot;:&quot;tCRhfKBOYVD5DGuRzcbW&quot;,&quot;name&quot;:&quot;ship-log&quot;,&quot;path&quot;:&quot;harbor&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;9b19b8c4ebcf7c4f1e166acf9e7d79f7742275ab82a76ac342c760edad7f86e1&quot;}" wire:effects="[]" wire:id="tCRhfKBOYVD5DGuRzcbW" wire:name="ship-log" class="fixture">
+    <h2>Ship log</h2>
+    <p>tide: <strong>high</strong> · cargo: <strong>0</strong> · audits: <strong>0</strong></p>
+    <button wire:click="countCargo">count cargo</button>
+    <button wire:click="audit">audit ships</button>
+    <button wire:click="survey">survey (slow query)</button>
+</div>
+    <div wire:key="lw-335444900-1" wire:snapshot="{&quot;data&quot;:{&quot;port&quot;:&quot;&quot;},&quot;memo&quot;:{&quot;id&quot;:&quot;TNIwvXt9eMjZoC9j9rOh&quot;,&quot;name&quot;:&quot;voyage-board&quot;,&quot;path&quot;:&quot;harbor&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;5b74ed2161c96c17331c0f1ba309ea95ee06c8cca8d6ea98e3954402dfbb5166&quot;}" wire:effects="[]" wire:id="TNIwvXt9eMjZoC9j9rOh" wire:name="voyage-board" class="fixture">
+    <h2>Voyage board</h2>
+    <label>port
+        <select wire:model.live="port">
+            <option value="">all</option>
+            <option value="Piraeus">Piraeus</option>
+            <option value="Valletta">Valletta</option>
+        </select>
+    </label>
+    <ul>
+        <!--[if BLOCK]><![endif]-->            
+            <li>AB-1041 — Albatross (Piraeus)</li>
+                    
+            <li>AB-1042 — Albatross (Valletta)</li>
+                    
+            <li>AB-1043 — Brigantine (Piraeus)</li>
+                    
+            <li>AB-1044 — Brigantine (Valletta)</li>
+                    
+            <li>AB-1045 — Corsair (Piraeus)</li>
+                    
+            <li>AB-1046 — Corsair (Valletta)</li>
+                    
+            <li>AB-1047 — Dauntless (Piraeus)</li>
+                    
+            <li>AB-1048 — Dauntless (Valletta)</li>
+                    
+            <li>AB-1049 — Endeavour (Piraeus)</li>
+                    
+            <li>AB-1050 — Endeavour (Valletta)</li>
+                    
+            <li>AB-1051 — Fairwind (Piraeus)</li>
+                    
+            <li>AB-1052 — Fairwind (Valletta)</li>
+        <!--[if ENDBLOCK]><![endif]-->    </ul>
+</div>
+    <div wire:key="lw-335444900-2-0" wire:snapshot="{&quot;data&quot;:{&quot;ship&quot;:[null,{&quot;class&quot;:&quot;App\\Models\\Ship&quot;,&quot;key&quot;:1,&quot;s&quot;:&quot;mdl&quot;}],&quot;name&quot;:&quot;Albatross&quot;},&quot;memo&quot;:{&quot;id&quot;:&quot;NxbgiTQN52Ple5k0M3cR&quot;,&quot;name&quot;:&quot;ship-editor&quot;,&quot;path&quot;:&quot;harbor&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;c6970ffd2debf19ceca85eb19dba5734cfced2594b4f9f8d480fbc91ba1faa24&quot;}" wire:effects="[]" wire:id="NxbgiTQN52Ple5k0M3cR" wire:name="ship-editor" class="fixture">
+    <h2>Ship editor</h2>
+    <form wire:submit="rename">
+        <label>name <input type="text" wire:model="name"></label>
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->        <button type="submit">rename</button>
+    </form>
+    <p>editing: <strong>Albatross</strong></p>
+</div>
+    <div wire:key="lw-335444900-3-0" wire:snapshot="{&quot;data&quot;:[],&quot;memo&quot;:{&quot;id&quot;:&quot;U8lYumgqOmxIb2dwUfDS&quot;,&quot;name&quot;:&quot;crew-roster&quot;,&quot;path&quot;:&quot;harbor&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:{&quot;crew-1&quot;:[&quot;span&quot;,&quot;D82g972cZUxYJMXhfesw&quot;],&quot;crew-2&quot;:[&quot;span&quot;,&quot;k5i0X22vbjRWp98RhRNR&quot;],&quot;crew-3&quot;:[&quot;span&quot;,&quot;X5LvAo2jRvIyNvRQEOam&quot;],&quot;crew-4&quot;:[&quot;span&quot;,&quot;rT8ljWdNPyhzU4DvYRw7&quot;],&quot;crew-5&quot;:[&quot;span&quot;,&quot;TKY49v4IBVT4BYTgbwME&quot;],&quot;crew-6&quot;:[&quot;span&quot;,&quot;keA9yAnxe6WLOLvVNteK&quot;]},&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;81c7aad490f981599098fac5ed8f511c6e0689adfe905258b3c6d1c8fee1d351&quot;}" wire:effects="[]" wire:id="U8lYumgqOmxIb2dwUfDS" wire:name="crew-roster" class="fixture">
+    <h2>Crew roster</h2>
+    <ul>
+        <!--[if BLOCK]><![endif]-->            <li><span wire:key="crew-1" wire:snapshot="{&quot;data&quot;:{&quot;shipId&quot;:1,&quot;label&quot;:&quot;Albatross \u00b7 GR&quot;},&quot;memo&quot;:{&quot;id&quot;:&quot;D82g972cZUxYJMXhfesw&quot;,&quot;name&quot;:&quot;crew-badge&quot;,&quot;path&quot;:&quot;harbor&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;14d8738a63bc9e0633e0426b59f5c5f4c56ab5ec06df2d186c8d4b0c9d8782c0&quot;}" wire:effects="[]" wire:id="D82g972cZUxYJMXhfesw" wire:name="crew-badge" class="badge">Albatross · GR</span>
+</li>
+                    <li><span wire:key="crew-2" wire:snapshot="{&quot;data&quot;:{&quot;shipId&quot;:2,&quot;label&quot;:&quot;Brigantine \u00b7 GR&quot;},&quot;memo&quot;:{&quot;id&quot;:&quot;k5i0X22vbjRWp98RhRNR&quot;,&quot;name&quot;:&quot;crew-badge&quot;,&quot;path&quot;:&quot;harbor&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;c1f913e39d470217c964b9b949e8c9559975d9152d31042fe5ba643b285c5794&quot;}" wire:effects="[]" wire:id="k5i0X22vbjRWp98RhRNR" wire:name="crew-badge" class="badge">Brigantine · GR</span>
+</li>
+                    <li><span wire:key="crew-3" wire:snapshot="{&quot;data&quot;:{&quot;shipId&quot;:3,&quot;label&quot;:&quot;Corsair \u00b7 GR&quot;},&quot;memo&quot;:{&quot;id&quot;:&quot;X5LvAo2jRvIyNvRQEOam&quot;,&quot;name&quot;:&quot;crew-badge&quot;,&quot;path&quot;:&quot;harbor&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;c1a13b7b7e0b43afcc6c98a0cbc0208196432ec5368dc5168dd91efc17fe6c4e&quot;}" wire:effects="[]" wire:id="X5LvAo2jRvIyNvRQEOam" wire:name="crew-badge" class="badge">Corsair · GR</span>
+</li>
+                    <li><span wire:key="crew-4" wire:snapshot="{&quot;data&quot;:{&quot;shipId&quot;:4,&quot;label&quot;:&quot;Dauntless \u00b7 GR&quot;},&quot;memo&quot;:{&quot;id&quot;:&quot;rT8ljWdNPyhzU4DvYRw7&quot;,&quot;name&quot;:&quot;crew-badge&quot;,&quot;path&quot;:&quot;harbor&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;4515a2cff302cf0fd9320de0be05e658974016e96bf463f611f111096072cada&quot;}" wire:effects="[]" wire:id="rT8ljWdNPyhzU4DvYRw7" wire:name="crew-badge" class="badge">Dauntless · GR</span>
+</li>
+                    <li><span wire:key="crew-5" wire:snapshot="{&quot;data&quot;:{&quot;shipId&quot;:5,&quot;label&quot;:&quot;Endeavour \u00b7 GR&quot;},&quot;memo&quot;:{&quot;id&quot;:&quot;TKY49v4IBVT4BYTgbwME&quot;,&quot;name&quot;:&quot;crew-badge&quot;,&quot;path&quot;:&quot;harbor&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;582781cd44c863eba54b5d5a652decaeb5898a6a0230d6831e00802f9e4dc0c9&quot;}" wire:effects="[]" wire:id="TKY49v4IBVT4BYTgbwME" wire:name="crew-badge" class="badge">Endeavour · GR</span>
+</li>
+                    <li><span wire:key="crew-6" wire:snapshot="{&quot;data&quot;:{&quot;shipId&quot;:6,&quot;label&quot;:&quot;Fairwind \u00b7 GR&quot;},&quot;memo&quot;:{&quot;id&quot;:&quot;keA9yAnxe6WLOLvVNteK&quot;,&quot;name&quot;:&quot;crew-badge&quot;,&quot;path&quot;:&quot;harbor&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;3b84a3811ac4a798810ef11e89216306b25064f18dbd54758c518bcda543baf2&quot;}" wire:effects="[]" wire:id="keA9yAnxe6WLOLvVNteK" wire:name="crew-badge" class="badge">Fairwind · GR</span>
+</li>
+        <!--[if ENDBLOCK]><![endif]-->    </ul>
+</div>
+    <div wire:key="lw-335444900-4-1" wire:snapshot="{&quot;data&quot;:{&quot;provisioned&quot;:0,&quot;notified&quot;:0},&quot;memo&quot;:{&quot;id&quot;:&quot;CQl6OUfZ2E9VthyF2xnD&quot;,&quot;name&quot;:&quot;harbor-master&quot;,&quot;path&quot;:&quot;harbor&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;219dbe612529cd25b2ab915161a2387c741ed983e82bbce8580690359274f74b&quot;}" wire:effects="[]" wire:id="CQl6OUfZ2E9VthyF2xnD" wire:name="harbor-master" class="fixture">
+    <h2>Harbor master</h2>
+    <p>provisioned: <strong>0</strong> · notified: <strong>0</strong></p>
+    <button wire:click="provision">dispatch a job</button>
+    <button wire:click="notify">send a mail</button>
+</div>
+<!-- Livewire Scripts -->
+<script src="http://localhost:8081/livewire-bb4137bf/livewire.js?id=8ea5922c"   data-csrf="csrf-token-scrubbed" data-module-url="http://localhost:8081/livewire-bb4137bf" data-update-uri="http://localhost:8081/livewire-bb4137bf/update" data-navigate-once="true"></script>
+</body>
+</html>
