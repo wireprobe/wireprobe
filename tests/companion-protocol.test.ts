@@ -18,7 +18,10 @@ import {
   COMPANION_VARIANTS_MAX,
   COMPANION_VERSION_MAX_CHARS,
   RUNTIME_VERSION_MAX_CHARS,
+  COMPANION_PAYLOAD_MAX_BYTES,
   codePointLength,
+  companionData,
+  isNormalizedEvent,
   isCompanionOrigin,
   isCompanionPayload,
   isCompanionPayloadShape,
@@ -196,5 +199,33 @@ describe('companion document state', () => {
     expect(isCompanionState({ observed: true, phases: ['boot', 'update', 'boot'] })).toBe(false);
     expect(isCompanionState({ observed: false, unsupported: many(COMPANION_UNSUPPORTED_MAX + 1, (i) => i + 2) })).toBe(false);
     expect(isCompanionState({ observed: false, dropped: -1 })).toBe(false);
+  });
+});
+
+describe('pro:data', () => {
+  it('carries requestId exactly when the payload rode a request', () => {
+    const update = payload({ id: 'u1', phase: 'update' });
+    const boot = payload({ id: 'b1', phase: 'boot' });
+    expect(isNormalizedEvent(companionData(1, 'u1', 800, update, 'r1'))).toBe(true);
+    expect(isNormalizedEvent(companionData(1, 'u1', 800, update)), 'update needs a request').toBe(false);
+    expect(isNormalizedEvent(companionData(1, 'b1', 800, boot))).toBe(true);
+    expect(isNormalizedEvent(companionData(1, 'b1', 800, boot, 'r1')), 'boot rode no request').toBe(false);
+  });
+
+  it('keeps the event consistent with the payload it carries', () => {
+    const data = payload({ id: 'u1', phase: 'update' });
+    expect(isNormalizedEvent({ ...companionData(1, 'u1', 1, data, 'r1'), payloadId: 'other' })).toBe(false);
+    expect(isNormalizedEvent({ ...companionData(1, 'u1', 1, data, 'r1'), phase: 'boot', requestId: undefined })).toBe(false);
+    expect(isNormalizedEvent({ ...companionData(1, 'u1', 1, data, 'r1'), bytes: -1 })).toBe(false);
+    expect(isNormalizedEvent({ ...companionData(1, 'u1', 1, data, 'r1'), bytes: 1.5 })).toBe(false);
+    expect(isNormalizedEvent(companionData(1, 'u1', 1, { ...data, components: [component({ id: '' })] }, 'r1'))).toBe(false);
+  });
+
+  it('only carries an over-budget size alongside the note that refuses it', () => {
+    const over = COMPANION_PAYLOAD_MAX_BYTES + 1;
+    const carried = payload({ id: 'u1', phase: 'update', notes: undefined });
+    expect(isNormalizedEvent(companionData(1, 'u1', over, carried, 'r1'))).toBe(false);
+    const refused = { v: 1 as const, id: 'u1', phase: 'update' as const, notes: [{ code: 'payload_oversized', reason: 'dropped' }] };
+    expect(isNormalizedEvent(companionData(1, 'u1', over, refused, 'r1'))).toBe(true);
   });
 });

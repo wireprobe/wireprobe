@@ -24,6 +24,7 @@ import {
   requestStart,
   requestSuccess,
   type ComponentSnapshot,
+  companionData,
 } from '../src/protocol';
 
 const snapshot = (over: Partial<ComponentSnapshot> = {}): ComponentSnapshot => ({
@@ -73,8 +74,18 @@ describe('M2 event builders produce valid events (M2 §1)', () => {
 describe('event validation rejections (M2 §1, §7)', () => {
   it('rejects unknown event kinds', () => {
     expect(isNormalizedEvent({ type: 'action:unknown', ts: 1 })).toBe(false);
-    expect(isNormalizedEvent({ type: 'pro:data', ts: 1 })).toBe(false); // M6
     expect(isNormalizedEvent({ type: 'bogus', ts: 1 })).toBe(false);
+  });
+
+  it('knows pro:data — the one kind the companion payload adds — and nothing else new', () => {
+    // Flipped deliberately, in its own commit: `pro:data` was the one
+    // reserved kind this assertion used to hold invalid. A bare shell is
+    // still malformed; a well-formed event is now valid.
+    expect(isNormalizedEvent({ type: 'pro:data', ts: 1 })).toBe(false);
+    expect(
+      isNormalizedEvent(companionData(1, 'p1', 120, { v: 1, id: 'p1', phase: 'update' }, 'r1')),
+    ).toBe(true);
+    expect(isNormalizedEvent(companionData(1, 'p2', 90, { v: 1, id: 'p2', phase: 'boot' }))).toBe(true);
   });
 
   it('rejects missing or non-finite ts', () => {

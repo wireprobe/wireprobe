@@ -6,12 +6,17 @@
  * Every event carries `ts` as epoch milliseconds. Events that form a span
  * correlate by an opaque, page-agent-generated ID — the panel must never
  * derive identity from timestamps or array position (M2 §1).
- *
- * `pro:data` joins with companion payload support (M6).
  */
 
 import type { AlpineScopeForest } from './alpine';
 import { isAlpineScopeForest } from './alpine';
+import type { CompanionPayload, CompanionPhase } from './companion';
+import {
+  COMPANION_NAME_MAX_CHARS,
+  COMPANION_PAYLOAD_MAX_BYTES,
+  isCompanionPayload,
+  isCompanionPhase,
+} from './companion';
 import type { ComponentSnapshot, RegistryScan } from './component';
 import { isComponentSnapshot, isRegistryScan } from './component';
 import type { JsonValue } from './json';
@@ -323,6 +328,34 @@ export interface DomEvent {
   dropped?: number;
 }
 
+/**
+ * One companion payload, read passively from the page (`companion.ts`).
+ *
+ * `data` is the payload AFTER the agent validated, capped and normalized it
+ * — never the object the page held, which the agent never modifies.
+ * `requestId` is the extension's own id for the Livewire request the payload
+ * rode (`phase: 'update'`) and is absent for the document block (`'boot'`):
+ * the payload belongs to the response it was read out of, so no identity is
+ * shared with the server and none is inferred.
+ *
+ * `bytes` is the payload's own on-wire cost. The request's reported response
+ * size EXCLUDES it, so server data never inflates the sizes the Requests view
+ * already shows.
+ *
+ * A payload over COMPANION_PAYLOAD_MAX_BYTES is not carried: the event's
+ * `data` is then a notes-only payload saying so, and `bytes` the size that
+ * was refused.
+ */
+export interface CompanionDataEvent {
+  type: 'pro:data';
+  ts: number;
+  phase: CompanionPhase;
+  payloadId: string;
+  requestId?: string;
+  bytes: number;
+  data: CompanionPayload;
+}
+
 export type NormalizedEvent =
   | LivewireDetectedEvent
   | PageNavigatedEvent
@@ -344,6 +377,7 @@ export type NormalizedEvent =
   | LifecycleEvent
   | AlpineScopesEvent
   | DomEvent
+  | CompanionDataEvent
   | RequestEvent;
 
 // ---------------------------------------------------------------------------
@@ -551,6 +585,22 @@ export const domEvent = (
 
 export const pageNavigated = (ts: number): PageNavigatedEvent => ({ type: 'page:navigated', ts });
 
+export const companionData = (
+  ts: number,
+  payloadId: string,
+  bytes: number,
+  data: CompanionPayload,
+  requestId?: string,
+): CompanionDataEvent => ({
+  type: 'pro:data',
+  ts,
+  phase: data.phase,
+  payloadId,
+  ...(requestId !== undefined ? { requestId } : {}),
+  bytes,
+  data,
+});
+
 // ---------------------------------------------------------------------------
 // Validation (structural — unknown event types are rejected, M2 §1)
 
@@ -677,6 +727,27 @@ export function isNormalizedEvent(value: unknown): value is NormalizedEvent {
       return isLifecycleEventName(ev['name']);
     case 'alpine:scopes':
       return isId(ev['componentId']) && isAlpineScopeForest(ev['scopes']);
+    case 'pro:data': {
+      const data = ev['data'];
+      const phase = ev['phase'];
+      // `requestId` exists exactly when the payload rode a request.
+      const requestIdOk =
+        phase === 'update' ? isId(ev['requestId']) : ev['requestId'] === undefined;
+      return (
+        isCompanionPhase(phase) &&
+        requestIdOk &&
+        typeof ev['payloadId'] === 'string' &&
+        ev['payloadId'].length > 0 &&
+        ev['payloadId'].length <= COMPANION_NAME_MAX_CHARS &&
+        Number.isInteger(ev['bytes']) &&
+        (ev['bytes'] as number) >= 0 &&
+        isCompanionPayload(data) &&
+        data.phase === phase &&
+        data.id === ev['payloadId'] &&
+        // A carried payload fits the budget; a refused one says why in notes.
+        ((ev['bytes'] as number) <= COMPANION_PAYLOAD_MAX_BYTES || data.notes !== undefined)
+      );
+    }
     case 'dom:event':
       return (
         isId(ev['componentId']) &&
