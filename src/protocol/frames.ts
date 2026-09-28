@@ -8,7 +8,6 @@
  */
 
 import type { ComponentSnapshot, RegistryScan } from './component';
-import { DISPATCH_NAME_MAX_CHARS } from './events';
 import type { LivewireVersion, NormalizedEvent, RuntimeCoverageKey } from './events';
 import type { JsonValue } from './json';
 

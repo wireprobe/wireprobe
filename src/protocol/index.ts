@@ -12,6 +12,7 @@ export * from './alpine';
 export * from './component';
 export * from './events';
 export * from './requests';
+export * from './companion';
 export * from './frames';
 export * from './ctl';
 export * from './validate';

@@ -1,7 +1,7 @@
 {
   "name": "wireprobe",
   "version": "0.1.0",
-  "description": "Wireprobe \u2014 Livewire DevTools browser extension",
+  "description": "Wireprobe — Livewire DevTools browser extension",
   "private": true,
   "type": "module",
   "engines": {
@@ -33,8 +33,10 @@
     "@tailwindcss/vite": "^4.1.0",
     "@vitejs/plugin-vue": "^6.0.8",
     "@wxt-dev/module-vue": "^1.0.2",
+    "ajv": "8.20.0",
     "happy-dom": "^20.10.6",
     "tailwindcss": "^4.1.0",
+    "ts-json-schema-generator": "2.4.0",
     "typescript": "^5.8.2",
     "vitest": "^3.1.1",
     "vue-tsc": "^2.2.8",
