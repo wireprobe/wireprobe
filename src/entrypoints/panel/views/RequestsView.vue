@@ -32,6 +32,8 @@ import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
 import { absoluteTimeMs, bytes, duration, shortId } from '../viewmodel/format';
 import StateNode from '../components/StateNode.vue';
+import CompanionQueries from '../components/CompanionQueries.vue';
+import { companionByRequest } from '../viewmodel/companion';
 import { RAIL_BESIDE_WIDTH, useContainerWidth } from '../components/ui/use-container-width';
 import { useListNav } from '../components/ui/use-list-nav';
 import {
@@ -72,6 +74,24 @@ const selected = computed(
   () => rows.value.find((row) => row.requestId === ui.selectedRequestId) ?? rows.value[0] ?? null,
 );
 const diffs = computed(() => (selected.value ? diffRequestRow(selected.value) : []));
+
+/**
+ * The companion payload this request's response carried, if any — matched by
+ * the extension's own request id, which is where the agent read it. Absent
+ * for every request on a page without the companion, which then renders
+ * exactly as it always has.
+ */
+const companionPayloads = computed(() => companionByRequest(mirror.events));
+const companionData = computed(() =>
+  selected.value ? companionPayloads.value.get(selected.value.requestId) ?? null : null,
+);
+
+/** `≈` only when the payload's share could not be measured exactly. */
+const responseApprox = computed(
+  () =>
+    selected.value?.terminal?.type === 'request:success' &&
+    selected.value.terminal.responseBytesApproximate === true,
+);
 
 /**
  * Selection follows focus. The active row is the one the detail pane is
@@ -307,8 +327,21 @@ const DIFF_CLASS = {
               <StatusChip :tone="statusOf(selected).tone" :label="statusOf(selected).label" />
               <span
                 >{{ absoluteTimeMs(selected.ts) }} · ↑ {{ bytes(selected.start?.payloadBytes) }} · ↓
-                {{ bytes(selected.terminal?.responseBytes) }} ·
+                <span
+                  :title="
+                    responseApprox
+                      ? 'Approximate: the companion data could not be located in the response text, so its size was re-measured'
+                      : undefined
+                  "
+                  >{{ responseApprox ? '≈' : '' }}{{ bytes(selected.terminal?.responseBytes) }}</span
+                >
+                ·
                 {{ selected.terminal ? duration(selected.terminal.durationMs) : 'pending' }}</span
+              >
+              <!-- The payload's own cost, beside the response it rode and never
+                   inside it: the response size above excludes it. -->
+              <span v-if="companionData" data-wp-companion-cost
+                >+{{ bytes(companionData.bytes) }} companion data</span
               >
             </p>
           </div>
@@ -494,6 +527,10 @@ const DIFF_CLASS = {
                   </p>
                 </div>
               </template>
+
+              <!-- Server data, when the response carried any: after the
+                   client exchange, because it describes the server's side. -->
+              <CompanionQueries v-if="companionData" :data="companionData" />
             </div>
           </section>
 

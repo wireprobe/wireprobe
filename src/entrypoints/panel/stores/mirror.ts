@@ -10,6 +10,7 @@
 
 import { defineStore } from 'pinia';
 import type {
+  CompanionState,
   ComponentSnapshot,
   EvtFrame,
   JsonRecord,
@@ -84,6 +85,14 @@ export const useMirrorStore = defineStore('mirror', {
     /** The `?id=` asset hash on the bundle's URL — the key that survives a
      * cached response, where the byte length does not (ADR-0010 amendment 1). */
     bundleAssetId: null as string | null,
+    /**
+     * What the agent knows about the companion in THIS document (M6.1).
+     * Null until an agent reports it — which renders exactly like "not
+     * observed", the state of every page without the companion. Current
+     * state, like `scan` and `coverage`: set by `sync:full` and replaced by
+     * each `companion:state`, never reduced from replayed `pro:data`.
+     */
+    companion: null as CompanionState | null,
     queuedBatches: [] as EvtFrame[],
   }),
   actions: {
@@ -104,6 +113,8 @@ export const useMirrorStore = defineStore('mirror', {
         this.alpineVersion = null;
         this.bundleBytes = null;
         this.bundleAssetId = null;
+        // A full document load resets what was observed (M6.1 §1).
+        this.companion = null;
       }
       this.sessionId = data.sessionId;
       this.livewireVersion = data.livewireVersion;
@@ -136,6 +147,7 @@ export const useMirrorStore = defineStore('mirror', {
       this.committedSession = data.sessionId;
       this.scan = data.scan ?? null;
       this.coverage = data.coverage ?? [];
+      this.companion = data.companion ?? null;
     },
     /**
      * The committed baseline after a `sync:full`, layered most-authoritative
@@ -215,6 +227,10 @@ export const useMirrorStore = defineStore('mirror', {
           // A full snapshot, not a delta: the agent emits only on change, and
           // the newest report replaces whatever stood before it.
           this.coverage = event.unavailable;
+          break;
+        case 'companion:state':
+          // Also a full snapshot: the agent's current knowledge replaces ours.
+          this.companion = event.state;
           break;
         case 'commit:success':
           useCommandsStore().invalidateComponent(event.componentId);

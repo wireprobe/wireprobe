@@ -21,6 +21,12 @@ import { useConnectionStore } from '../stores/connection';
 import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
 import { absoluteTime, bytes } from '../viewmodel/format';
+import {
+  ACCEPTED_CONTRACTS,
+  companionDiagnostics,
+  companionLivewireRelease,
+} from '../viewmodel/companion';
+import { BUILD_TARGET, extensionVersion } from '../extension-info';
 
 const connection = useConnectionStore();
 const mirror = useMirrorStore();
@@ -88,6 +94,11 @@ const livewireVersion = computed(() => {
  */
 const livewireRelease = computed(() => {
   if (mirror.livewireVersion !== 3 && mirror.livewireVersion !== 4) return null;
+  // The companion knows the release the server runs, exactly; the bundle can
+  // only say which release SHIPS this JavaScript. The exact answer wins
+  // outright, and says where it came from.
+  const reported = companionLivewireRelease(mirror.companion);
+  if (reported !== null) return { value: reported, note: 'reported by the companion' };
   const resolved = resolveRuntimeRelease(
     mirror.bundleBytes,
     mirror.alpineVersion,
@@ -154,6 +165,28 @@ const COVERAGE_COPY: Record<RuntimeCoverageKey, { label: string; note: string }>
 const coverageRows = computed(() =>
   mirror.coverage.filter((key) => key in COVERAGE_COPY).map((key) => COVERAGE_COPY[key]),
 );
+
+/**
+ * Three version numbers live on this page, and only one of them ever decides
+ * anything: the contract `v`. The extension's version and the companion's
+ * package version are shown so a bug report can name them — labelled apart,
+ * and never compared with each other.
+ */
+const extensionRows = computed(() => [
+  { label: 'version', value: extensionVersion() ?? 'unknown', note: 'this extension build' },
+  { label: 'build target', value: BUILD_TARGET, note: null },
+  {
+    label: 'companion contract',
+    value: ACCEPTED_CONTRACTS,
+    note: 'payload versions this build reads',
+  },
+]);
+
+const companionRows = computed(() =>
+  companionDiagnostics(mirror.companion, { time: absoluteTime, bytes }),
+);
+
+const companionNotes = computed(() => mirror.companion?.notes ?? []);
 
 const rows = computed(() => [
   { label: 'session id', value: mirror.sessionId ?? '—', note: null, copy: mirror.sessionId },
@@ -223,6 +256,37 @@ const rows = computed(() => [
       Web storage is unavailable in this window, so panel preferences (split positions, filters,
       timestamp format) apply for this session only.
     </CalloutBanner>
+
+    <SectionHeader title="Extension" />
+    <div class="px-2.5 py-1">
+      <div v-for="row in extensionRows" :key="row.label" class="flex h-5.5 items-center gap-2">
+        <span class="w-[130px] shrink-0 text-small text-text-secondary">{{ row.label }}</span>
+        <span class="shrink-0 font-mono text-small tabular-nums">{{ row.value }}</span>
+        <span v-if="row.note" class="wp-truncate text-small text-text-muted">{{ row.note }}</span>
+      </div>
+    </div>
+
+    <SectionHeader title="Companion" />
+    <div class="px-2.5 py-1" data-wp-companion>
+      <div v-for="row in companionRows" :key="row.label" class="flex h-5.5 items-center gap-2">
+        <span class="w-[130px] shrink-0 text-small text-text-secondary">{{ row.label }}</span>
+        <span class="shrink-0 font-mono text-small tabular-nums">{{ row.value }}</span>
+        <span v-if="row.note" class="wp-truncate text-small text-text-muted">{{ row.note }}</span>
+      </div>
+      <!-- Every note the last payload carried, in its own words: a code this
+           build does not know still shows its text instead of vanishing. -->
+      <div
+        v-for="(note, index) in companionNotes"
+        :key="`${note.code}-${index}`"
+        class="flex h-5.5 items-center gap-2"
+      >
+        <span class="w-[130px] shrink-0 text-small text-text-secondary">note</span>
+        <span class="shrink-0 font-mono text-small">{{ note.code }}</span>
+        <span class="wp-truncate text-small text-text-muted" :title="note.reason">{{
+          note.reason
+        }}</span>
+      </div>
+    </div>
 
     <SectionHeader
       title="Runtime coverage"

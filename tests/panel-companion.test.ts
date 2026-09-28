@@ -1,0 +1,251 @@
+// @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { createPinia, setActivePinia } from 'pinia';
+import { createApp, nextTick, type Component } from 'vue';
+import { describe, expect, it } from 'vitest';
+import DiagnosticsView from '../src/entrypoints/panel/views/DiagnosticsView.vue';
+import RequestsView from '../src/entrypoints/panel/views/RequestsView.vue';
+import { PrefsStore } from '../src/entrypoints/panel/prefs';
+import { useMirrorStore } from '../src/entrypoints/panel/stores/mirror';
+import { useUiStore, __setPrefsStoreForTests } from '../src/entrypoints/panel/stores/ui';
+import {
+  companionDiagnostics,
+  queryGroups,
+  withheldView,
+} from '../src/entrypoints/panel/viewmodel/companion';
+import {
+  companionData,
+  companionState,
+  requestStart,
+  requestSuccess,
+  type CompanionPayload,
+  type CompanionState,
+  type NormalizedEvent,
+} from '../src/protocol';
+
+const fixture = (name: string) =>
+  JSON.parse(readFileSync(resolve(__dirname, 'fixtures/companion/valid', name), 'utf8')) as CompanionPayload;
+
+async function render(component: Component, setup: () => void) {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  __setPrefsStoreForTests(new PrefsStore(null));
+  useUiStore().loadPrefs();
+  setup();
+  const target = document.createElement('div');
+  const app = createApp(component);
+  app.use(pinia);
+  app.mount(target);
+  await nextTick();
+  return { target, text: () => target.textContent ?? '', unmount: () => app.unmount() };
+}
+
+const request = (requestId: string, responseBytes = 800, approximate = false): NormalizedEvent[] => [
+  requestStart(1, requestId, '/livewire/update', 'POST', 100, [], [{ componentId: 'c1', name: 'ship-log', bytes: 50 }]),
+  requestSuccess(3, requestId, 200, 12, responseBytes, [{ componentId: 'c1', bytes: 40 }], false, approximate),
+];
+
+const observed: CompanionState = {
+  observed: true,
+  lastSeenTs: new Date(2026, 8, 28, 12, 34, 56).getTime(),
+  v: 1,
+  companion: '1.0.0',
+  app: { livewire: '3.8.10', laravel: '13.20.0', php: '8.3.32', env: 'local', debug: true },
+  phases: ['boot', 'update'],
+  lastBytes: 2048,
+  truncated: false,
+  notes: [{ code: 'a_code_from_a_newer_companion', reason: 'text the panel falls back to' }],
+};
+
+describe('Diagnostics — Extension and Companion groups', () => {
+  it('with no companion anywhere: "not observed on this page", and no other claim', async () => {
+    const view = await render(DiagnosticsView, () => {
+      useMirrorStore().setAnnounce({ sessionId: 's', livewireVersion: 3 });
+    });
+    const text = view.text();
+    expect(text).toContain('not observed on this page');
+    for (const word of ['installed', 'detected on', 'not detected on']) {
+      expect(text.toLowerCase().includes(`companion ${word}`), word).toBe(false);
+    }
+    expect(text).not.toContain('package version');
+    view.unmount();
+  });
+
+  it('shows the extension group: version, build target, accepted contracts', async () => {
+    const view = await render(DiagnosticsView, () => {});
+    const text = view.text();
+    expect(text).toContain('Extension');
+    expect(text).toContain('build target');
+    expect(text).toContain('companion contract');
+    expect(text).toContain('payload versions this build reads');
+    view.unmount();
+  });
+
+  it('renders an observed companion: versions, environment, phases, size, and every note', async () => {
+    const view = await render(DiagnosticsView, () => {
+      const mirror = useMirrorStore();
+      mirror.setAnnounce({ sessionId: 's', livewireVersion: 3 });
+      mirror.appendEvents([companionState(1, observed)]);
+    });
+    const text = view.text();
+    expect(text).toContain('observed on this page');
+    expect(text).toContain('12:34:56');
+    expect(text).toContain('1.0.0');
+    expect(text).toContain('accepted');
+    expect(text).toContain('v1');
+    expect(text).toContain('local');
+    expect(text).toContain('app.debug on');
+    expect(text).toContain('13.20.0');
+    expect(text).toContain('8.3.32');
+    expect(text).toContain('boot, update');
+    expect(text).toContain('2.0 KB');
+    // A note code this build does not know still shows its text.
+    expect(text).toContain('a_code_from_a_newer_companion');
+    expect(text).toContain('text the panel falls back to');
+    view.unmount();
+  });
+
+  it('names an unsupported contract version with its one remedy, and is not "observed"', async () => {
+    const view = await render(DiagnosticsView, () => {
+      const mirror = useMirrorStore();
+      mirror.setAnnounce({ sessionId: 's', livewireVersion: 4 });
+      mirror.appendEvents([companionState(1, { observed: false, unsupported: [2] })]);
+    });
+    expect(view.text()).toContain('payload version 2 is not supported by this extension — update the extension');
+    expect(view.text()).toContain('not observed on this page');
+    view.unmount();
+  });
+
+  it('the companion\'s exact Livewire release wins over the bundle-size range, and says so', async () => {
+    const view = await render(DiagnosticsView, () => {
+      const mirror = useMirrorStore();
+      // 3.7.5–3.7.9 ship one bundle: the dictionary alone can only say a range.
+      mirror.setAnnounce({ sessionId: 's', livewireVersion: 3, alpineVersion: '3.15.4', bundleBytes: 358_252 });
+      mirror.appendEvents([companionState(1, { observed: true, v: 1, app: { livewire: '3.7.7' } })]);
+    });
+    expect(view.text()).toContain('3.7.7');
+    expect(view.text()).toContain('reported by the companion');
+    expect(view.text()).not.toContain('3.7.5–3.7.9');
+    view.unmount();
+  });
+
+  it('reports payloads refused for size', () => {
+    const rows = companionDiagnostics({ observed: false, dropped: 2 }, { time: String, bytes: (b) => `${b}B` });
+    expect(rows.find((row) => row.label === 'not read')).toMatchObject({ value: '2', note: 'payloads over 131072B are not read' });
+  });
+});
+
+describe('the mirror keeps companion state per document', () => {
+  it('takes it from sync:full and companion:state, and clears it with a new session', () => {
+    setActivePinia(createPinia());
+    const mirror = useMirrorStore();
+    mirror.setAnnounce({ sessionId: 's1', livewireVersion: 3 });
+    mirror.replaceFromSync({ sessionId: 's1', throughSeq: 0, events: [], components: [], companion: observed });
+    expect(mirror.companion).toStrictEqual(observed);
+    mirror.appendEvents([companionState(2, { observed: true, v: 1 })]);
+    expect(mirror.companion).toStrictEqual({ observed: true, v: 1 });
+    // Same session re-announce (a reconnect) keeps it; a new document does not.
+    mirror.setAnnounce({ sessionId: 's1', livewireVersion: 3 });
+    expect(mirror.companion).not.toBeNull();
+    mirror.setAnnounce({ sessionId: 's2', livewireVersion: 3 });
+    expect(mirror.companion).toBeNull();
+    // A sync without the field (an older agent) reads as not observed.
+    mirror.replaceFromSync({ sessionId: 's2', throughSeq: 0, events: [], components: [] });
+    expect(mirror.companion).toBeNull();
+  });
+});
+
+describe('Requests detail — the Queries block', () => {
+  const update = fixture('v3-update.json');
+
+  it('renders the payload on the request it rode, with its own cost beside the response size', async () => {
+    const view = await render(RequestsView, () => {
+      useMirrorStore().appendEvents([
+        ...request('r1').slice(0, 1),
+        companionData(2, update.id, 3_300, update, 'r1'),
+        ...request('r1').slice(1),
+      ]);
+    });
+    const text = view.text();
+    expect(text).toContain('+3.2 KB companion data');
+    expect(text).not.toContain('Wireprobe companion');
+    expect(view.target.querySelector('[data-wp-queries]')).not.toBeNull();
+    expect(text).toContain('Queries · server');
+    expect(text).toContain('9 queries');
+    expect(text).toContain('select * from "voyages" where "voyages"."ship_id" = ? and "voyages"."ship_id" is not null');
+    expect(text).toContain('×6');
+    expect(text).toContain('6 distinct');
+    expect(text).toContain('not attributed to a component');
+    expect(text).toContain('withheld by the companion — framework credential table sessions');
+    // Not in this slice: labels, origin, phase.
+    expect(text).not.toContain('N+1');
+    expect(text).not.toContain('ShipLog.php');
+    view.unmount();
+  });
+
+  it('expands a row into its identical queries', async () => {
+    const view = await render(RequestsView, () => {
+      useMirrorStore().appendEvents([...request('r1'), companionData(2, update.id, 3_300, update, 'r1')]);
+    });
+    const toggle = [...view.target.querySelectorAll('[data-wp-query-row] button')][1] as HTMLButtonElement;
+    toggle.click();
+    await nextTick();
+    expect(view.text()).toContain('[1]');
+    expect(view.text()).toContain('[6]');
+    view.unmount();
+  });
+
+  it('shows no Queries block, no cost line and an exact size on a request without a payload', async () => {
+    const view = await render(RequestsView, () => {
+      useMirrorStore().appendEvents(request('r1'));
+    });
+    expect(view.target.querySelector('[data-wp-queries]')).toBeNull();
+    expect(view.target.querySelector('[data-wp-companion-cost]')).toBeNull();
+    expect(view.text()).not.toContain('≈');
+    view.unmount();
+  });
+
+  it('marks an approximate response size', async () => {
+    const view = await render(RequestsView, () => {
+      useMirrorStore().appendEvents([...request('r1', 800, true), companionData(2, update.id, 3_300, update, 'r1')]);
+    });
+    expect(view.text()).toContain('≈800 B');
+    view.unmount();
+  });
+
+  it('says when the companion data was refused for size', async () => {
+    const refused: CompanionPayload = { v: 1, id: 'x', phase: 'update', notes: [{ code: 'payload_oversized', reason: 'companion payload of 200 KB exceeds this extension\'s 128 KB limit and was not read' }] };
+    const view = await render(RequestsView, () => {
+      useMirrorStore().appendEvents([...request('r1'), companionData(2, 'x', 204_800, refused, 'r1')]);
+    });
+    expect(view.text()).toContain('Companion data for this request was not read');
+    expect(view.target.querySelectorAll('[data-wp-query-row]')).toHaveLength(0);
+    view.unmount();
+  });
+
+  it('says a request had no queries, and never presents a cut list as complete', async () => {
+    const empty: CompanionPayload = { v: 1, id: 'e', phase: 'update', request: { queries: { count: 0, time_ms: 0, duplicates: 0 } } };
+    const view = await render(RequestsView, () => {
+      useMirrorStore().appendEvents([...request('r1'), companionData(2, 'e', 100, empty, 'r1')]);
+    });
+    expect(view.text()).toContain('No queries reported for this request.');
+    view.unmount();
+
+    const edges = fixture('contract-edges.json');
+    const groups = queryGroups(edges);
+    expect(groups[0]!.truncated).toBe(true);
+    expect(groups[0]!.rows.find((row) => row.count === 500)!.variantsTruncated).toBe(true);
+  });
+});
+
+describe('withheld wording names who withheld it', () => {
+  const edges = fixture('contract-edges.json');
+  const rows = edges.components![0]!.queries!;
+  it('framework credential column, application rule, unknown reason', () => {
+    expect(withheldView(rows[2]!)!.text).toBe('withheld by the companion — framework credential column users.remember_token');
+    expect(withheldView(rows[3]!)!.text).toBe('withheld by application rule — api_credentials');
+    expect(withheldView(rows[4]!)!.text).toBe('withheld — secrets');
+    expect(withheldView(rows[0]!)).toBeNull();
+  });
+});
