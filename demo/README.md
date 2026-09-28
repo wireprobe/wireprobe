@@ -14,7 +14,7 @@ Laravel 13 and expose equivalent core fixtures:
   named `Alpine.data()` scope (`wireprobeManifest`), and a bare `x-data`
   wrapper that owns nothing and exists only to host an `x-init`.
 
-`livewire-v4/` pins Livewire 4.4.2 and additionally includes **Semaphore** for
+`livewire-v4/` pins Livewire 4.4.7 and additionally includes **Semaphore** for
 v4 action cancellation, skipped-message, and multi-action coverage.
 
 ## Running — wrapper scripts ONLY (the host has no PHP)

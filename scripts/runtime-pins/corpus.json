@@ -104,8 +104,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 256213,
-        "min": 110162
+        "min": 110162,
+        "js": 256213
       },
       "assetId": "af0b760a"
     },
@@ -428,8 +428,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 110336,
-        "js": 257991
+        "js": 257991,
+        "min": 110336
       },
       "assetId": "75fdc007"
     },
@@ -644,8 +644,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 114379,
-        "js": 265882
+        "js": 265882,
+        "min": 114379
       },
       "assetId": "f41737f6"
     },
@@ -860,8 +860,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 114681,
-        "js": 266197
+        "js": 266197,
+        "min": 114681
       },
       "assetId": "5d3e67e0"
     },
@@ -1633,8 +1633,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 315903,
-        "min": 133312
+        "min": 133312,
+        "js": 315903
       },
       "assetId": "eaa5c323"
     },
@@ -1975,8 +1975,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 133441,
-        "js": 316253
+        "js": 316253,
+        "min": 133441
       },
       "assetId": "8a579aa1"
     },
@@ -2089,8 +2089,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 316242,
-        "min": 133439
+        "min": 133439,
+        "js": 316242
       },
       "assetId": "f477dd12"
     },
@@ -2321,8 +2321,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 320657,
-        "min": 135643
+        "min": 135643,
+        "js": 320657
       },
       "assetId": "f121a5df"
     },
@@ -2670,8 +2670,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 321239,
-        "min": 136008
+        "min": 136008,
+        "js": 321239
       },
       "assetId": "6c8cb814"
     },
@@ -2788,8 +2788,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 321342,
-        "min": 136055
+        "min": 136055,
+        "js": 321342
       },
       "assetId": "e2b302e9"
     },
@@ -3028,8 +3028,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 137924,
-        "js": 325763
+        "js": 325763,
+        "min": 137924
       },
       "assetId": "5eee0fac"
     },
@@ -3268,8 +3268,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 325587,
-        "min": 137066
+        "min": 137066,
+        "js": 325587
       },
       "assetId": "94b2c3e6"
     },
@@ -3508,8 +3508,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 327065,
-        "min": 138381
+        "min": 138381,
+        "js": 327065
       },
       "assetId": "6b5eb707"
     },
@@ -3748,8 +3748,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 138910,
-        "js": 328077
+        "js": 328077,
+        "min": 138910
       },
       "assetId": "d02a3788"
     },
@@ -3868,8 +3868,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 138915,
-        "js": 327999
+        "js": 327999,
+        "min": 138915
       },
       "assetId": "4495682f"
     },
@@ -4476,8 +4476,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 335813,
-        "min": 141998
+        "min": 141998,
+        "js": 335813
       },
       "assetId": "07f22875"
     },
@@ -4598,8 +4598,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 142180,
-        "js": 336300
+        "js": 336300,
+        "min": 142180
       },
       "assetId": "87e1046f"
     },
@@ -4842,12 +4842,134 @@
         "hook": true
       },
       "sizes": {
-        "js": 336277,
-        "min": 142185
+        "min": 142185,
+        "js": 336277
       },
       "assetId": "7bfaddcd"
     },
     "3.5.4": {
+      "digest": "e2fc72cd4daa",
+      "alpine": "3.14.1",
+      "magics": [
+        "$anchor",
+        "$data",
+        "$dispatch",
+        "$el",
+        "$focus",
+        "$id",
+        "$nextTick",
+        "$persist",
+        "$queryString",
+        "$refs",
+        "$root",
+        "$store",
+        "$watch",
+        "$wire"
+      ],
+      "lifecycle": [
+        "alpine:init",
+        "alpine:initialized",
+        "alpine:initializing",
+        "alpine:navigate",
+        "alpine:navigated",
+        "alpine:navigating",
+        "livewire:init",
+        "livewire:initialized",
+        "livewire:initializing",
+        "livewire:navigate",
+        "livewire:navigated",
+        "livewire:navigating"
+      ],
+      "hooks": [
+        "commit",
+        "commit.pooled",
+        "commit.pooling",
+        "commit.prepare",
+        "component.init",
+        "directive.init",
+        "effect",
+        "effects",
+        "element.init",
+        "morph",
+        "morph.added",
+        "morph.adding",
+        "morph.removed",
+        "morph.removing",
+        "morph.updated",
+        "morph.updating",
+        "navigate.request",
+        "payload.intercept",
+        "request",
+        "request.profile",
+        "stream"
+      ],
+      "wireAliases": [
+        "call",
+        "cancelUpload",
+        "commit",
+        "dispatch",
+        "dispatchSelf",
+        "dispatchTo",
+        "el",
+        "entangle",
+        "get",
+        "id",
+        "on",
+        "removeUpload",
+        "set",
+        "upload",
+        "uploadMultiple",
+        "watch"
+      ],
+      "wireProperties": [
+        "$call",
+        "$cancelUpload",
+        "$commit",
+        "$dispatch",
+        "$dispatchSelf",
+        "$dispatchTo",
+        "$el",
+        "$entangle",
+        "$get",
+        "$id",
+        "$on",
+        "$parent",
+        "$refresh",
+        "$removeUpload",
+        "$set",
+        "$toggle",
+        "$upload",
+        "$uploadMultiple",
+        "$watch"
+      ],
+      "dispatchFields": [
+        "name",
+        "params",
+        "self",
+        "to"
+      ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
+      "detect": {
+        "interceptRequest": false,
+        "hook": true
+      },
+      "sizes": {
+        "js": 338153,
+        "min": 142859
+      },
+      "assetId": "cc800bf4"
+    },
+    "3.5.5": {
       "digest": "e2fc72cd4daa",
       "alpine": "3.14.1",
       "magics": [
@@ -4969,128 +5091,6 @@
       },
       "assetId": "cc800bf4"
     },
-    "3.5.5": {
-      "digest": "e2fc72cd4daa",
-      "alpine": "3.14.1",
-      "magics": [
-        "$anchor",
-        "$data",
-        "$dispatch",
-        "$el",
-        "$focus",
-        "$id",
-        "$nextTick",
-        "$persist",
-        "$queryString",
-        "$refs",
-        "$root",
-        "$store",
-        "$watch",
-        "$wire"
-      ],
-      "lifecycle": [
-        "alpine:init",
-        "alpine:initialized",
-        "alpine:initializing",
-        "alpine:navigate",
-        "alpine:navigated",
-        "alpine:navigating",
-        "livewire:init",
-        "livewire:initialized",
-        "livewire:initializing",
-        "livewire:navigate",
-        "livewire:navigated",
-        "livewire:navigating"
-      ],
-      "hooks": [
-        "commit",
-        "commit.pooled",
-        "commit.pooling",
-        "commit.prepare",
-        "component.init",
-        "directive.init",
-        "effect",
-        "effects",
-        "element.init",
-        "morph",
-        "morph.added",
-        "morph.adding",
-        "morph.removed",
-        "morph.removing",
-        "morph.updated",
-        "morph.updating",
-        "navigate.request",
-        "payload.intercept",
-        "request",
-        "request.profile",
-        "stream"
-      ],
-      "wireAliases": [
-        "call",
-        "cancelUpload",
-        "commit",
-        "dispatch",
-        "dispatchSelf",
-        "dispatchTo",
-        "el",
-        "entangle",
-        "get",
-        "id",
-        "on",
-        "removeUpload",
-        "set",
-        "upload",
-        "uploadMultiple",
-        "watch"
-      ],
-      "wireProperties": [
-        "$call",
-        "$cancelUpload",
-        "$commit",
-        "$dispatch",
-        "$dispatchSelf",
-        "$dispatchTo",
-        "$el",
-        "$entangle",
-        "$get",
-        "$id",
-        "$on",
-        "$parent",
-        "$refresh",
-        "$removeUpload",
-        "$set",
-        "$toggle",
-        "$upload",
-        "$uploadMultiple",
-        "$watch"
-      ],
-      "dispatchFields": [
-        "name",
-        "params",
-        "self",
-        "to"
-      ],
-      "specialEffects": {
-        "html": true,
-        "redirect": true,
-        "redirectUsingNavigate": true,
-        "download": true,
-        "downloadFields": [
-          "content",
-          "contentType",
-          "name"
-        ]
-      },
-      "detect": {
-        "interceptRequest": false,
-        "hook": true
-      },
-      "sizes": {
-        "js": 338153,
-        "min": 142859
-      },
-      "assetId": "cc800bf4"
-    },
     "3.5.6": {
       "digest": "e2fc72cd4daa",
       "alpine": "3.14.1",
@@ -5208,8 +5208,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 338153,
-        "min": 142859
+        "min": 142859,
+        "js": 338153
       },
       "assetId": "cc800bf4"
     },
@@ -5330,8 +5330,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 338368,
-        "min": 142934
+        "min": 142934,
+        "js": 338368
       },
       "assetId": "923613aa"
     },
@@ -5574,8 +5574,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 338368,
-        "min": 142934
+        "min": 142934,
+        "js": 338368
       },
       "assetId": "923613aa"
     },
@@ -5696,8 +5696,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 339918,
-        "min": 143767
+        "min": 143767,
+        "js": 339918
       },
       "assetId": "ec3a716b"
     },
@@ -6438,8 +6438,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 342878,
-        "min": 145125
+        "min": 145125,
+        "js": 342878
       },
       "assetId": "da3bb356"
     },
@@ -6564,8 +6564,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 145375,
-        "js": 343506
+        "js": 343506,
+        "min": 145375
       },
       "assetId": "02b08710"
     },
@@ -6816,8 +6816,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 344494,
-        "min": 145852
+        "min": 145852,
+        "js": 344494
       },
       "assetId": "13b7c601"
     },
@@ -6942,8 +6942,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 145852,
-        "js": 344494
+        "js": 344494,
+        "min": 145852
       },
       "assetId": "13b7c601"
     },
@@ -7200,8 +7200,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 147151,
-        "js": 346971
+        "js": 346971,
+        "min": 147151
       },
       "assetId": "65f3e655"
     },
@@ -7329,8 +7329,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 347449,
-        "min": 147368
+        "min": 147368,
+        "js": 347449
       },
       "assetId": "fcf8c2ad"
     },
@@ -7458,8 +7458,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 147400,
-        "js": 347518
+        "js": 347518,
+        "min": 147400
       },
       "assetId": "df3a17f2"
     },
@@ -7716,8 +7716,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 353136,
-        "min": 150178
+        "min": 150178,
+        "js": 353136
       },
       "assetId": "f084fdfb"
     },
@@ -8103,8 +8103,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 357940,
-        "min": 152578
+        "min": 152578,
+        "js": 357940
       },
       "assetId": "0f6341c0"
     },
@@ -8232,8 +8232,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 358206,
-        "min": 152652
+        "min": 152652,
+        "js": 358206
       },
       "assetId": "5ef5bc0a"
     },
@@ -8490,8 +8490,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 152666,
-        "js": 358252
+        "js": 358252,
+        "min": 152666
       },
       "assetId": "61e33937"
     },
@@ -9006,8 +9006,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 152726,
-        "js": 358487
+        "js": 358487,
+        "min": 152726
       },
       "assetId": "40a765a4"
     },
@@ -9522,8 +9522,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 386432,
-        "min": 164313
+        "min": 164313,
+        "js": 386432
       },
       "assetId": "9ab1d932"
     },
@@ -10425,8 +10425,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 389602,
-        "min": 166146
+        "min": 166146,
+        "js": 389602
       },
       "assetId": "df86bb7e"
     },
@@ -10554,10 +10554,526 @@
         "hook": true
       },
       "sizes": {
-        "js": 389726,
-        "min": 166177
+        "min": 166177,
+        "js": 389726
       },
       "assetId": "54e05a98"
+    },
+    "3.8.7": {
+      "digest": "a4befbe007fa",
+      "alpine": "3.15.12",
+      "magics": [
+        "$anchor",
+        "$data",
+        "$dispatch",
+        "$el",
+        "$focus",
+        "$id",
+        "$js",
+        "$nextTick",
+        "$persist",
+        "$queryString",
+        "$refs",
+        "$root",
+        "$store",
+        "$watch",
+        "$wire"
+      ],
+      "lifecycle": [
+        "alpine:init",
+        "alpine:initialized",
+        "alpine:initializing",
+        "alpine:navigate",
+        "alpine:navigated",
+        "alpine:navigating",
+        "livewire:init",
+        "livewire:initialized",
+        "livewire:initializing",
+        "livewire:navigate",
+        "livewire:navigated",
+        "livewire:navigating"
+      ],
+      "hooks": [
+        "commit",
+        "commit.pooled",
+        "commit.pooling",
+        "commit.prepare",
+        "component.init",
+        "directive.global.init",
+        "directive.init",
+        "effect",
+        "effects",
+        "element.init",
+        "morph",
+        "morph.added",
+        "morph.adding",
+        "morph.removed",
+        "morph.removing",
+        "morph.updated",
+        "morph.updating",
+        "morphed",
+        "navigate.request",
+        "payload.intercept",
+        "request",
+        "request.profile",
+        "stream"
+      ],
+      "wireAliases": [
+        "call",
+        "cancelUpload",
+        "commit",
+        "dispatch",
+        "dispatchSelf",
+        "dispatchTo",
+        "el",
+        "entangle",
+        "get",
+        "hook",
+        "id",
+        "js",
+        "on",
+        "removeUpload",
+        "set",
+        "upload",
+        "uploadMultiple",
+        "watch"
+      ],
+      "wireProperties": [
+        "$call",
+        "$cancelUpload",
+        "$commit",
+        "$dispatch",
+        "$dispatchSelf",
+        "$dispatchTo",
+        "$el",
+        "$entangle",
+        "$get",
+        "$hook",
+        "$id",
+        "$js",
+        "$on",
+        "$parent",
+        "$refresh",
+        "$removeUpload",
+        "$set",
+        "$toggle",
+        "$upload",
+        "$uploadMultiple",
+        "$watch"
+      ],
+      "dispatchFields": [
+        "name",
+        "params",
+        "self",
+        "to"
+      ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
+      "detect": {
+        "interceptRequest": false,
+        "hook": true
+      },
+      "sizes": {
+        "min": 166576,
+        "js": 390953
+      },
+      "assetId": "bd51a0a6"
+    },
+    "3.8.8": {
+      "digest": "0155cb95c342",
+      "alpine": "3.15.12",
+      "magics": [
+        "$anchor",
+        "$data",
+        "$dispatch",
+        "$el",
+        "$focus",
+        "$id",
+        "$js",
+        "$nextTick",
+        "$persist",
+        "$queryString",
+        "$refs",
+        "$root",
+        "$store",
+        "$watch",
+        "$wire"
+      ],
+      "lifecycle": [
+        "alpine:init",
+        "alpine:initialized",
+        "alpine:initializing",
+        "alpine:navigate",
+        "alpine:navigated",
+        "alpine:navigating",
+        "livewire:init",
+        "livewire:initialized",
+        "livewire:initializing",
+        "livewire:navigate",
+        "livewire:navigated",
+        "livewire:navigating"
+      ],
+      "hooks": [
+        "commit",
+        "commit.pooled",
+        "commit.pooling",
+        "commit.prepare",
+        "component.init",
+        "directive.global.init",
+        "directive.init",
+        "effect",
+        "effects",
+        "element.init",
+        "morph",
+        "morph.added",
+        "morph.adding",
+        "morph.removed",
+        "morph.removing",
+        "morph.updated",
+        "morph.updating",
+        "morphed",
+        "navigate.request",
+        "payload.intercept",
+        "request",
+        "request.profile",
+        "stream"
+      ],
+      "wireAliases": [
+        "call",
+        "cancelUpload",
+        "commit",
+        "dispatch",
+        "dispatchSelf",
+        "dispatchTo",
+        "el",
+        "entangle",
+        "get",
+        "hook",
+        "id",
+        "js",
+        "on",
+        "removeUpload",
+        "set",
+        "upload",
+        "uploadMultiple",
+        "watch"
+      ],
+      "wireProperties": [
+        "$call",
+        "$cancelUpload",
+        "$commit",
+        "$dispatch",
+        "$dispatchSelf",
+        "$dispatchTo",
+        "$el",
+        "$entangle",
+        "$get",
+        "$hook",
+        "$id",
+        "$js",
+        "$on",
+        "$parent",
+        "$refresh",
+        "$removeUpload",
+        "$set",
+        "$toggle",
+        "$upload",
+        "$uploadMultiple",
+        "$watch"
+      ],
+      "dispatchFields": [
+        "name",
+        "params",
+        "self",
+        "to"
+      ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
+      "detect": {
+        "interceptRequest": false,
+        "hook": true
+      },
+      "sizes": {
+        "js": 391037,
+        "min": 166615
+      },
+      "assetId": "d17cab3a"
+    },
+    "3.8.9": {
+      "digest": "e9c3b7e676d1",
+      "alpine": "3.15.12",
+      "magics": [
+        "$anchor",
+        "$data",
+        "$dispatch",
+        "$el",
+        "$focus",
+        "$id",
+        "$js",
+        "$nextTick",
+        "$persist",
+        "$queryString",
+        "$refs",
+        "$root",
+        "$store",
+        "$watch",
+        "$wire"
+      ],
+      "lifecycle": [
+        "alpine:init",
+        "alpine:initialized",
+        "alpine:initializing",
+        "alpine:navigate",
+        "alpine:navigated",
+        "alpine:navigating",
+        "livewire:init",
+        "livewire:initialized",
+        "livewire:initializing",
+        "livewire:navigate",
+        "livewire:navigated",
+        "livewire:navigating"
+      ],
+      "hooks": [
+        "commit",
+        "commit.pooled",
+        "commit.pooling",
+        "commit.prepare",
+        "component.init",
+        "directive.global.init",
+        "directive.init",
+        "effect",
+        "effects",
+        "element.init",
+        "morph",
+        "morph.added",
+        "morph.adding",
+        "morph.removed",
+        "morph.removing",
+        "morph.updated",
+        "morph.updating",
+        "morphed",
+        "navigate.request",
+        "payload.intercept",
+        "request",
+        "request.profile",
+        "stream"
+      ],
+      "wireAliases": [
+        "call",
+        "cancelUpload",
+        "commit",
+        "dispatch",
+        "dispatchSelf",
+        "dispatchTo",
+        "el",
+        "entangle",
+        "get",
+        "hook",
+        "id",
+        "js",
+        "on",
+        "removeUpload",
+        "set",
+        "upload",
+        "uploadMultiple",
+        "watch"
+      ],
+      "wireProperties": [
+        "$call",
+        "$cancelUpload",
+        "$commit",
+        "$dispatch",
+        "$dispatchSelf",
+        "$dispatchTo",
+        "$el",
+        "$entangle",
+        "$get",
+        "$hook",
+        "$id",
+        "$js",
+        "$on",
+        "$parent",
+        "$refresh",
+        "$removeUpload",
+        "$set",
+        "$toggle",
+        "$upload",
+        "$uploadMultiple",
+        "$watch"
+      ],
+      "dispatchFields": [
+        "name",
+        "params",
+        "self",
+        "to"
+      ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
+      "detect": {
+        "interceptRequest": false,
+        "hook": true
+      },
+      "sizes": {
+        "min": 166959,
+        "js": 391665
+      },
+      "assetId": "6f2ea2c9"
+    },
+    "3.8.10": {
+      "digest": "e9c3b7e676d1",
+      "alpine": "3.15.12",
+      "magics": [
+        "$anchor",
+        "$data",
+        "$dispatch",
+        "$el",
+        "$focus",
+        "$id",
+        "$js",
+        "$nextTick",
+        "$persist",
+        "$queryString",
+        "$refs",
+        "$root",
+        "$store",
+        "$watch",
+        "$wire"
+      ],
+      "lifecycle": [
+        "alpine:init",
+        "alpine:initialized",
+        "alpine:initializing",
+        "alpine:navigate",
+        "alpine:navigated",
+        "alpine:navigating",
+        "livewire:init",
+        "livewire:initialized",
+        "livewire:initializing",
+        "livewire:navigate",
+        "livewire:navigated",
+        "livewire:navigating"
+      ],
+      "hooks": [
+        "commit",
+        "commit.pooled",
+        "commit.pooling",
+        "commit.prepare",
+        "component.init",
+        "directive.global.init",
+        "directive.init",
+        "effect",
+        "effects",
+        "element.init",
+        "morph",
+        "morph.added",
+        "morph.adding",
+        "morph.removed",
+        "morph.removing",
+        "morph.updated",
+        "morph.updating",
+        "morphed",
+        "navigate.request",
+        "payload.intercept",
+        "request",
+        "request.profile",
+        "stream"
+      ],
+      "wireAliases": [
+        "call",
+        "cancelUpload",
+        "commit",
+        "dispatch",
+        "dispatchSelf",
+        "dispatchTo",
+        "el",
+        "entangle",
+        "get",
+        "hook",
+        "id",
+        "js",
+        "on",
+        "removeUpload",
+        "set",
+        "upload",
+        "uploadMultiple",
+        "watch"
+      ],
+      "wireProperties": [
+        "$call",
+        "$cancelUpload",
+        "$commit",
+        "$dispatch",
+        "$dispatchSelf",
+        "$dispatchTo",
+        "$el",
+        "$entangle",
+        "$get",
+        "$hook",
+        "$id",
+        "$js",
+        "$on",
+        "$parent",
+        "$refresh",
+        "$removeUpload",
+        "$set",
+        "$toggle",
+        "$upload",
+        "$uploadMultiple",
+        "$watch"
+      ],
+      "dispatchFields": [
+        "name",
+        "params",
+        "self",
+        "to"
+      ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
+      "detect": {
+        "interceptRequest": false,
+        "hook": true
+      },
+      "sizes": {
+        "min": 166959,
+        "js": 391665
+      },
+      "assetId": "dfa5f5ee"
     },
     "4.0.0": {
       "digest": "5c278fa5806e",
@@ -10701,10 +11217,10 @@
         "hook": true
       },
       "sizes": {
+        "csp": 590257,
         "min": 221603,
         "cspMin": 250034,
-        "js": 513539,
-        "csp": 590257
+        "js": 513539
       },
       "assetId": "8aabbedf"
     },
@@ -10850,9 +11366,9 @@
         "hook": true
       },
       "sizes": {
-        "js": 513881,
-        "min": 221783,
         "csp": 590596,
+        "min": 221783,
+        "js": 513881,
         "cspMin": 250214
       },
       "assetId": "8b575521"
@@ -10999,9 +11515,9 @@
         "hook": true
       },
       "sizes": {
-        "cspMin": 250510,
-        "min": 222079,
         "csp": 591512,
+        "min": 222079,
+        "cspMin": 250510,
         "js": 514797
       },
       "assetId": "06d87f10"
@@ -11148,10 +11664,10 @@
         "hook": true
       },
       "sizes": {
-        "cspMin": 250521,
-        "min": 222090,
         "js": 514860,
-        "csp": 591575
+        "cspMin": 250521,
+        "csp": 591575,
+        "min": 222090
       },
       "assetId": "a9012fca"
     },
@@ -11298,9 +11814,9 @@
       },
       "sizes": {
         "min": 222767,
-        "csp": 594117,
         "cspMin": 251198,
-        "js": 517299
+        "js": 517299,
+        "csp": 594117
       },
       "assetId": "3aad5b32"
     },
@@ -11451,8 +11967,8 @@
       },
       "sizes": {
         "cspMin": 252392,
-        "min": 223960,
         "csp": 597152,
+        "min": 223960,
         "js": 520183
       },
       "assetId": "8a1734eb"
@@ -11603,9 +12119,9 @@
         "hook": true
       },
       "sizes": {
-        "min": 223960,
-        "js": 520183,
         "cspMin": 252392,
+        "js": 520183,
+        "min": 223960,
         "csp": 597152
       },
       "assetId": "8a1734eb"
@@ -11757,9 +12273,9 @@
       },
       "sizes": {
         "min": 224156,
+        "cspMin": 252588,
         "csp": 597668,
-        "js": 520699,
-        "cspMin": 252588
+        "js": 520699
       },
       "assetId": "51c462b0"
     },
@@ -11911,8 +12427,8 @@
       "sizes": {
         "min": 225319,
         "cspMin": 253751,
-        "js": 523149,
-        "csp": 600096
+        "csp": 600096,
+        "js": 523149
       },
       "assetId": "cfc5c1ae"
     },
@@ -12062,10 +12578,10 @@
         "hook": true
       },
       "sizes": {
+        "js": 525373,
         "min": 226333,
-        "cspMin": 254792,
         "csp": 602387,
-        "js": 525373
+        "cspMin": 254792
       },
       "assetId": "810900ea"
     },
@@ -12215,10 +12731,10 @@
         "hook": true
       },
       "sizes": {
-        "min": 226333,
-        "csp": 602371,
+        "cspMin": 254792,
         "js": 525357,
-        "cspMin": 254792
+        "min": 226333,
+        "csp": 602371
       },
       "assetId": "8f29b734"
     },
@@ -12368,10 +12884,10 @@
         "hook": true
       },
       "sizes": {
-        "min": 226493,
-        "js": 526244,
+        "cspMin": 254955,
         "csp": 603260,
-        "cspMin": 254955
+        "min": 226493,
+        "js": 526244
       },
       "assetId": "1c586ae0"
     },
@@ -12521,10 +13037,10 @@
         "hook": true
       },
       "sizes": {
-        "cspMin": 264661,
-        "min": 237082,
         "js": 551688,
-        "csp": 626140
+        "min": 237082,
+        "csp": 626140,
+        "cspMin": 264661
       },
       "assetId": "698c71c1"
     },
@@ -12674,9 +13190,9 @@
         "hook": true
       },
       "sizes": {
-        "csp": 627461,
-        "min": 237673,
         "cspMin": 265273,
+        "min": 237673,
+        "csp": 627461,
         "js": 552966
       },
       "assetId": "6b3709b1"
@@ -12827,10 +13343,10 @@
         "hook": true
       },
       "sizes": {
-        "cspMin": 266754,
         "csp": 630099,
         "min": 238305,
-        "js": 554294
+        "js": 554294,
+        "cspMin": 266754
       },
       "assetId": "ab6b028c"
     },
@@ -12980,10 +13496,10 @@
         "hook": true
       },
       "sizes": {
-        "cspMin": 266848,
-        "csp": 630197,
         "js": 554392,
-        "min": 238399
+        "csp": 630197,
+        "min": 238399,
+        "cspMin": 266848
       },
       "assetId": "4735e441"
     },
@@ -13133,10 +13649,10 @@
         "hook": true
       },
       "sizes": {
+        "cspMin": 267245,
         "csp": 631414,
-        "js": 555609,
         "min": 238794,
-        "cspMin": 267245
+        "js": 555609
       },
       "assetId": "debf141b"
     },
@@ -13287,8 +13803,8 @@
       },
       "sizes": {
         "cspMin": 267245,
-        "min": 238794,
         "csp": 631414,
+        "min": 238794,
         "js": 555609
       },
       "assetId": "657d57c2"
@@ -13440,9 +13956,9 @@
       },
       "sizes": {
         "min": 241096,
-        "js": 559561,
+        "cspMin": 269548,
         "csp": 635365,
-        "cspMin": 269548
+        "js": 559561
       },
       "assetId": "283899a5"
     },
@@ -13592,8 +14108,8 @@
         "hook": true
       },
       "sizes": {
-        "cspMin": 269548,
         "js": 559561,
+        "cspMin": 269548,
         "min": 241096,
         "csp": 635365
       },
@@ -13745,10 +14261,10 @@
         "hook": true
       },
       "sizes": {
-        "min": 243284,
-        "js": 564841,
+        "cspMin": 271736,
         "csp": 641053,
-        "cspMin": 271736
+        "js": 564841,
+        "min": 243284
       },
       "assetId": "26bbdf42"
     },
@@ -13898,8 +14414,8 @@
         "hook": true
       },
       "sizes": {
-        "js": 583339,
         "min": 250972,
+        "js": 583339,
         "cspMin": 291748,
         "csp": 693980
       },
@@ -14052,12 +14568,782 @@
         "hook": true
       },
       "sizes": {
+        "js": 590308,
         "csp": 700940,
         "min": 253749,
-        "cspMin": 294501,
-        "js": 590308
+        "cspMin": 294501
       },
       "assetId": "4d123128"
+    },
+    "4.4.3": {
+      "digest": "ebdeb074e1d5",
+      "alpine": "3.17.1",
+      "magics": [
+        "$anchor",
+        "$data",
+        "$dispatch",
+        "$el",
+        "$focus",
+        "$id",
+        "$js",
+        "$nextTick",
+        "$persist",
+        "$queryString",
+        "$refs",
+        "$root",
+        "$store",
+        "$watch",
+        "$wire"
+      ],
+      "lifecycle": [
+        "alpine:init",
+        "alpine:initialized",
+        "alpine:initializing",
+        "alpine:navigate",
+        "alpine:navigated",
+        "alpine:navigating",
+        "livewire:init",
+        "livewire:initialized",
+        "livewire:initializing",
+        "livewire:navigate",
+        "livewire:navigated",
+        "livewire:navigating"
+      ],
+      "hooks": [
+        "commit",
+        "component.init",
+        "component.initialized",
+        "directive.global.init",
+        "directive.init",
+        "effect",
+        "effects",
+        "element.init",
+        "island.morph",
+        "island.morphed",
+        "morph",
+        "morph.added",
+        "morph.adding",
+        "morph.removed",
+        "morph.removing",
+        "morph.updated",
+        "morph.updating",
+        "morphed",
+        "navigate.request",
+        "payload.intercept",
+        "request",
+        "stream"
+      ],
+      "wireAliases": [
+        "call",
+        "cancelUpload",
+        "commit",
+        "dirty",
+        "dispatch",
+        "dispatchEl",
+        "dispatchRef",
+        "dispatchSelf",
+        "dispatchTo",
+        "effect",
+        "el",
+        "entangle",
+        "errors",
+        "get",
+        "hook",
+        "id",
+        "intercept",
+        "interceptAction",
+        "interceptMessage",
+        "interceptRequest",
+        "island",
+        "js",
+        "on",
+        "refs",
+        "removeUpload",
+        "set",
+        "upload",
+        "uploadMultiple",
+        "watch"
+      ],
+      "wireProperties": [
+        "$call",
+        "$cancelUpload",
+        "$commit",
+        "$dirty",
+        "$dispatch",
+        "$dispatchEl",
+        "$dispatchRef",
+        "$dispatchSelf",
+        "$dispatchTo",
+        "$effect",
+        "$el",
+        "$entangle",
+        "$errors",
+        "$get",
+        "$hook",
+        "$id",
+        "$intercept",
+        "$interceptAction",
+        "$interceptMessage",
+        "$interceptRequest",
+        "$island",
+        "$js",
+        "$on",
+        "$parent",
+        "$refresh",
+        "$refs",
+        "$removeUpload",
+        "$set",
+        "$toggle",
+        "$upload",
+        "$uploadMultiple",
+        "$watch"
+      ],
+      "dispatchFields": [
+        "component",
+        "el",
+        "name",
+        "params",
+        "ref",
+        "self"
+      ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
+      "detect": {
+        "interceptRequest": true,
+        "hook": true
+      },
+      "sizes": {
+        "js": 600319,
+        "cspMin": 298750,
+        "csp": 711850,
+        "min": 257772
+      },
+      "assetId": "8642c1d5"
+    },
+    "4.4.4": {
+      "digest": "760b7a0cbd88",
+      "alpine": "3.17.2",
+      "magics": [
+        "$anchor",
+        "$data",
+        "$dispatch",
+        "$el",
+        "$focus",
+        "$id",
+        "$js",
+        "$nextTick",
+        "$persist",
+        "$queryString",
+        "$refs",
+        "$root",
+        "$store",
+        "$watch",
+        "$wire"
+      ],
+      "lifecycle": [
+        "alpine:init",
+        "alpine:initialized",
+        "alpine:initializing",
+        "alpine:navigate",
+        "alpine:navigated",
+        "alpine:navigating",
+        "livewire:init",
+        "livewire:initialized",
+        "livewire:initializing",
+        "livewire:navigate",
+        "livewire:navigated",
+        "livewire:navigating"
+      ],
+      "hooks": [
+        "commit",
+        "component.init",
+        "component.initialized",
+        "directive.global.init",
+        "directive.init",
+        "effect",
+        "effects",
+        "element.init",
+        "island.morph",
+        "island.morphed",
+        "morph",
+        "morph.added",
+        "morph.adding",
+        "morph.removed",
+        "morph.removing",
+        "morph.updated",
+        "morph.updating",
+        "morphed",
+        "navigate.request",
+        "payload.intercept",
+        "request",
+        "stream"
+      ],
+      "wireAliases": [
+        "call",
+        "cancelUpload",
+        "commit",
+        "dirty",
+        "dispatch",
+        "dispatchEl",
+        "dispatchRef",
+        "dispatchSelf",
+        "dispatchTo",
+        "effect",
+        "el",
+        "entangle",
+        "errors",
+        "get",
+        "hook",
+        "id",
+        "intercept",
+        "interceptAction",
+        "interceptMessage",
+        "interceptRequest",
+        "island",
+        "js",
+        "on",
+        "refs",
+        "removeUpload",
+        "set",
+        "upload",
+        "uploadMultiple",
+        "watch"
+      ],
+      "wireProperties": [
+        "$call",
+        "$cancelUpload",
+        "$commit",
+        "$dirty",
+        "$dispatch",
+        "$dispatchEl",
+        "$dispatchRef",
+        "$dispatchSelf",
+        "$dispatchTo",
+        "$effect",
+        "$el",
+        "$entangle",
+        "$errors",
+        "$get",
+        "$hook",
+        "$id",
+        "$intercept",
+        "$interceptAction",
+        "$interceptMessage",
+        "$interceptRequest",
+        "$island",
+        "$js",
+        "$on",
+        "$parent",
+        "$refresh",
+        "$refs",
+        "$removeUpload",
+        "$set",
+        "$toggle",
+        "$upload",
+        "$uploadMultiple",
+        "$watch"
+      ],
+      "dispatchFields": [
+        "component",
+        "el",
+        "name",
+        "params",
+        "ref",
+        "self"
+      ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
+      "detect": {
+        "interceptRequest": true,
+        "hook": true
+      },
+      "sizes": {
+        "js": 600951,
+        "min": 257998,
+        "cspMin": 299028,
+        "csp": 712644
+      },
+      "assetId": "b7ac2fb1"
+    },
+    "4.4.5": {
+      "digest": "c5d24c83099b",
+      "alpine": "3.17.3",
+      "magics": [
+        "$anchor",
+        "$data",
+        "$dispatch",
+        "$el",
+        "$focus",
+        "$id",
+        "$js",
+        "$nextTick",
+        "$persist",
+        "$queryString",
+        "$refs",
+        "$root",
+        "$store",
+        "$watch",
+        "$wire"
+      ],
+      "lifecycle": [
+        "alpine:init",
+        "alpine:initialized",
+        "alpine:initializing",
+        "alpine:navigate",
+        "alpine:navigated",
+        "alpine:navigating",
+        "livewire:init",
+        "livewire:initialized",
+        "livewire:initializing",
+        "livewire:navigate",
+        "livewire:navigated",
+        "livewire:navigating"
+      ],
+      "hooks": [
+        "commit",
+        "component.init",
+        "component.initialized",
+        "directive.global.init",
+        "directive.init",
+        "effect",
+        "effects",
+        "element.init",
+        "island.morph",
+        "island.morphed",
+        "morph",
+        "morph.added",
+        "morph.adding",
+        "morph.removed",
+        "morph.removing",
+        "morph.updated",
+        "morph.updating",
+        "morphed",
+        "navigate.request",
+        "payload.intercept",
+        "request",
+        "stream"
+      ],
+      "wireAliases": [
+        "call",
+        "cancelUpload",
+        "commit",
+        "dirty",
+        "dispatch",
+        "dispatchEl",
+        "dispatchRef",
+        "dispatchSelf",
+        "dispatchTo",
+        "effect",
+        "el",
+        "entangle",
+        "errors",
+        "get",
+        "hook",
+        "id",
+        "intercept",
+        "interceptAction",
+        "interceptMessage",
+        "interceptRequest",
+        "island",
+        "js",
+        "on",
+        "refs",
+        "removeUpload",
+        "set",
+        "upload",
+        "uploadMultiple",
+        "watch"
+      ],
+      "wireProperties": [
+        "$call",
+        "$cancelUpload",
+        "$commit",
+        "$dirty",
+        "$dispatch",
+        "$dispatchEl",
+        "$dispatchRef",
+        "$dispatchSelf",
+        "$dispatchTo",
+        "$effect",
+        "$el",
+        "$entangle",
+        "$errors",
+        "$get",
+        "$hook",
+        "$id",
+        "$intercept",
+        "$interceptAction",
+        "$interceptMessage",
+        "$interceptRequest",
+        "$island",
+        "$js",
+        "$on",
+        "$parent",
+        "$refresh",
+        "$refs",
+        "$removeUpload",
+        "$set",
+        "$toggle",
+        "$upload",
+        "$uploadMultiple",
+        "$watch"
+      ],
+      "dispatchFields": [
+        "component",
+        "el",
+        "name",
+        "params",
+        "ref",
+        "self"
+      ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
+      "detect": {
+        "interceptRequest": true,
+        "hook": true
+      },
+      "sizes": {
+        "js": 608753,
+        "csp": 722304,
+        "min": 261504,
+        "cspMin": 303465
+      },
+      "assetId": "3dabe98a"
+    },
+    "4.4.6": {
+      "digest": "fa03bcdfae50",
+      "alpine": "3.17.4",
+      "magics": [
+        "$anchor",
+        "$data",
+        "$dispatch",
+        "$el",
+        "$focus",
+        "$id",
+        "$js",
+        "$nextTick",
+        "$persist",
+        "$queryString",
+        "$refs",
+        "$root",
+        "$store",
+        "$watch",
+        "$wire"
+      ],
+      "lifecycle": [
+        "alpine:init",
+        "alpine:initialized",
+        "alpine:initializing",
+        "alpine:navigate",
+        "alpine:navigated",
+        "alpine:navigating",
+        "livewire:init",
+        "livewire:initialized",
+        "livewire:initializing",
+        "livewire:navigate",
+        "livewire:navigated",
+        "livewire:navigating"
+      ],
+      "hooks": [
+        "commit",
+        "component.init",
+        "component.initialized",
+        "directive.global.init",
+        "directive.init",
+        "effect",
+        "effects",
+        "element.init",
+        "island.morph",
+        "island.morphed",
+        "morph",
+        "morph.added",
+        "morph.adding",
+        "morph.removed",
+        "morph.removing",
+        "morph.updated",
+        "morph.updating",
+        "morphed",
+        "navigate.request",
+        "payload.intercept",
+        "request",
+        "stream"
+      ],
+      "wireAliases": [
+        "call",
+        "cancelUpload",
+        "commit",
+        "dirty",
+        "dispatch",
+        "dispatchEl",
+        "dispatchRef",
+        "dispatchSelf",
+        "dispatchTo",
+        "effect",
+        "el",
+        "entangle",
+        "errors",
+        "get",
+        "hook",
+        "id",
+        "intercept",
+        "interceptAction",
+        "interceptMessage",
+        "interceptRequest",
+        "island",
+        "js",
+        "on",
+        "refs",
+        "removeUpload",
+        "set",
+        "upload",
+        "uploadMultiple",
+        "watch"
+      ],
+      "wireProperties": [
+        "$call",
+        "$cancelUpload",
+        "$commit",
+        "$dirty",
+        "$dispatch",
+        "$dispatchEl",
+        "$dispatchRef",
+        "$dispatchSelf",
+        "$dispatchTo",
+        "$effect",
+        "$el",
+        "$entangle",
+        "$errors",
+        "$get",
+        "$hook",
+        "$id",
+        "$intercept",
+        "$interceptAction",
+        "$interceptMessage",
+        "$interceptRequest",
+        "$island",
+        "$js",
+        "$on",
+        "$parent",
+        "$refresh",
+        "$refs",
+        "$removeUpload",
+        "$set",
+        "$toggle",
+        "$upload",
+        "$uploadMultiple",
+        "$watch"
+      ],
+      "dispatchFields": [
+        "component",
+        "el",
+        "name",
+        "params",
+        "ref",
+        "self"
+      ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
+      "detect": {
+        "interceptRequest": true,
+        "hook": true
+      },
+      "sizes": {
+        "min": 261782,
+        "csp": 722976,
+        "cspMin": 303743,
+        "js": 609417
+      },
+      "assetId": "0ae8dee3"
+    },
+    "4.4.7": {
+      "digest": "fa03bcdfae50",
+      "alpine": "3.17.4",
+      "magics": [
+        "$anchor",
+        "$data",
+        "$dispatch",
+        "$el",
+        "$focus",
+        "$id",
+        "$js",
+        "$nextTick",
+        "$persist",
+        "$queryString",
+        "$refs",
+        "$root",
+        "$store",
+        "$watch",
+        "$wire"
+      ],
+      "lifecycle": [
+        "alpine:init",
+        "alpine:initialized",
+        "alpine:initializing",
+        "alpine:navigate",
+        "alpine:navigated",
+        "alpine:navigating",
+        "livewire:init",
+        "livewire:initialized",
+        "livewire:initializing",
+        "livewire:navigate",
+        "livewire:navigated",
+        "livewire:navigating"
+      ],
+      "hooks": [
+        "commit",
+        "component.init",
+        "component.initialized",
+        "directive.global.init",
+        "directive.init",
+        "effect",
+        "effects",
+        "element.init",
+        "island.morph",
+        "island.morphed",
+        "morph",
+        "morph.added",
+        "morph.adding",
+        "morph.removed",
+        "morph.removing",
+        "morph.updated",
+        "morph.updating",
+        "morphed",
+        "navigate.request",
+        "payload.intercept",
+        "request",
+        "stream"
+      ],
+      "wireAliases": [
+        "call",
+        "cancelUpload",
+        "commit",
+        "dirty",
+        "dispatch",
+        "dispatchEl",
+        "dispatchRef",
+        "dispatchSelf",
+        "dispatchTo",
+        "effect",
+        "el",
+        "entangle",
+        "errors",
+        "get",
+        "hook",
+        "id",
+        "intercept",
+        "interceptAction",
+        "interceptMessage",
+        "interceptRequest",
+        "island",
+        "js",
+        "on",
+        "refs",
+        "removeUpload",
+        "set",
+        "upload",
+        "uploadMultiple",
+        "watch"
+      ],
+      "wireProperties": [
+        "$call",
+        "$cancelUpload",
+        "$commit",
+        "$dirty",
+        "$dispatch",
+        "$dispatchEl",
+        "$dispatchRef",
+        "$dispatchSelf",
+        "$dispatchTo",
+        "$effect",
+        "$el",
+        "$entangle",
+        "$errors",
+        "$get",
+        "$hook",
+        "$id",
+        "$intercept",
+        "$interceptAction",
+        "$interceptMessage",
+        "$interceptRequest",
+        "$island",
+        "$js",
+        "$on",
+        "$parent",
+        "$refresh",
+        "$refs",
+        "$removeUpload",
+        "$set",
+        "$toggle",
+        "$upload",
+        "$uploadMultiple",
+        "$watch"
+      ],
+      "dispatchFields": [
+        "component",
+        "el",
+        "name",
+        "params",
+        "ref",
+        "self"
+      ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
+      "detect": {
+        "interceptRequest": true,
+        "hook": true
+      },
+      "sizes": {
+        "js": 609417,
+        "cspMin": 303743,
+        "csp": 722976,
+        "min": 261782
+      },
+      "assetId": "8ea5922c"
     }
   }
 }
