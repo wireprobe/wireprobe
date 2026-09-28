@@ -128,6 +128,9 @@ test('an injected fixture travels page → agent → protocol → panel, and ren
 
     await page.getByRole('button', { name: 'count cargo' }).click();
     await expect.poll(() => ofType(page, 'request:success')).toHaveLength(1);
+    // Pin-first 4: the rewritten body still reaches Livewire intact — it
+    // applied the update (six ships, two voyages each).
+    await expect(page.getByText('cargo: 12')).toBeVisible();
     const [success] = await ofType(page, 'request:success');
     const updates = (await ofType(page, 'pro:data')).filter((e) => e.phase === 'update');
     expect(updates).toHaveLength(1);
