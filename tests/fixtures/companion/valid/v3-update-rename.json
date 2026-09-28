@@ -1,0 +1,102 @@
+{
+  "v": 1,
+  "id": "u3c41e0a7b5f9d22",
+  "phase": "update",
+  "companion": "1.0.0",
+  "app": {
+    "livewire": "3.8.10",
+    "laravel": "13.20.0",
+    "php": "8.3.32",
+    "env": "local",
+    "debug": true
+  },
+  "request": {
+    "duration_ms": 9.8,
+    "memory": {
+      "peak_allocated_bytes": 4194304
+    },
+    "queries": {
+      "count": 3,
+      "time_ms": 0.93,
+      "duplicates": 0
+    },
+    "truncated": false
+  },
+  "components": [
+    {
+      "id": "Ed5Rk9Pw2Cs7Hn4Tq1Mv",
+      "name": "ship-editor",
+      "timings": {
+        "total_ms": 2.6,
+        "hydrate_ms": 0.5,
+        "update_ms": 0.1,
+        "call_ms": 1.2,
+        "render_ms": 0.6,
+        "view_ms": 0.4,
+        "dehydrate_ms": 0.2
+      },
+      "memory": {
+        "net_bytes": -3072
+      },
+      "queries": [
+        {
+          "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.03,
+          "max_ms": 0.03,
+          "first_seq": 1,
+          "phase": "hydrate",
+          "variants": [
+            {
+              "bindings": [
+                1
+              ],
+              "count": 1,
+              "time_ms": 0.03
+            }
+          ],
+          "variants_truncated": false
+        }
+      ],
+      "validation": [
+        {
+          "key": "name",
+          "rules": [
+            "Min"
+          ],
+          "messages": [
+            "The name field must be at least 3 characters."
+          ]
+        }
+      ],
+      "truncated": false
+    }
+  ],
+  "queries": [
+    {
+      "sql": "select * from \"sessions\" where \"id\" = ? limit 1",
+      "table": "sessions",
+      "connection": "sqlite",
+      "count": 1,
+      "distinct": 1,
+      "time_ms": 0.29,
+      "max_ms": 0.29,
+      "first_seq": 0,
+      "withheld": "credentials"
+    },
+    {
+      "sql": "update \"sessions\" set \"payload\" = ?, \"last_activity\" = ?, \"user_id\" = ?, \"ip_address\" = ?, \"user_agent\" = ? where \"id\" = ?",
+      "table": "sessions",
+      "connection": "sqlite",
+      "count": 1,
+      "distinct": 1,
+      "time_ms": 0.61,
+      "max_ms": 0.61,
+      "first_seq": 2,
+      "withheld": "credentials"
+    }
+  ],
+  "truncated": false
+}

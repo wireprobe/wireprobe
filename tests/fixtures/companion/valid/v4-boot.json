@@ -1,0 +1,697 @@
+{
+  "v": 1,
+  "id": "b4d09e7c1a3f5b26",
+  "phase": "boot",
+  "companion": "1.0.0",
+  "app": {
+    "livewire": "4.4.7",
+    "laravel": "13.20.0",
+    "php": "8.3.32",
+    "env": "local",
+    "debug": true
+  },
+  "request": {
+    "duration_ms": 48.6,
+    "memory": {
+      "peak_allocated_bytes": 6291456
+    },
+    "queries": {
+      "count": 33,
+      "time_ms": 7.62,
+      "duplicates": 20,
+      "across": [
+        {
+          "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
+          "count": 18,
+          "distinct": 6,
+          "components": 7,
+          "time_ms": 0.43
+        },
+        {
+          "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
+          "count": 9,
+          "distinct": 2,
+          "components": 7,
+          "time_ms": 0.18
+        }
+      ],
+      "across_truncated": false
+    },
+    "truncated": false
+  },
+  "components": [
+    {
+      "id": "cZ8wR1pK4tV9sX2mQ7gL",
+      "name": "ship-log",
+      "timings": {
+        "total_ms": 2.9,
+        "mount_ms": 0.9,
+        "render_ms": 1.6,
+        "view_ms": 1.1,
+        "dehydrate_ms": 0.4
+      },
+      "memory": {
+        "net_bytes": 61440
+      },
+      "queries": [
+        {
+          "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 3,
+          "distinct": 1,
+          "time_ms": 0.1,
+          "max_ms": 0.06,
+          "first_seq": 1,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/ShipLog.php",
+            "line": 29
+          },
+          "variants": [
+            {
+              "bindings": [
+                "tide"
+              ],
+              "count": 3,
+              "time_ms": 0.1
+            }
+          ],
+          "variants_truncated": false
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "xJ5wF2mT6dY1sH8qN3bV",
+      "name": "voyage-board",
+      "timings": {
+        "total_ms": 3.4,
+        "mount_ms": 0.2,
+        "render_ms": 2.8,
+        "view_ms": 2.1,
+        "dehydrate_ms": 0.4
+      },
+      "memory": {
+        "net_bytes": 98304
+      },
+      "queries": [
+        {
+          "sql": "select * from \"voyages\" order by \"ref\" asc",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.05,
+          "max_ms": 0.05,
+          "first_seq": 4,
+          "phase": "render",
+          "origin": {
+            "file": "app/Livewire/VoyageBoard.php",
+            "line": 21
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0.05
+            }
+          ],
+          "variants_truncated": false
+        },
+        {
+          "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 12,
+          "distinct": 6,
+          "time_ms": 0.16,
+          "max_ms": 0.04,
+          "first_seq": 5,
+          "phase": "render",
+          "origin": {
+            "file": "resources/views/livewire/voyage-board.blade.php"
+          },
+          "variants": [
+            {
+              "bindings": [
+                1
+              ],
+              "count": 2,
+              "time_ms": 0.06
+            },
+            {
+              "bindings": [
+                2
+              ],
+              "count": 2,
+              "time_ms": 0.02
+            },
+            {
+              "bindings": [
+                3
+              ],
+              "count": 2,
+              "time_ms": 0.02
+            },
+            {
+              "bindings": [
+                4
+              ],
+              "count": 2,
+              "time_ms": 0.02
+            },
+            {
+              "bindings": [
+                5
+              ],
+              "count": 2,
+              "time_ms": 0.02
+            },
+            {
+              "bindings": [
+                6
+              ],
+              "count": 2,
+              "time_ms": 0.02
+            }
+          ],
+          "variants_truncated": false
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "vM1qT4nH7sC2wP9kR5dE",
+      "name": "ship-editor",
+      "timings": {
+        "total_ms": 1.3,
+        "mount_ms": 0.3,
+        "render_ms": 0.7,
+        "view_ms": 0.5,
+        "dehydrate_ms": 0.3
+      },
+      "memory": {
+        "net_bytes": 20480
+      },
+      "queries": [
+        {
+          "sql": "select * from \"ships\" order by \"id\" asc limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.04,
+          "max_ms": 0.04,
+          "first_seq": 17,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/ShipEditor.php",
+            "line": 20
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0.04
+            }
+          ],
+          "variants_truncated": false
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "bH2yT5sL8qP3dK6zW1rC",
+      "name": "crew-roster",
+      "timings": {
+        "total_ms": 9.8,
+        "mount_ms": 0.2,
+        "render_ms": 9.2,
+        "view_ms": 8.9,
+        "dehydrate_ms": 0.4
+      },
+      "memory": {
+        "net_bytes": 143360
+      },
+      "queries": [
+        {
+          "sql": "select \"id\" from \"ships\" order by \"id\" asc",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.04,
+          "max_ms": 0.04,
+          "first_seq": 18,
+          "phase": "render",
+          "origin": {
+            "file": "app/Livewire/CrewRoster.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0.04
+            }
+          ],
+          "variants_truncated": false
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "lP9oI6uY3tR7eQ0aA1gB",
+      "name": "crew-badge",
+      "parent": "bH2yT5sL8qP3dK6zW1rC",
+      "timings": {
+        "total_ms": 0.9,
+        "mount_ms": 0.4,
+        "render_ms": 0.3,
+        "view_ms": 0.2,
+        "dehydrate_ms": 0.2
+      },
+      "memory": {
+        "net_bytes": 12288
+      },
+      "queries": [
+        {
+          "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.04,
+          "max_ms": 0.04,
+          "first_seq": 19,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/CrewBadge.php",
+            "line": 22
+          },
+          "variants": [
+            {
+              "bindings": [
+                1
+              ],
+              "count": 1,
+              "time_ms": 0.04
+            }
+          ],
+          "variants_truncated": false
+        },
+        {
+          "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.02,
+          "max_ms": 0.02,
+          "first_seq": 20,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/CrewBadge.php",
+            "line": 23
+          },
+          "variants": [
+            {
+              "bindings": [
+                "flag"
+              ],
+              "count": 1,
+              "time_ms": 0.02
+            }
+          ],
+          "variants_truncated": false
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "jJ2hH0gG8fF6dD4sS2gB",
+      "name": "crew-badge",
+      "parent": "bH2yT5sL8qP3dK6zW1rC",
+      "timings": {
+        "total_ms": 0.8,
+        "mount_ms": 0.4,
+        "render_ms": 0.2,
+        "view_ms": 0.1,
+        "dehydrate_ms": 0.2
+      },
+      "memory": {
+        "net_bytes": 11264
+      },
+      "queries": [
+        {
+          "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.05,
+          "max_ms": 0.05,
+          "first_seq": 21,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/CrewBadge.php",
+            "line": 22
+          },
+          "variants": [
+            {
+              "bindings": [
+                2
+              ],
+              "count": 1,
+              "time_ms": 0.05
+            }
+          ],
+          "variants_truncated": false
+        },
+        {
+          "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.02,
+          "max_ms": 0.02,
+          "first_seq": 22,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/CrewBadge.php",
+            "line": 23
+          },
+          "variants": [
+            {
+              "bindings": [
+                "flag"
+              ],
+              "count": 1,
+              "time_ms": 0.02
+            }
+          ],
+          "variants_truncated": false
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "vV3cC1xX9zZ7lL5kK3gB",
+      "name": "crew-badge",
+      "parent": "bH2yT5sL8qP3dK6zW1rC",
+      "timings": {
+        "total_ms": 0.7,
+        "mount_ms": 0.3,
+        "render_ms": 0.2,
+        "view_ms": 0.1,
+        "dehydrate_ms": 0.2
+      },
+      "memory": {
+        "net_bytes": 11264
+      },
+      "queries": [
+        {
+          "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.03,
+          "max_ms": 0.03,
+          "first_seq": 23,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/CrewBadge.php",
+            "line": 22
+          },
+          "variants": [
+            {
+              "bindings": [
+                3
+              ],
+              "count": 1,
+              "time_ms": 0.03
+            }
+          ],
+          "variants_truncated": false
+        },
+        {
+          "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.01,
+          "max_ms": 0.01,
+          "first_seq": 24,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/CrewBadge.php",
+            "line": 23
+          },
+          "variants": [
+            {
+              "bindings": [
+                "flag"
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            }
+          ],
+          "variants_truncated": false
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "eE4wW2qQ0mM8nN6bB4gB",
+      "name": "crew-badge",
+      "parent": "bH2yT5sL8qP3dK6zW1rC",
+      "timings": {
+        "total_ms": 0.7,
+        "mount_ms": 0.3,
+        "render_ms": 0.2,
+        "view_ms": 0.1,
+        "dehydrate_ms": 0.2
+      },
+      "memory": {
+        "net_bytes": 10240
+      },
+      "queries": [
+        {
+          "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.02,
+          "max_ms": 0.02,
+          "first_seq": 25,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/CrewBadge.php",
+            "line": 22
+          },
+          "variants": [
+            {
+              "bindings": [
+                4
+              ],
+              "count": 1,
+              "time_ms": 0.02
+            }
+          ],
+          "variants_truncated": false
+        },
+        {
+          "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.01,
+          "max_ms": 0.01,
+          "first_seq": 26,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/CrewBadge.php",
+            "line": 23
+          },
+          "variants": [
+            {
+              "bindings": [
+                "flag"
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            }
+          ],
+          "variants_truncated": false
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "oO5iI3uU1yY9tT7rR5gB",
+      "name": "crew-badge",
+      "parent": "bH2yT5sL8qP3dK6zW1rC",
+      "timings": {
+        "total_ms": 0.7,
+        "mount_ms": 0.3,
+        "render_ms": 0.2,
+        "view_ms": 0.1,
+        "dehydrate_ms": 0.2
+      },
+      "memory": {
+        "net_bytes": 10240
+      },
+      "queries": [
+        {
+          "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.02,
+          "max_ms": 0.02,
+          "first_seq": 27,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/CrewBadge.php",
+            "line": 22
+          },
+          "variants": [
+            {
+              "bindings": [
+                5
+              ],
+              "count": 1,
+              "time_ms": 0.02
+            }
+          ],
+          "variants_truncated": false
+        },
+        {
+          "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.01,
+          "max_ms": 0.01,
+          "first_seq": 28,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/CrewBadge.php",
+            "line": 23
+          },
+          "variants": [
+            {
+              "bindings": [
+                "flag"
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            }
+          ],
+          "variants_truncated": false
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "gG6fF4dD2sS0aA8pP6gB",
+      "name": "crew-badge",
+      "parent": "bH2yT5sL8qP3dK6zW1rC",
+      "timings": {
+        "total_ms": 0.7,
+        "mount_ms": 0.3,
+        "render_ms": 0.2,
+        "view_ms": 0.1,
+        "dehydrate_ms": 0.2
+      },
+      "memory": {
+        "net_bytes": 10240
+      },
+      "queries": [
+        {
+          "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.02,
+          "max_ms": 0.02,
+          "first_seq": 29,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/CrewBadge.php",
+            "line": 22
+          },
+          "variants": [
+            {
+              "bindings": [
+                6
+              ],
+              "count": 1,
+              "time_ms": 0.02
+            }
+          ],
+          "variants_truncated": false
+        },
+        {
+          "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.01,
+          "max_ms": 0.01,
+          "first_seq": 30,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/CrewBadge.php",
+            "line": 23
+          },
+          "variants": [
+            {
+              "bindings": [
+                "flag"
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            }
+          ],
+          "variants_truncated": false
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "bV8xT3cR6zE1wQ9dJ4mH",
+      "name": "harbor-master",
+      "timings": {
+        "total_ms": 0.6,
+        "mount_ms": 0.1,
+        "render_ms": 0.3,
+        "view_ms": 0.2,
+        "dehydrate_ms": 0.2
+      },
+      "memory": {
+        "net_bytes": 8192
+      },
+      "truncated": false
+    }
+  ],
+  "queries": [
+    {
+      "sql": "select * from \"sessions\" where \"id\" = ? limit 1",
+      "table": "sessions",
+      "connection": "sqlite",
+      "count": 2,
+      "distinct": 1,
+      "time_ms": 0.49,
+      "max_ms": 0.45,
+      "first_seq": 0,
+      "withheld": "credentials"
+    },
+    {
+      "sql": "insert into \"sessions\" (\"payload\", \"last_activity\", \"user_id\", \"ip_address\", \"user_agent\", \"id\") values (?, ?, ?, ?, ?, ?)",
+      "table": "sessions",
+      "connection": "sqlite",
+      "count": 1,
+      "distinct": 1,
+      "time_ms": 5.64,
+      "max_ms": 5.64,
+      "first_seq": 32,
+      "withheld": "credentials"
+    }
+  ],
+  "notes": [],
+  "truncated": false
+}

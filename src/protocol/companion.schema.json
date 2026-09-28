@@ -1,0 +1,617 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Wireprobe companion payload, contract v1",
+  "$comment": "GENERATED from src/protocol/companion.ts by scripts/companion-fixtures/generate-schema.mjs — do not edit by hand.\nKnown schema gaps:\n- Byte size: a payload over COMPANION_PAYLOAD_MAX_BYTES (128 KB, UTF-8) is dropped whole by the reader; JSON Schema cannot measure serialized size.\n- Cross-field rules are not expressed: mount_ms and hydrate_ms are exclusive; view_ms lies inside render_ms; distinct <= count; the variants' counts sum to the row count unless variants_truncated; parent appears only on a component this request mounted.\n- A phase that did not happen is omitted, never 0 — a zero timing is valid here and means a phase that took no measurable time.\n- String caps count code points, as JSON Schema does; the reader truncates an over-cap string with a trailing ellipsis rather than dropping the payload.\n- List caps (maxItems) are the extension's backstop: over them, the reader keeps the first items (largest count first for variants and across) and sets the level's truncated marker.\n- An origin that fails the pattern is dropped by the reader; its row is kept.",
+  "type": "object",
+  "properties": {
+    "v": {
+      "type": "number",
+      "const": 1,
+      "description": "The contract version."
+    },
+    "id": {
+      "type": "string",
+      "description": "Companion-generated, opaque; dedupe only.",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "phase": {
+      "$ref": "#/definitions/CompanionPhase"
+    },
+    "companion": {
+      "type": "string",
+      "description": "The emitting package's own version — NOT the contract's.",
+      "maxLength": 32
+    },
+    "app": {
+      "$ref": "#/definitions/CompanionApp"
+    },
+    "request": {
+      "$ref": "#/definitions/CompanionRequest"
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/CompanionComponent"
+      },
+      "maxItems": 100
+    },
+    "queries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/CompanionQueryRow"
+      },
+      "description": "Request-scoped queries attributable to no component.",
+      "maxItems": 100
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/CompanionNote"
+      },
+      "maxItems": 16
+    },
+    "truncated": {
+      "type": "boolean",
+      "description": "Set when `components` or `notes` was cut."
+    }
+  },
+  "required": [
+    "v",
+    "id",
+    "phase"
+  ],
+  "definitions": {
+    "CompanionPhase": {
+      "type": "string",
+      "enum": [
+        "boot",
+        "update"
+      ],
+      "description": "`boot` = the document block (channel B); `update` = a Livewire update response (channel A)."
+    },
+    "CompanionApp": {
+      "type": "object",
+      "properties": {
+        "livewire": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "laravel": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "php": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "env": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "debug": {
+          "type": "boolean"
+        }
+      }
+    },
+    "CompanionRequest": {
+      "type": "object",
+      "properties": {
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "memory": {
+          "type": "object",
+          "properties": {
+            "peak_allocated_bytes": {
+              "type": "integer",
+              "description": "`memory_get_peak_usage(true)`: process-wide.",
+              "minimum": 0
+            }
+          }
+        },
+        "queries": {
+          "$ref": "#/definitions/CompanionRequestQueries"
+        },
+        "truncated": {
+          "type": "boolean",
+          "description": "Set when the request-level `queries` list (top level) was cut."
+        }
+      }
+    },
+    "CompanionRequestQueries": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "description": "Every query of the request, attributed or not.",
+          "minimum": 0
+        },
+        "time_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "duplicates": {
+          "type": "integer",
+          "description": "Executions beyond the first of each identical query, request-wide.",
+          "minimum": 0
+        },
+        "across": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CompanionAcrossEntry"
+          },
+          "maxItems": 25
+        },
+        "across_truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "count",
+        "time_ms",
+        "duplicates"
+      ]
+    },
+    "CompanionAcrossEntry": {
+      "type": "object",
+      "properties": {
+        "sql": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "table": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "withheld": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "distinct": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "components": {
+          "type": "integer",
+          "description": "How many components ran it.",
+          "minimum": 1
+        },
+        "time_ms": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "count",
+        "distinct",
+        "components",
+        "time_ms"
+      ],
+      "description": "A shape that ran in MORE THAN ONE component. Never carries values."
+    },
+    "CompanionComponent": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "parent": {
+          "type": "string",
+          "description": "Only on a component this request mounted: the component whose template mounted it.",
+          "maxLength": 256
+        },
+        "timings": {
+          "$ref": "#/definitions/CompanionTimings"
+        },
+        "memory": {
+          "type": "object",
+          "properties": {
+            "net_bytes": {
+              "type": "integer",
+              "description": "Signed net change across the component's lifecycle; includes children; not a peak."
+            }
+          }
+        },
+        "queries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CompanionQueryRow"
+          },
+          "description": "Exclusive attribution: a child's queries are the child's.",
+          "maxItems": 100
+        },
+        "validation": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CompanionValidationEntry"
+          },
+          "maxItems": 50
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CompanionEffect"
+          },
+          "maxItems": 50
+        },
+        "truncated": {
+          "type": "boolean",
+          "description": "Set when `queries`, `validation` or `effects` was cut."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "CompanionTimings": {
+      "type": "object",
+      "properties": {
+        "total_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mount_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hydrate_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "update_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "call_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "render_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "view_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dehydrate_ms": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "description": "The companion's own measurement. A phase that did not happen is OMITTED, never zero; `mount_ms` and `hydrate_ms` are exclusive; `view_ms` is a span INSIDE `render_ms`, not a phase."
+    },
+    "CompanionQueryRow": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/CompanionOpenQueryRow"
+        },
+        {
+          "$ref": "#/definitions/CompanionWithheldQueryRow"
+        }
+      ]
+    },
+    "CompanionOpenQueryRow": {
+      "type": "object",
+      "properties": {
+        "connection": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "count": {
+          "type": "integer",
+          "description": "Executions of this shape. Exact regardless of any cap.",
+          "minimum": 1
+        },
+        "distinct": {
+          "type": "integer",
+          "description": "How many different identical-query groups those executions fall into.",
+          "minimum": 1
+        },
+        "time_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_ms": {
+          "type": "number",
+          "description": "The slowest single execution.",
+          "minimum": 0
+        },
+        "first_seq": {
+          "type": "integer",
+          "description": "Request-wide index of the shape's FIRST execution.",
+          "minimum": 0
+        },
+        "phase": {
+          "$ref": "#/definitions/CompanionLifecyclePhase",
+          "description": "Absent on request-level rows (no lifecycle was open)."
+        },
+        "origin": {
+          "$ref": "#/definitions/CompanionOrigin",
+          "description": "Where the shape was first issued from; absent, never guessed."
+        },
+        "sql": {
+          "type": "string",
+          "description": "Normalized: quoted-string contents blanked. The grouping key.",
+          "maxLength": 4096
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CompanionQueryVariant"
+          },
+          "maxItems": 25
+        },
+        "variants_truncated": {
+          "type": "boolean"
+        },
+        "withheld": {
+          "not": {},
+          "description": "Absent on an open row — its presence makes the row a withheld one."
+        }
+      },
+      "required": [
+        "count",
+        "distinct",
+        "first_seq",
+        "max_ms",
+        "sql",
+        "time_ms",
+        "variants"
+      ],
+      "description": "An ordinary row: the normalized shape, and its variants."
+    },
+    "CompanionLifecyclePhase": {
+      "type": "string",
+      "enum": [
+        "mount",
+        "hydrate",
+        "update",
+        "call",
+        "render",
+        "dehydrate"
+      ],
+      "description": "The lifecycle phase open when a query shape FIRST ran."
+    },
+    "CompanionOrigin": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Project-relative, never absolute, never outside the project, never a compiled-view path.",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^(?![\\\\/])(?![A-Za-z][A-Za-z0-9+.-]*:)(?!(?:.*[\\\\/])?\\.\\.(?:[\\\\/]|$)).+$"
+        },
+        "line": {
+          "type": "integer",
+          "description": "Omitted wherever it cannot be trusted (a compiled Blade line).",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "file"
+      ]
+    },
+    "CompanionQueryVariant": {
+      "type": "object",
+      "properties": {
+        "bindings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CompanionBinding"
+          },
+          "maxItems": 50
+        },
+        "sample": {
+          "type": "string",
+          "description": "The real statement with its literals intact — present whenever it differs from the row's normalized `sql`.",
+          "maxLength": 4096
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "time_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "truncated": {
+          "type": "boolean",
+          "description": "Set when `bindings` was cut."
+        }
+      },
+      "required": [
+        "bindings",
+        "count",
+        "time_ms"
+      ],
+      "description": "One identical query: the same statement with the same bindings."
+    },
+    "CompanionBinding": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/CompanionBindingString"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A query binding, as the server bound it. Scalars only."
+    },
+    "CompanionBindingString": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "CompanionWithheldQueryRow": {
+      "type": "object",
+      "properties": {
+        "connection": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "count": {
+          "type": "integer",
+          "description": "Executions of this shape. Exact regardless of any cap.",
+          "minimum": 1
+        },
+        "distinct": {
+          "type": "integer",
+          "description": "How many different identical-query groups those executions fall into.",
+          "minimum": 1
+        },
+        "time_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_ms": {
+          "type": "number",
+          "description": "The slowest single execution.",
+          "minimum": 0
+        },
+        "first_seq": {
+          "type": "integer",
+          "description": "Request-wide index of the shape's FIRST execution.",
+          "minimum": 0
+        },
+        "phase": {
+          "$ref": "#/definitions/CompanionLifecyclePhase",
+          "description": "Absent on request-level rows (no lifecycle was open)."
+        },
+        "origin": {
+          "$ref": "#/definitions/CompanionOrigin",
+          "description": "Where the shape was first issued from; absent, never guessed."
+        },
+        "withheld": {
+          "type": "string",
+          "description": "`credentials` (a framework credential table or column) or `app_rule` (a table the application named). Open on this side.",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "table": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "column": {
+          "type": "string",
+          "description": "The credential column, for an auth-table row.",
+          "maxLength": 256
+        },
+        "sql": {
+          "type": "string",
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "count",
+        "distinct",
+        "first_seq",
+        "max_ms",
+        "table",
+        "time_ms",
+        "withheld"
+      ],
+      "description": "A row whose values the companion withheld. No `variants` — that is how \"no sample, no bindings\" is spelled — and `sql` only when provably literal-free."
+    },
+    "CompanionValidationEntry": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CompanionMessage"
+          },
+          "maxItems": 10
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CompanionName"
+          },
+          "description": "Rule names, only where this request's validator recorded them.",
+          "maxItems": 10
+        }
+      },
+      "required": [
+        "key",
+        "messages"
+      ]
+    },
+    "CompanionMessage": {
+      "type": "string",
+      "maxLength": 1024
+    },
+    "CompanionName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "CompanionEffect": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "`job`, `mail` or `notification` in `v: 1`; open on this side.",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "queue": {
+          "type": "string",
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "type",
+        "name"
+      ]
+    },
+    "CompanionNote": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 1024
+        }
+      },
+      "required": [
+        "code",
+        "reason"
+      ],
+      "description": "A stated absence. `code` is what the panel keys on; `reason` is the text it falls back to for a code it does not know."
+    }
+  }
+}

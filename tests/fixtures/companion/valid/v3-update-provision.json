@@ -1,0 +1,48 @@
+{
+  "v": 1,
+  "id": "u3e82b6d0c4a1f57",
+  "phase": "update",
+  "companion": "1.0.0",
+  "app": { "livewire": "3.8.10", "laravel": "13.20.0", "php": "8.3.32", "env": "local", "debug": true },
+  "request": {
+    "duration_ms": 17.9,
+    "memory": { "peak_allocated_bytes": 4194304 },
+    "queries": { "count": 3, "time_ms": 6.1, "duplicates": 0 },
+    "truncated": false
+  },
+  "components": [
+    {
+      "id": "Hm4Jd9Qw1Ez6Rc3Tx8Vb",
+      "name": "harbor-master",
+      "timings": { "total_ms": 6.4, "hydrate_ms": 0.3, "call_ms": 5.5, "render_ms": 0.4, "view_ms": 0.3, "dehydrate_ms": 0.2 },
+      "memory": { "net_bytes": 16384 },
+      "queries": [
+        {
+          "sql": "insert into \"jobs\" (\"queue\", \"attempts\", \"reserved_at\", \"available_at\", \"created_at\", \"payload\") values (?, ?, ?, ?, ?, ?)",
+          "table": "jobs",
+          "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 5.04, "max_ms": 5.04,
+          "first_seq": 1, "phase": "call",
+          "origin": { "file": "app/Livewire/HarborMaster.php", "line": 19 },
+          "withheld": "credentials"
+        }
+      ],
+      "effects": [ { "type": "job", "name": "App\\Jobs\\ProvisionShip", "queue": "default" } ],
+      "truncated": false
+    }
+  ],
+  "queries": [
+    {
+      "sql": "select * from \"sessions\" where \"id\" = ? limit 1", "table": "sessions",
+      "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.3, "max_ms": 0.3,
+      "first_seq": 0, "withheld": "credentials"
+    },
+    {
+      "sql": "update \"sessions\" set \"payload\" = ?, \"last_activity\" = ?, \"user_id\" = ?, \"ip_address\" = ?, \"user_agent\" = ? where \"id\" = ?",
+      "table": "sessions",
+      "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.76, "max_ms": 0.76,
+      "first_seq": 2, "withheld": "credentials"
+    }
+  ],
+  "notes": [],
+  "truncated": false
+}

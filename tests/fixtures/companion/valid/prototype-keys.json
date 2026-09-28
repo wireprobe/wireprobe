@@ -1,0 +1,24 @@
+{
+  "v": 1,
+  "id": "prototype-keys-0001",
+  "phase": "boot",
+  "__proto__": { "polluted": true, "observed": true },
+  "constructor": { "prototype": { "polluted": true } },
+  "prototype": { "polluted": true },
+  "app": { "livewire": "3.8.10", "__proto__": { "polluted": true } },
+  "components": [
+    {
+      "id": "__proto__",
+      "name": "constructor",
+      "__proto__": { "polluted": true },
+      "queries": [
+        {
+          "sql": "select * from \"__proto__\"", "count": 1, "distinct": 1, "time_ms": 0.1, "max_ms": 0.1, "first_seq": 0,
+          "__proto__": { "polluted": true },
+          "variants": [ { "bindings": ["__proto__", "constructor"], "count": 1, "time_ms": 0.1, "__proto__": { "polluted": true } } ]
+        }
+      ]
+    }
+  ],
+  "notes": [ { "code": "__proto__", "reason": "constructor", "__proto__": { "polluted": true } } ]
+}

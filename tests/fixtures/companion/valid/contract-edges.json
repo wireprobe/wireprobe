@@ -1,0 +1,86 @@
+{
+  "v": 1,
+  "id": "edge-cases-0001",
+  "phase": "update",
+  "companion": "1.0.0-beta.2",
+  "app": { "env": "staging", "debug": false },
+  "request": {
+    "duration_ms": 120.5,
+    "queries": {
+      "count": 612,
+      "time_ms": 88.4,
+      "duplicates": 540,
+      "across": [
+        { "table": "sessions", "withheld": "credentials", "count": 2, "distinct": 1, "components": 2, "time_ms": 0.4 },
+        { "sql": "select * from \"items\" where \"id\" = ? limit 1", "count": 20, "distinct": 20, "components": 20, "time_ms": 14.2 }
+      ],
+      "across_truncated": true
+    },
+    "truncated": true
+  },
+  "components": [
+    {
+      "id": "edge-component-1",
+      "timings": { "render_ms": 3.2 },
+      "memory": { "net_bytes": -524288 },
+      "queries": [
+        {
+          "sql": "select * from \"orders\" where \"ref\" = '?'",
+          "connection": "mysql", "count": 3, "distinct": 2, "time_ms": 0.4, "max_ms": 0.2,
+          "first_seq": 11, "phase": "call",
+          "origin": { "file": "app/Livewire/Orders.php", "line": 58 },
+          "variants": [
+            { "sample": "select * from \"orders\" where \"ref\" = 'AB-1042'", "bindings": [], "count": 2, "time_ms": 0.3 },
+            { "sample": "select * from \"orders\" where \"ref\" = 'AB-1043'", "bindings": [], "count": 1, "time_ms": 0.1 }
+          ],
+          "variants_truncated": false
+        },
+        {
+          "sql": "select * from \"items\" where \"id\" = ? and \"active\" = ? and \"score\" > ? and \"note\" is ?",
+          "count": 500, "distinct": 500, "time_ms": 70.1, "max_ms": 9.6,
+          "first_seq": 12, "phase": "render",
+          "variants": [
+            { "bindings": [1, true, 0.5, null], "count": 1, "time_ms": 0.2 },
+            { "bindings": ["two", false, -1, null], "count": 1, "time_ms": 0.1, "truncated": true }
+          ],
+          "variants_truncated": true
+        },
+        {
+          "table": "users", "column": "remember_token",
+          "connection": "mysql", "count": 1, "distinct": 1, "time_ms": 1.1, "max_ms": 1.1,
+          "first_seq": 13, "phase": "call",
+          "withheld": "credentials"
+        },
+        {
+          "sql": "select * from \"api_credentials\" where \"team_id\" = ?", "table": "api_credentials",
+          "count": 1, "distinct": 1, "time_ms": 0.3, "max_ms": 0.3,
+          "first_seq": 14, "phase": "mount",
+          "withheld": "app_rule"
+        },
+        {
+          "table": "secrets",
+          "count": 1, "distinct": 1, "time_ms": 0.2, "max_ms": 0.2,
+          "first_seq": 15,
+          "withheld": "a_reason_from_a_newer_companion"
+        }
+      ],
+      "validation": [
+        { "key": "reason", "messages": ["The reason field is required when status is cancelled."] },
+        { "key": "items.0.qty", "rules": ["Integer", "App\\Rules\\InStock"], "messages": ["The items.0.qty field must be an integer.", "Not enough stock."] }
+      ],
+      "effects": [
+        { "type": "mail", "name": "App\\Mail\\OrderShipped" },
+        { "type": "notification", "name": "App\\Notifications\\InvoicePaid" },
+        { "type": "a_future_effect", "name": "App\\Things\\Unknown" }
+      ],
+      "truncated": true
+    },
+    { "id": "edge-component-2" }
+  ],
+  "notes": [
+    { "code": "collector_disabled", "reason": "query collector disabled after an error" },
+    { "code": "production_emission", "reason": "emitting in production: WIREPROBE_ALLOW_PRODUCTION is set" },
+    { "code": "a_code_from_a_newer_companion", "reason": "text the panel falls back to" }
+  ],
+  "truncated": true
+}

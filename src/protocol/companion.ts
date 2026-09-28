@@ -127,7 +127,10 @@ export type CompanionLifecyclePhase =
   | 'dehydrate';
 
 /** A query binding, as the server bound it. Scalars only. */
-export type CompanionBinding = string | number | boolean | null;
+export type CompanionBinding = CompanionBindingString | number | boolean | null;
+
+/** @maxLength 512 */
+export type CompanionBindingString = string;
 
 export interface CompanionApp {
   /** @maxLength 32 */

@@ -1,0 +1,24 @@
+{
+  "v": 1,
+  "id": "future-companion-0001",
+  "phase": "update",
+  "companion": "1.4.0",
+  "islands": { "rendered": 2 },
+  "app": { "livewire": "4.4.7", "env": "local", "octane": true },
+  "request": { "duration_ms": 3.1, "cpu_ms": 2.2 },
+  "components": [
+    {
+      "id": "future-component",
+      "name": "counter",
+      "listeners": ["refresh"],
+      "queries": [
+        {
+          "sql": "select 1", "count": 1, "distinct": 1, "time_ms": 0.01, "max_ms": 0.01, "first_seq": 0,
+          "explain": { "rows": 1 },
+          "variants": [ { "bindings": [], "count": 1, "time_ms": 0.01, "rows": 1 } ]
+        }
+      ]
+    }
+  ],
+  "notes": [ { "code": "future", "reason": "a newer companion", "severity": "info" } ]
+}
