@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 # Load the built extension into a real browser against a demo app:
-#   scripts/run-extension chrome|firefox [v3|v4]      (spec §5.2, §5.3)
+#   scripts/run-extension chrome|firefox [v3|v4] [fixture]   (spec §5.2, §5.3)
+#
+# `fixture` puts the local fixture proxy (scripts/companion-fixtures/proxy.mjs)
+# in front of the demo and opens the browser on it, so every page and every
+# Livewire update carries a golden companion payload — the way to see the
+# companion's panel surfaces in a browser the e2e suite cannot drive
+# (Firefox), with no companion installed. Without it, the demo is exactly
+# what a user's own application without the companion looks like.
 #
 # Ports resolve shell env → .env → default, the SAME order scripts/demo uses,
 # so a worktree that bumped its ports is followed here too. This indirection
@@ -12,11 +19,17 @@ cd "$(dirname "$0")/.."
 
 browser="${1:-}"
 version="${2:-v3}"
+mode="${3:-}"
 
 usage() {
-  echo "usage: scripts/run-extension chrome|firefox [v3|v4]" >&2
+  echo "usage: scripts/run-extension chrome|firefox [v3|v4] [fixture]" >&2
   exit 64
 }
+
+case "$mode" in
+  ""|fixture) ;;
+  *) usage ;;
+esac
 
 case "$browser" in
   chrome)  source_dir=".output/chrome-mv3";  target_args=(--target chromium) ;;
@@ -25,16 +38,21 @@ case "$browser" in
 esac
 
 case "$version" in
-  v3) port_var="DEMO_PORT";    fallback=8080 ;;
-  v4) port_var="DEMO_V4_PORT"; fallback=8081 ;;
+  v3) port_var="DEMO_PORT";    fallback=8080; proxy_var="FIXTURE_PROXY_PORT" ;;
+  v4) port_var="DEMO_V4_PORT"; fallback=8081; proxy_var="FIXTURE_PROXY_V4_PORT" ;;
   *) usage ;;
 esac
 
-port="${!port_var:-}"
-if [[ -z "$port" ]]; then
-  port="$(awk -F= -v key="$port_var" '$1 == key { print $2; exit }' .env 2>/dev/null || true)"
-fi
-port="${port:-$fallback}"
+# shell env → .env → default
+resolve_port() {
+  local var="$1" default="$2" value="${!1:-}"
+  if [[ -z "$value" ]]; then
+    value="$(awk -F= -v key="$var" '$1 == key { print $2; exit }' .env 2>/dev/null || true)"
+  fi
+  echo "${value:-$default}"
+}
+
+port="$(resolve_port "$port_var" "$fallback")"
 url="http://localhost:${port}"
 
 if [[ ! -d "$source_dir" ]]; then
@@ -48,6 +66,18 @@ if ! (exec 3<>"/dev/tcp/localhost/${port}") 2>/dev/null; then
   echo "warning: nothing is listening on ${url} — try 'scripts/demo up ${version}'" >&2
 fi
 
-echo "loading ${source_dir} (${version}) against ${url}"
 PATH="$PWD/node_modules/.bin:$PATH"
+
+if [[ "$mode" == "fixture" ]]; then
+  proxy_port="$(resolve_port "$proxy_var" "$((port + 10))")"
+  node scripts/companion-fixtures/proxy.mjs --upstream "$port" --port "$proxy_port" --major "$version" &
+  proxy_pid=$!
+  trap 'kill "$proxy_pid" 2>/dev/null || true' EXIT
+  url="http://localhost:${proxy_port}/harbor"
+  echo "loading ${source_dir} (${version}) against ${url} — fixture payloads injected"
+  web-ext run "${target_args[@]}" --source-dir "$source_dir" --start-url "$url"
+  exit $?
+fi
+
+echo "loading ${source_dir} (${version}) against ${url}"
 exec web-ext run "${target_args[@]}" --source-dir "$source_dir" --start-url "$url"

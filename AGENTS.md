@@ -38,6 +38,10 @@ pnpm run:chrome     # Chrome  + the v3 demo    (scripts/run-extension chrome v3)
 pnpm run:chrome:v4  # Chrome  + the v4 demo
 pnpm run:firefox    # Firefox + the v3 demo
 pnpm run:firefox:v4 # Firefox + the v4 demo
+# the same, through a local proxy that injects golden companion fixtures into
+# every page and Livewire update (no companion installed; opens /harbor):
+pnpm run:chrome:fixture / run:chrome:v4:fixture / run:firefox:fixture / run:firefox:v4:fixture
+pnpm launch:fixture # headed Chrome, real DevTools open, fixtures injected (:v4 for the v4 demo)
 # Ports resolve shell env -> .env -> default (8080 / 8081), the same order
 # scripts/demo uses. pnpm does NOT read .env, so these delegate to
 # scripts/run-extension rather than inlining the port in the package script.

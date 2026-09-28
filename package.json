@@ -1,7 +1,7 @@
 {
   "name": "wireprobe",
   "version": "0.1.0",
-  "description": "Wireprobe — Livewire DevTools browser extension",
+  "description": "Wireprobe \u2014 Livewire DevTools browser extension",
   "private": true,
   "type": "module",
   "engines": {
@@ -15,6 +15,12 @@
     "run:chrome:v4": "scripts/run-extension chrome v4",
     "run:firefox": "scripts/run-extension firefox v3",
     "run:firefox:v4": "scripts/run-extension firefox v4",
+    "run:chrome:fixture": "scripts/run-extension chrome v3 fixture",
+    "run:chrome:v4:fixture": "scripts/run-extension chrome v4 fixture",
+    "run:firefox:fixture": "scripts/run-extension firefox v3 fixture",
+    "run:firefox:v4:fixture": "scripts/run-extension firefox v4 fixture",
+    "launch:fixture": "node scripts/companion-fixtures/launch-chrome.mjs v3",
+    "launch:fixture:v4": "node scripts/companion-fixtures/launch-chrome.mjs v4",
     "build": "node scripts/verify-tokens.mjs && node scripts/verify-runtime-pins.mjs && node scripts/verify-companion-contract.mjs && wxt build -b chrome && wxt build -b firefox && node scripts/verify-manifests.mjs",
     "typecheck": "vue-tsc --noEmit",
     "verify:tokens": "node scripts/verify-tokens.mjs",
