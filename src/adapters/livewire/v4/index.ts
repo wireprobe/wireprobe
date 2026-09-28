@@ -249,6 +249,7 @@ export function createV4Adapter(): LivewireAdapter {
           const key = objectKey(message);
           return key ? messageCommitIds.get(key) : undefined;
         },
+        ...(services.readCompanion ? { readCompanion: services.readCompanion } : {}),
       });
 
       function register(raw: unknown): void {

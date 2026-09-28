@@ -14,6 +14,7 @@ import type {
   NormalizedEvent,
   RuntimeCoverageKey,
 } from '../../protocol';
+import type { CompanionStrip } from '../../companion/payload';
 import type { ComponentRegistry } from './registry';
 
 export interface AdapterServices {
@@ -36,6 +37,13 @@ export interface AdapterServices {
    * evidence, never an inference from a version number.
    */
   reportCoverage?: (key: RuntimeCoverageKey, available: boolean) => void;
+  /**
+   * The shared companion reader's channel-A entry (M6). Called at the
+   * request-capture success terminal with the response Livewire parsed; it
+   * holds no version knowledge, and returns what to take out of the
+   * reported response size. Optional: absent, capture is unchanged.
+   */
+  readCompanion?: (json: unknown, text: string | null, requestId: string) => CompanionStrip | null;
 }
 
 export interface LivewireAdapter {

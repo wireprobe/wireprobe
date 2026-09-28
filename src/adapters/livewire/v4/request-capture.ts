@@ -14,6 +14,7 @@ import {
   REDACTED_HEADER_VALUE,
   REQUEST_CAPTURE_MAX_BYTES,
 } from '../../../shared/requests/constants';
+import type { CompanionStrip } from '../../../companion/payload';
 import { serializeParams, serializeProperty, serializeState } from '../../../shared/serialization';
 import { applyHtmlExcerpts, captureEffects } from '../effects';
 
@@ -26,6 +27,8 @@ export interface V4RequestCaptureServices {
   monotonicNow: () => number;
   commitIdForMessage: (message: unknown) => string | undefined;
   captureMaxBytes?: number;
+  /** The shared companion reader (channel A) — version-agnostic. */
+  readCompanion?: (json: unknown, text: string | null, requestId: string) => CompanionStrip | null;
 }
 
 const utf8 = new TextEncoder();
@@ -337,15 +340,20 @@ export function installV4RequestCapture(
           responseEntries(json, commitsByComponent, captureMaxBytes),
           captureMaxBytes,
         );
+        // A companion payload's member is its own cost, not the response's;
+        // absent a payload this is exactly the old size.
+        const strip = services.readCompanion?.(json, body || null, requestId) ?? null;
+        const responseBytes = byteLength(body || safeJson(json));
         services.emit(
           requestSuccess(
             ts,
             requestId,
             isRecord(response) ? numericStatus(read(response, 'status')) ?? 200 : 200,
             durationMs,
-            byteLength(body || safeJson(json)),
+            strip === null ? responseBytes : Math.max(0, responseBytes - strip.bytes),
             bounded.entries,
             bounded.degraded,
+            strip !== null && (strip.approximate || !body),
           ),
         );
       } catch {

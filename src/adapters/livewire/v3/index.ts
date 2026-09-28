@@ -95,6 +95,7 @@ export function createV3Adapter(): LivewireAdapter {
         newCorrelationId: newId,
         epochNow,
         monotonicNow,
+        ...(services.readCompanion ? { readCompanion: services.readCompanion } : {}),
       });
       // The `request` hook is the v3 capture path and has existed since 3.0.0.
       // Reaching here at all means `Livewire.hook` was callable, so the path

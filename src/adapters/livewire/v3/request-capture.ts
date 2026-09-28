@@ -14,6 +14,7 @@ import {
   REDACTED_HEADER_VALUE,
   REQUEST_CAPTURE_MAX_BYTES,
 } from '../../../shared/requests/constants';
+import type { CompanionStrip } from '../../../companion/payload';
 import { serializeParams, serializeProperty, serializeState } from '../../../shared/serialization';
 import { applyHtmlExcerpts, captureEffects } from '../effects';
 
@@ -25,6 +26,8 @@ export interface RequestCaptureServices {
   epochNow: () => number;
   monotonicNow: () => number;
   captureMaxBytes?: number;
+  /** The shared companion reader (channel A) — version-agnostic. */
+  readCompanion?: (json: unknown, text: string | null, requestId: string) => CompanionStrip | null;
 }
 
 const utf8 = new TextEncoder();
@@ -331,6 +334,10 @@ export function installV3RequestCapture(hook: Hook, services: RequestCaptureServ
             try {
               const responseText = await boundedResponseText(responseTextPromise);
               const measuredText = responseText ?? safeJson(json);
+              // A companion payload's member is its own cost, not the
+              // response's; absent a payload this is exactly the old size.
+              const strip = services.readCompanion?.(json, responseText, requestId) ?? null;
+              const responseBytes = byteLength(measuredText);
               const captureMaxBytes = services.captureMaxBytes ?? REQUEST_CAPTURE_MAX_BYTES;
               const bounded = boundedSuccessEntries(
                 responseEntries(json, captureMaxBytes),
@@ -343,9 +350,10 @@ export function installV3RequestCapture(hook: Hook, services: RequestCaptureServ
                   requestId,
                   status ?? 200,
                   durationMs,
-                  byteLength(measuredText),
+                  strip === null ? responseBytes : Math.max(0, responseBytes - strip.bytes),
                   bounded.entries,
                   bounded.degraded,
+                  strip !== null && (strip.approximate || responseText === null),
                 ),
               );
             } catch {

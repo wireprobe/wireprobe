@@ -94,7 +94,18 @@ export interface RequestSuccessEvent {
   requestId: string;
   status: number;
   durationMs: number;
+  /**
+   * The Livewire response's size. When a companion payload rode the
+   * response, its member is NOT counted here — its cost is the `bytes` of the
+   * `pro:data` event carrying the same `requestId`.
+   */
   responseBytes: number;
+  /**
+   * Set when that subtraction could not locate the member in the response
+   * text and measured it by re-serializing instead: the size is then close,
+   * not exact, and the panel says so. Absent means exact as measured.
+   */
+  responseBytesApproximate?: true;
   entries: RequestSuccessEntry[];
   degraded: boolean;
 }
@@ -140,6 +151,7 @@ export const requestSuccess = (
   responseBytes: number,
   entries: RequestSuccessEntry[],
   degraded = false,
+  responseBytesApproximate = false,
 ): RequestSuccessEvent => ({
   type: 'request:success',
   ts,
@@ -147,6 +159,7 @@ export const requestSuccess = (
   status,
   durationMs,
   responseBytes,
+  ...(responseBytesApproximate ? { responseBytesApproximate: true as const } : {}),
   entries,
   degraded,
 });
@@ -260,6 +273,8 @@ export function isRequestEvent(value: unknown): value is RequestEvent {
         isStatus(value['status']) &&
         isFiniteNonNegative(value['durationMs']) &&
         isFiniteNonNegative(value['responseBytes']) &&
+        (value['responseBytesApproximate'] === undefined ||
+          value['responseBytesApproximate'] === true) &&
         Array.isArray(value['entries']) &&
         value['entries'].every(isSuccessEntry) &&
         typeof value['degraded'] === 'boolean'

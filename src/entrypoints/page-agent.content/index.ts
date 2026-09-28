@@ -14,6 +14,7 @@
  */
 
 import { detectVersion } from '../../adapters/livewire/detect';
+import { CompanionReader } from '../../companion/payload';
 import { ComponentRegistry } from '../../adapters/livewire/registry';
 import { unsupportedCommand } from '../../adapters/livewire/commands';
 import { recaptureComponent } from '../../adapters/livewire/recapture';
@@ -89,6 +90,12 @@ export default defineContentScript({
 
     const batcher = new AgentBatcher({ sessionId, send: post });
 
+    // One companion reader per document, shared by both adapters: channel A
+    // reaches it through the adapter's success terminal, channel B through the
+    // reads below. It holds no version knowledge, and it never writes to the
+    // page — the payloads are read, never removed from what the page holds.
+    const companion = new CompanionReader({ emit });
+
     function emit(event: NormalizedEvent): void {
       const replayEvent = projectEventForReplay(event, buffer.remainingByteBudget);
       if (replayEvent) buffer.push(replayEvent);
@@ -96,7 +103,28 @@ export default defineContentScript({
       alpineObserver?.observe(event);
       // A soft navigation replaces the DOM under every outline; clearing here
       // covers both adapters without either of them knowing about the overlay.
-      if (event.type === 'page:navigated') overlay.clear();
+      if (event.type === 'page:navigated') {
+        overlay.clear();
+        // The swapped-in page may carry a new companion block (channel B).
+        // One without leaves what this document already observed intact.
+        companion.readDocument(document);
+      }
+    }
+
+    /**
+     * Channel B at boot. Livewire's script build dispatches `livewire:init`
+     * from `DOMContentLoaded` (3.8.10 and 4.4.7), so the block — injected just
+     * before `</body>`, after Livewire's own script tag — is already parsed by
+     * then. An app that starts Livewire itself may do so earlier; the
+     * `DOMContentLoaded` read covers that, and a block is read at most once.
+     */
+    function readBootBlock(): void {
+      companion.readDocument(document);
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => companion.readDocument(document), {
+          once: true,
+        });
+      }
     }
 
     // A later registration can reparent an earlier component (M2 §3); the
@@ -187,6 +215,7 @@ export default defineContentScript({
               registry.snapshots(),
               registry.scanCensus(),
               coverage.snapshot(),
+              companion.snapshot(),
             ),
           );
         } else if (frame.kind === 'cmd:watch') {
@@ -270,6 +299,9 @@ export default defineContentScript({
       version = detected;
       if (version === 3 || version === 4 || version === 'legacy') {
         emit({ type: 'livewire:detected', version, ts: Date.now() });
+        // Before the announce, so the sync:full it prompts already carries
+        // what the document block said.
+        readBootBlock();
         announce();
       }
       if (version === 3 || version === 4) {
@@ -298,6 +330,7 @@ export default defineContentScript({
           registry,
           livewire: (window as { Livewire?: unknown }).Livewire,
           reportCoverage,
+          readCompanion: (json, text, requestId) => companion.readUpdate(json, text, requestId),
         });
       } else if (version === 4) {
         adapter = createV4Adapter();
@@ -306,6 +339,7 @@ export default defineContentScript({
           registry,
           livewire: (window as { Livewire?: unknown }).Livewire,
           reportCoverage,
+          readCompanion: (json, text, requestId) => companion.readUpdate(json, text, requestId),
         });
       }
     }
