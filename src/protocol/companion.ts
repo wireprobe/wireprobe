@@ -41,9 +41,18 @@ import { RUNTIME_VERSION_MAX_CHARS } from './frames';
 // ---------------------------------------------------------------------------
 // Versions and caps
 
-/** Contract versions this extension build accepts. Grows only by a reviewed
+/**
+ * Contract versions this extension build accepts. Grows only by a reviewed
  * change: on a bump the extension ships first, accepting old and new, and the
- * companion follows. */
+ * companion follows.
+ *
+ * It NEVER SHRINKS. An installed companion may stay at the version it was
+ * released with indefinitely, while this extension updates itself; a version
+ * once accepted is read by every later build — an older one upconverted into
+ * the current shape, with whatever it never carried left absent. The golden
+ * fixtures of every accepted version stay in the build gate, so removing one
+ * here fails `pnpm build`.
+ */
 export const COMPANION_CONTRACT_VERSIONS = [1] as const;
 
 export type CompanionContractVersion = (typeof COMPANION_CONTRACT_VERSIONS)[number];
