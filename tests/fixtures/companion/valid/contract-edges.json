@@ -79,7 +79,7 @@
   ],
   "notes": [
     { "code": "collector_disabled", "reason": "query collector disabled after an error" },
-    { "code": "production_emission", "reason": "emitting in production: WIREPROBE_ALLOW_PRODUCTION is set" },
+    { "code": "shapes_capped", "reason": "query shape cap reached: later shapes are counted at request level only" },
     { "code": "a_code_from_a_newer_companion", "reason": "text the panel falls back to" }
   ],
   "truncated": true
