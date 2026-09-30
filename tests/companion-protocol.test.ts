@@ -151,6 +151,25 @@ describe('companion payload contract', () => {
     }
   });
 
+  it('accepts only safe integers — a larger one arrives already rounded', () => {
+    const unsafe = Number.MAX_SAFE_INTEGER + 1;
+    expect(JSON.parse('9007199254740993')).toBe(unsafe); // what JSON parsing does to it
+    const cases: [string, unknown][] = [
+      ['row count', { ...payload(), queries: [openRow({ count: unsafe })] }],
+      ['row distinct', { ...payload(), queries: [openRow({ distinct: unsafe })] }],
+      ['first_seq', { ...payload(), queries: [openRow({ first_seq: unsafe })] }],
+      ['variant count', { ...payload(), queries: [openRow({ variants: [{ bindings: [], count: unsafe, time_ms: 0 }] })] }],
+      ['origin line', { ...payload(), queries: [openRow({ origin: { file: 'a.php', line: unsafe } })] }],
+      ['peak bytes', { ...payload(), request: { memory: { peak_allocated_bytes: unsafe } } }],
+      ['request count', { ...payload(), request: { queries: { count: unsafe, time_ms: 0, duplicates: 0 } } }],
+      ['net_bytes high', { ...payload(), components: [component({ memory: { net_bytes: unsafe } })] }],
+      ['net_bytes low', { ...payload(), components: [component({ memory: { net_bytes: -unsafe } })] }],
+    ];
+    for (const [label, value] of cases) expect(isCompanionPayload(value), label).toBe(false);
+    expect(isCompanionPayload({ ...payload(), queries: [openRow({ count: Number.MAX_SAFE_INTEGER, distinct: 1 })] })).toBe(true);
+    expect(isNormalizedEvent({ ...companionData(1, 'p', 1, { v: 1, id: 'p', phase: 'boot' }), bytes: unsafe })).toBe(false);
+  });
+
   it('counts string caps in code points, as JSON Schema does', () => {
     const astral = '😀'.repeat(COMPANION_NAME_MAX_CHARS); // 2 UTF-16 units each
     expect(astral.length).toBe(COMPANION_NAME_MAX_CHARS * 2);

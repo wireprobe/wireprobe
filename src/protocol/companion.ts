@@ -167,6 +167,7 @@ export interface CompanionOrigin {
    * Omitted wherever it cannot be trusted (a compiled Blade line).
    *
    * @asType integer
+   * @maximum 9007199254740991
    * @minimum 1
    */
   line?: number;
@@ -185,6 +186,7 @@ export interface CompanionQueryVariant {
   sample?: string;
   /**
    * @asType integer
+   * @maximum 9007199254740991
    * @minimum 1
    */
   count: number;
@@ -201,6 +203,7 @@ interface CompanionQueryRowBase {
    * Executions of this shape. Exact regardless of any cap.
    *
    * @asType integer
+   * @maximum 9007199254740991
    * @minimum 1
    */
   count: number;
@@ -208,6 +211,7 @@ interface CompanionQueryRowBase {
    * How many different identical-query groups those executions fall into.
    *
    * @asType integer
+   * @maximum 9007199254740991
    * @minimum 1
    */
   distinct: number;
@@ -223,6 +227,7 @@ interface CompanionQueryRowBase {
    * Request-wide index of the shape's FIRST execution.
    *
    * @asType integer
+   * @maximum 9007199254740991
    * @minimum 0
    */
   first_seq: number;
@@ -287,11 +292,13 @@ export interface CompanionAcrossEntry {
   withheld?: string;
   /**
    * @asType integer
+   * @maximum 9007199254740991
    * @minimum 1
    */
   count: number;
   /**
    * @asType integer
+   * @maximum 9007199254740991
    * @minimum 1
    */
   distinct: number;
@@ -299,6 +306,7 @@ export interface CompanionAcrossEntry {
    * How many components ran it.
    *
    * @asType integer
+   * @maximum 9007199254740991
    * @minimum 1
    */
   components: number;
@@ -311,6 +319,7 @@ export interface CompanionRequestQueries {
    * Every query of the request, attributed or not.
    *
    * @asType integer
+   * @maximum 9007199254740991
    * @minimum 0
    */
   count: number;
@@ -320,6 +329,7 @@ export interface CompanionRequestQueries {
    * Executions beyond the first of each identical query, request-wide.
    *
    * @asType integer
+   * @maximum 9007199254740991
    * @minimum 0
    */
   duplicates: number;
@@ -336,6 +346,7 @@ export interface CompanionRequest {
      * `memory_get_peak_usage(true)`: process-wide.
      *
      * @asType integer
+     * @maximum 9007199254740991
      * @minimum 0
      */
     peak_allocated_bytes?: number;
@@ -433,6 +444,8 @@ export interface CompanionComponent {
      * not a peak.
      *
      * @asType integer
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
      */
     net_bytes?: number;
   };
@@ -535,8 +548,14 @@ const isNonNegative = (value: unknown): value is number => isFiniteNumber(value)
 
 const isOptNonNegative = (value: unknown): boolean => value === undefined || isNonNegative(value);
 
+/**
+ * Integers are SAFE integers. JSON can spell a larger one, but it parses to
+ * the nearest double — `9007199254740993` arrives as `…992` — and a count the
+ * panel presents as exact must not have been silently changed on the way in.
+ * The schema says the same with `@maximum`/`@minimum` on every integer field.
+ */
 const isInt = (value: unknown, min: number): value is number =>
-  typeof value === 'number' && Number.isInteger(value) && value >= min;
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= min;
 
 const isOptBool = (value: unknown): boolean => value === undefined || typeof value === 'boolean';
 
@@ -740,7 +759,7 @@ function component(mode: CheckMode) {
       (memory === undefined ||
         (isPlainRecord(memory) &&
           (memory['net_bytes'] === undefined ||
-            (typeof memory['net_bytes'] === 'number' && Number.isInteger(memory['net_bytes']))))) &&
+            (typeof memory['net_bytes'] === 'number' && Number.isSafeInteger(memory['net_bytes']))))) &&
       (value['queries'] === undefined ||
         isList(value['queries'], COMPANION_QUERIES_MAX, mode, queryRow(mode))) &&
       (value['validation'] === undefined ||

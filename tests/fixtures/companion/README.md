@@ -28,7 +28,7 @@ What the reader does with each:
 
 | File | Reader |
 |---|---|
-| `malformed-*.json` | dropped silently |
+| `malformed-*.json` | dropped silently — `malformed-unsafe-integer.json` spells a count above 2^53, which JSON parsing would silently round |
 | `foreign-object.json`, `foreign-string.json` | dropped silently — a stranger's value under the key |
 | `unknown-v.json` | dropped; Diagnostics says the payload version is not supported |
 | `v-object.json` | dropped silently — not a version at all |

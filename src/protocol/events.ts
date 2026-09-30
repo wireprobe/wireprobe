@@ -758,7 +758,7 @@ export function isNormalizedEvent(value: unknown): value is NormalizedEvent {
         typeof ev['payloadId'] === 'string' &&
         ev['payloadId'].length > 0 &&
         ev['payloadId'].length <= COMPANION_NAME_MAX_CHARS &&
-        Number.isInteger(ev['bytes']) &&
+        Number.isSafeInteger(ev['bytes']) &&
         (ev['bytes'] as number) >= 0 &&
         isCompanionPayload(data) &&
         data.phase === phase &&

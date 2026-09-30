@@ -73,6 +73,21 @@ describe('the generated schema carries the exported caps', () => {
     expect(prop(schema, 'v')['const']).toBe(1);
   });
 
+  it('every integer is bounded to the safe range, as the validator requires', () => {
+    const integers: Node[] = [];
+    const walk = (node: unknown): void => {
+      if (typeof node !== 'object' || node === null) return;
+      if ((node as Node)['type'] === 'integer') integers.push(node as Node);
+      for (const child of Object.values(node)) walk(child);
+    };
+    walk(schema);
+    expect(integers.length).toBeGreaterThanOrEqual(12);
+    for (const node of integers) {
+      expect(node['maximum']).toBe(Number.MAX_SAFE_INTEGER);
+      expect(node['minimum']).toBeGreaterThanOrEqual(-Number.MAX_SAFE_INTEGER);
+    }
+  });
+
   it('extra keys are allowed everywhere (back-compat)', () => {
     const text = JSON.stringify(schema);
     expect(text).not.toContain('"additionalProperties":false');

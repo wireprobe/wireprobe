@@ -107,6 +107,7 @@
             "peak_allocated_bytes": {
               "type": "integer",
               "description": "`memory_get_peak_usage(true)`: process-wide.",
+              "maximum": 9007199254740991,
               "minimum": 0
             }
           }
@@ -126,6 +127,7 @@
         "count": {
           "type": "integer",
           "description": "Every query of the request, attributed or not.",
+          "maximum": 9007199254740991,
           "minimum": 0
         },
         "time_ms": {
@@ -135,6 +137,7 @@
         "duplicates": {
           "type": "integer",
           "description": "Executions beyond the first of each identical query, request-wide.",
+          "maximum": 9007199254740991,
           "minimum": 0
         },
         "across": {
@@ -171,15 +174,18 @@
         },
         "count": {
           "type": "integer",
+          "maximum": 9007199254740991,
           "minimum": 1
         },
         "distinct": {
           "type": "integer",
+          "maximum": 9007199254740991,
           "minimum": 1
         },
         "components": {
           "type": "integer",
           "description": "How many components ran it.",
+          "maximum": 9007199254740991,
           "minimum": 1
         },
         "time_ms": {
@@ -220,7 +226,9 @@
           "properties": {
             "net_bytes": {
               "type": "integer",
-              "description": "Signed net change across the component's lifecycle; includes children; not a peak."
+              "description": "Signed net change across the component's lifecycle; includes children; not a peak.",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
             }
           }
         },
@@ -313,11 +321,13 @@
         "count": {
           "type": "integer",
           "description": "Executions of this shape. Exact regardless of any cap.",
+          "maximum": 9007199254740991,
           "minimum": 1
         },
         "distinct": {
           "type": "integer",
           "description": "How many different identical-query groups those executions fall into.",
+          "maximum": 9007199254740991,
           "minimum": 1
         },
         "time_ms": {
@@ -332,6 +342,7 @@
         "first_seq": {
           "type": "integer",
           "description": "Request-wide index of the shape's FIRST execution.",
+          "maximum": 9007199254740991,
           "minimum": 0
         },
         "phase": {
@@ -398,6 +409,7 @@
         "line": {
           "type": "integer",
           "description": "Omitted wherever it cannot be trusted (a compiled Blade line).",
+          "maximum": 9007199254740991,
           "minimum": 1
         }
       },
@@ -422,6 +434,7 @@
         },
         "count": {
           "type": "integer",
+          "maximum": 9007199254740991,
           "minimum": 1
         },
         "time_ms": {
@@ -471,11 +484,13 @@
         "count": {
           "type": "integer",
           "description": "Executions of this shape. Exact regardless of any cap.",
+          "maximum": 9007199254740991,
           "minimum": 1
         },
         "distinct": {
           "type": "integer",
           "description": "How many different identical-query groups those executions fall into.",
+          "maximum": 9007199254740991,
           "minimum": 1
         },
         "time_ms": {
@@ -490,6 +505,7 @@
         "first_seq": {
           "type": "integer",
           "description": "Request-wide index of the shape's FIRST execution.",
+          "maximum": 9007199254740991,
           "minimum": 0
         },
         "phase": {
