@@ -271,6 +271,18 @@ describe('cap and normalize', () => {
     }
   });
 
+  it('reports a cut string as truncation, like a cut list', () => {
+    for (const name of ['over-cap-binding.json', 'over-cap-sql.json']) {
+      expect(projectPayload(fixture(`invalid/${name}`) as CompanionPayload).truncated, name).toBe(true);
+      const h = harness();
+      const { json, text } = livewireResponse(fixture(`invalid/${name}`));
+      h.reader.readUpdate(json, text, 'r1');
+      expect(h.reader.snapshot().truncated, `${name} in the document state`).toBe(true);
+    }
+    // And nothing cut reports nothing.
+    expect(projectPayload(update()).truncated).toBe(false);
+  });
+
   it('drops an origin that is not project-relative and keeps its row', () => {
     for (const name of ['origin-absolute.json', 'origin-climbing.json']) {
       const { payload } = projectPayload(fixture(`invalid/${name}`) as CompanionPayload);

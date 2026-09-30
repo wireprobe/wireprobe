@@ -70,13 +70,21 @@ export function boundString(value: string, max: number): string {
 const opt = <K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } =>
   (value === undefined ? {} : { [key]: value }) as { [P in K]?: V };
 
-const optStr = <K extends string>(key: K, value: string | undefined, max: number) =>
-  opt(key, value === undefined ? undefined : boundString(value, max));
-
 /** Tracks whether anything, at any level, was cut — by the producer or here. */
 interface Cuts {
   any: boolean;
 }
+
+/** `boundString`, recording the cut: a shortened string is a truncation the
+ * document state must report, exactly like a shortened list. */
+function cutString(value: string, max: number, cuts: Cuts): string {
+  const bounded = boundString(value, max);
+  if (bounded !== value) cuts.any = true;
+  return bounded;
+}
+
+const optStr = <K extends string>(key: K, value: string | undefined, max: number, cuts: Cuts) =>
+  opt(key, value === undefined ? undefined : cutString(value, max, cuts));
 
 function capList<T>(list: readonly T[], max: number, cuts: Cuts): { items: T[]; cut: boolean } {
   if (list.length <= max) return { items: [...list], cut: false };
@@ -87,12 +95,12 @@ function capList<T>(list: readonly T[], max: number, cuts: Cuts): { items: T[]; 
 const byCountDesc = <T extends { count: number }>(list: readonly T[]): T[] =>
   [...list].sort((a, b) => b.count - a.count);
 
-function app(value: CompanionApp): CompanionApp {
+function app(value: CompanionApp, cuts: Cuts): CompanionApp {
   return {
-    ...optStr('livewire', value.livewire, COMPANION_VERSION_MAX_CHARS),
-    ...optStr('laravel', value.laravel, COMPANION_VERSION_MAX_CHARS),
-    ...optStr('php', value.php, COMPANION_VERSION_MAX_CHARS),
-    ...optStr('env', value.env, COMPANION_NAME_MAX_CHARS),
+    ...optStr('livewire', value.livewire, COMPANION_VERSION_MAX_CHARS, cuts),
+    ...optStr('laravel', value.laravel, COMPANION_VERSION_MAX_CHARS, cuts),
+    ...optStr('php', value.php, COMPANION_VERSION_MAX_CHARS, cuts),
+    ...optStr('env', value.env, COMPANION_NAME_MAX_CHARS, cuts),
     ...opt('debug', value.debug),
   };
 }
@@ -106,8 +114,8 @@ function origin(value: CompanionOrigin | undefined): CompanionOrigin | undefined
   return isCompanionOrigin(candidate) ? candidate : undefined;
 }
 
-function binding(value: CompanionBinding): CompanionBinding {
-  return typeof value === 'string' ? boundString(value, COMPANION_BINDING_MAX_CHARS) : value;
+function binding(value: CompanionBinding, cuts: Cuts): CompanionBinding {
+  return typeof value === 'string' ? cutString(value, COMPANION_BINDING_MAX_CHARS, cuts) : value;
 }
 
 function variant(value: CompanionQueryVariant, cuts: Cuts): CompanionQueryVariant {
@@ -115,8 +123,8 @@ function variant(value: CompanionQueryVariant, cuts: Cuts): CompanionQueryVarian
   const truncated = value.truncated === true || bindings.cut;
   if (value.truncated === true) cuts.any = true;
   return {
-    bindings: bindings.items.map(binding),
-    ...optStr('sample', value.sample, COMPANION_SQL_MAX_CHARS),
+    bindings: bindings.items.map((entry) => binding(entry, cuts)),
+    ...optStr('sample', value.sample, COMPANION_SQL_MAX_CHARS, cuts),
     count: value.count,
     time_ms: value.time_ms,
     ...(truncated ? { truncated: true } : opt('truncated', value.truncated)),
@@ -125,7 +133,7 @@ function variant(value: CompanionQueryVariant, cuts: Cuts): CompanionQueryVarian
 
 function row(value: CompanionQueryRow, cuts: Cuts): CompanionQueryRow {
   const base = {
-    ...optStr('connection', value.connection, COMPANION_NAME_MAX_CHARS),
+    ...optStr('connection', value.connection, COMPANION_NAME_MAX_CHARS, cuts),
     count: value.count,
     distinct: value.distinct,
     time_ms: value.time_ms,
@@ -139,10 +147,10 @@ function row(value: CompanionQueryRow, cuts: Cuts): CompanionQueryRow {
     // contract spells "no values" as their absence.
     return {
       ...base,
-      withheld: boundString(value.withheld, COMPANION_NAME_MAX_CHARS),
-      table: boundString(value.table, COMPANION_NAME_MAX_CHARS),
-      ...optStr('column', value.column, COMPANION_NAME_MAX_CHARS),
-      ...optStr('sql', value.sql, COMPANION_SQL_MAX_CHARS),
+      withheld: cutString(value.withheld, COMPANION_NAME_MAX_CHARS, cuts),
+      table: cutString(value.table, COMPANION_NAME_MAX_CHARS, cuts),
+      ...optStr('column', value.column, COMPANION_NAME_MAX_CHARS, cuts),
+      ...optStr('sql', value.sql, COMPANION_SQL_MAX_CHARS, cuts),
     };
   }
   const variants = capList(byCountDesc(value.variants), COMPANION_VARIANTS_MAX, cuts);
@@ -150,7 +158,7 @@ function row(value: CompanionQueryRow, cuts: Cuts): CompanionQueryRow {
   if (value.variants_truncated === true) cuts.any = true;
   return {
     ...base,
-    sql: boundString(value.sql, COMPANION_SQL_MAX_CHARS),
+    sql: cutString(value.sql, COMPANION_SQL_MAX_CHARS, cuts),
     variants: variants.items.map((entry) => variant(entry, cuts)),
     ...(truncated ? { variants_truncated: true } : opt('variants_truncated', value.variants_truncated)),
   };
@@ -166,11 +174,11 @@ function rows(list: readonly CompanionQueryRow[], cuts: Cuts): { items: Companio
   };
 }
 
-function across(value: CompanionAcrossEntry): CompanionAcrossEntry {
+function across(value: CompanionAcrossEntry, cuts: Cuts): CompanionAcrossEntry {
   return {
-    ...optStr('sql', value.sql, COMPANION_SQL_MAX_CHARS),
-    ...optStr('table', value.table, COMPANION_NAME_MAX_CHARS),
-    ...optStr('withheld', value.withheld, COMPANION_NAME_MAX_CHARS),
+    ...optStr('sql', value.sql, COMPANION_SQL_MAX_CHARS, cuts),
+    ...optStr('table', value.table, COMPANION_NAME_MAX_CHARS, cuts),
+    ...optStr('withheld', value.withheld, COMPANION_NAME_MAX_CHARS, cuts),
     count: value.count,
     distinct: value.distinct,
     components: value.components,
@@ -191,7 +199,7 @@ function request(value: CompanionRequest, topLevelCut: boolean, cuts: Cuts): Com
       count: queries.count,
       time_ms: queries.time_ms,
       duplicates: queries.duplicates,
-      ...opt('across', list?.items.map(across)),
+      ...opt('across', list?.items.map((entry) => across(entry, cuts))),
       ...(acrossCut ? { across_truncated: true } : opt('across_truncated', queries.across_truncated)),
     };
   }
@@ -224,19 +232,19 @@ function validationEntry(value: CompanionValidationEntry, cuts: Cuts): { entry: 
   const rules = value.rules === undefined ? undefined : capList(value.rules, COMPANION_MESSAGES_MAX, cuts);
   return {
     entry: {
-      key: boundString(value.key, COMPANION_NAME_MAX_CHARS),
-      messages: messages.items.map((message) => boundString(message, COMPANION_MESSAGE_MAX_CHARS)),
-      ...opt('rules', rules?.items.map((rule) => boundString(rule, COMPANION_NAME_MAX_CHARS))),
+      key: cutString(value.key, COMPANION_NAME_MAX_CHARS, cuts),
+      messages: messages.items.map((message) => cutString(message, COMPANION_MESSAGE_MAX_CHARS, cuts)),
+      ...opt('rules', rules?.items.map((rule) => cutString(rule, COMPANION_NAME_MAX_CHARS, cuts))),
     },
     cut: messages.cut || rules?.cut === true,
   };
 }
 
-function effect(value: CompanionEffect): CompanionEffect {
+function effect(value: CompanionEffect, cuts: Cuts): CompanionEffect {
   return {
-    type: boundString(value.type, COMPANION_NAME_MAX_CHARS),
-    name: boundString(value.name, COMPANION_NAME_MAX_CHARS),
-    ...optStr('queue', value.queue, COMPANION_NAME_MAX_CHARS),
+    type: cutString(value.type, COMPANION_NAME_MAX_CHARS, cuts),
+    name: cutString(value.name, COMPANION_NAME_MAX_CHARS, cuts),
+    ...optStr('queue', value.queue, COMPANION_NAME_MAX_CHARS, cuts),
   };
 }
 
@@ -259,22 +267,22 @@ function component(value: CompanionComponent, cuts: Cuts): CompanionComponent {
   if (value.truncated === true) cuts.any = true;
   const truncated = value.truncated === true || cut;
   return {
-    id: boundString(value.id, COMPANION_NAME_MAX_CHARS),
-    ...optStr('name', value.name, COMPANION_NAME_MAX_CHARS),
-    ...optStr('parent', value.parent, COMPANION_NAME_MAX_CHARS),
+    id: cutString(value.id, COMPANION_NAME_MAX_CHARS, cuts),
+    ...optStr('name', value.name, COMPANION_NAME_MAX_CHARS, cuts),
+    ...optStr('parent', value.parent, COMPANION_NAME_MAX_CHARS, cuts),
     ...opt('timings', value.timings === undefined ? undefined : timings(value.timings)),
     ...opt('memory', value.memory === undefined ? undefined : { ...opt('net_bytes', value.memory.net_bytes) }),
     ...opt('queries', queries?.items),
     ...opt('validation', validation),
-    ...opt('effects', effects?.items.map(effect)),
+    ...opt('effects', effects?.items.map((entry) => effect(entry, cuts))),
     ...(truncated ? { truncated: true } : opt('truncated', value.truncated)),
   };
 }
 
-function note(value: CompanionNote): CompanionNote {
+function note(value: CompanionNote, cuts: Cuts): CompanionNote {
   return {
-    code: boundString(value.code, COMPANION_NAME_MAX_CHARS),
-    reason: boundString(value.reason, COMPANION_MESSAGE_MAX_CHARS),
+    code: cutString(value.code, COMPANION_NAME_MAX_CHARS, cuts),
+    reason: cutString(value.reason, COMPANION_MESSAGE_MAX_CHARS, cuts),
   };
 }
 
@@ -304,14 +312,14 @@ export function projectPayload(value: CompanionPayload): ProjectedPayload {
 
   const payload: CompanionPayload = {
     v: value.v,
-    id: boundString(value.id, COMPANION_NAME_MAX_CHARS),
+    id: cutString(value.id, COMPANION_NAME_MAX_CHARS, cuts),
     phase: value.phase,
-    ...optStr('companion', value.companion, COMPANION_VERSION_MAX_CHARS),
-    ...opt('app', value.app === undefined ? undefined : app(value.app)),
+    ...optStr('companion', value.companion, COMPANION_VERSION_MAX_CHARS, cuts),
+    ...opt('app', value.app === undefined ? undefined : app(value.app, cuts)),
     ...opt('request', requestOut),
     ...opt('components', components?.items.map((entry) => component(entry, cuts))),
     ...opt('queries', topRows?.items),
-    ...opt('notes', notes?.items.map(note)),
+    ...opt('notes', notes?.items.map((entry) => note(entry, cuts))),
     ...(topCut || value.truncated === true ? { truncated: true } : opt('truncated', value.truncated)),
   };
   return { payload, truncated: cuts.any };
