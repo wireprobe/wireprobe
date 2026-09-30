@@ -199,6 +199,10 @@ test('an unknown contract version is stated, never read', async () => {
 test('the boot payload survives wire:navigate without duplicating', async () => {
   const fixtures: CompanionFixtures = { boot: fixture(`valid/${MAJOR}-boot.json`) };
   const { context, page } = await launch(fixtures);
+  // Arriving on a page by wire:navigate must be as clean as loading it: a
+  // script that only runs at `alpine:init` never runs again after a swap.
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
   try {
     await page.goto(`${DEMO_URL}/harbor`);
     await expect.poll(() => ofType(page, 'pro:data')).toHaveLength(1);
@@ -226,6 +230,7 @@ test('the boot payload survives wire:navigate without duplicating', async () => 
     await showTab(panel, 'Diagnostics');
     await expect(panel.locator('[data-wp-companion]')).toContainText('observed on this page');
     await expect(panel.locator('[data-wp-companion]')).not.toContainText('not observed');
+    expect(pageErrors, 'uncaught errors after wire:navigate').toStrictEqual([]);
   } finally {
     await context.close();
   }

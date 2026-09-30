@@ -13,18 +13,23 @@
 </head>
 <body>
 
-    {{-- Registered before Livewire injects Alpine, and OUTSIDE any component
-         root so a morph never re-runs it. `Alpine.data()` is the idiom that
-         gives a scope a name — the fixture's other scopes are inline object
-         literals, which are not names. --}}
+    {{-- Registered OUTSIDE any component root so a morph never re-runs it.
+         `Alpine.data()` is the idiom that gives a scope a name — the fixture's
+         other scopes are inline object literals, which are not names.
+         On a full load this runs before Livewire injects Alpine, so it waits
+         for `alpine:init`. Arriving by wire:navigate, Alpine started long ago
+         and `alpine:init` never fires again — but the swap runs this script
+         before Alpine initializes the new page, so it registers directly. --}}
     <script>
-        document.addEventListener('alpine:init', () => {
-            window.Alpine.data('wireprobeManifest', () => ({
+        (() => {
+            const register = () => window.Alpine.data('wireprobeManifest', () => ({
                 title: 'manifest',
                 crates: Array.from({ length: 40 }, (_, index) => ({ id: index, tag: 'crate-' + index })),
                 rename() { this.title = 'renamed manifest' },
             }))
-        })
+            if (window.Alpine) register()
+            else document.addEventListener('alpine:init', register)
+        })()
     </script>
 
     <h1>Wireprobe demo — Livewire v3 fixtures</h1>
