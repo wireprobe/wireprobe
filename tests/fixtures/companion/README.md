@@ -10,6 +10,12 @@ in this repository emits them.
 `isCompanionPayload`, and fails unless both say `valid/` is valid and
 `invalid/` is invalid.
 
+`CHECKSUMS` lists the SHA-256 of the schema and of every fixture in `valid/`
+and `invalid/`, in `sha256sum -c` format from the repository root. The
+companion vendors those files together with the manifest and checks them
+against it; `pnpm build` fails when the manifest is stale. After changing the
+schema or a fixture, regenerate it with `pnpm companion:checksums`.
+
 ## `valid/`
 
 | File | What it describes |

@@ -9,7 +9,11 @@
  * 1. the committed schema differs from a fresh generation, or
  * 2. any fixture under `tests/fixtures/companion/valid/` fails — or any under
  *    `invalid/` passes — under EITHER the schema (Ajv) or the TypeScript
- *    validator `isCompanionPayload`.
+ *    validator `isCompanionPayload`, or
+ * 3. the committed checksum manifest (`tests/fixtures/companion/CHECKSUMS`)
+ *    does not match the schema and fixtures it lists, or lists a different
+ *    set of files. The companion vendors the manifest with the files and
+ *    checks them against it on its side.
  *
  * The two validators agreeing on every fixture is the drift guard: the
  * companion repository runs the schema, the extension runs the TypeScript,
@@ -27,6 +31,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import Ajv from 'ajv';
 import ts from 'typescript';
+import { MANIFEST_PATH, serializeManifest } from './companion-fixtures/checksums.mjs';
 import { generateSchema, SCHEMA_PATH, serializeSchema } from './companion-fixtures/schema.mjs';
 
 const ROOT = resolve(process.cwd());
@@ -83,9 +88,24 @@ for (const [category, expected] of [['valid', true], ['invalid', false]]) {
   }
 }
 
+// 3. The checksum manifest the companion vendors.
+let manifest = null;
+try {
+  manifest = readFileSync(resolve(ROOT, MANIFEST_PATH), 'utf8');
+} catch {
+  failures.push(`${MANIFEST_PATH} is missing — run: node scripts/companion-fixtures/checksums.mjs`);
+}
+if (manifest !== null && manifest !== serializeManifest(ROOT)) {
+  failures.push(
+    `${MANIFEST_PATH} is stale — run: node scripts/companion-fixtures/checksums.mjs`,
+  );
+}
+
 if (failures.length > 0) {
   console.error('companion contract verification FAILED:');
   for (const failure of failures) console.error(`  · ${failure}`);
   process.exit(1);
 }
-console.log(`companion contract verification passed: schema current, ${checked} fixtures agree`);
+console.log(
+  `companion contract verification passed: schema current, ${checked} fixtures agree, checksums current`,
+);
