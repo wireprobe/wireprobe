@@ -7,8 +7,7 @@
   "request": {
     "duration_ms": 17.9,
     "memory": { "peak_allocated_bytes": 4194304 },
-    "queries": { "count": 3, "time_ms": 6.1, "duplicates": 0 },
-    "truncated": false
+    "queries": { "count": 2, "time_ms": 5.34, "duplicates": 0 }
   },
   "components": [
     {
@@ -26,8 +25,7 @@
           "withheld": "credentials"
         }
       ],
-      "effects": [ { "type": "job", "name": "App\\Jobs\\ProvisionShip", "queue": "default" } ],
-      "truncated": false
+      "effects": [ { "type": "job", "name": "App\\Jobs\\ProvisionShip", "queue": "default" } ]
     }
   ],
   "queries": [
@@ -35,14 +33,6 @@
       "sql": "select * from \"sessions\" where \"id\" = ? limit 1", "table": "sessions",
       "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.3, "max_ms": 0.3,
       "first_seq": 0, "withheld": "credentials"
-    },
-    {
-      "sql": "update \"sessions\" set \"payload\" = ?, \"last_activity\" = ?, \"user_id\" = ?, \"ip_address\" = ?, \"user_agent\" = ? where \"id\" = ?",
-      "table": "sessions",
-      "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.76, "max_ms": 0.76,
-      "first_seq": 2, "withheld": "credentials"
     }
-  ],
-  "notes": [],
-  "truncated": false
+  ]
 }

@@ -21,7 +21,7 @@ schema or a fixture, regenerate it with `pnpm companion:checksums`.
 | File | What it describes |
 |---|---|
 | `v3-boot.json`, `v4-boot.json` | The document block for the demo's `/harbor` page: every component on it, the cross-component rollup (`across`) for the per-child lookups, and the session lookup/insert withheld as framework credentials. |
-| `v3-update.json`, `v4-update.json` | The update for **count cargo** on the Ship log: an N+1 in the action (`count 6, distinct 6`). |
+| `v3-update.json`, `v4-update.json` | The update for **count cargo** on the Ship log: an N+1 in the action (`count 6, distinct 6`). The v4 one also carries Livewire 4's checksum rate-limiter read of the `cache` table, withheld, before any component is restored. |
 | `v3-update-rename.json` | **rename** on the Ship editor with a too-short name: the restoration query of the model-bound property (phase `hydrate`, no application frame so no `origin`) and a validation entry with its rule. |
 | `v3-update-provision.json` | **dispatch a job** on the Harbor master: the `jobs` insert withheld as a framework credential, and the job effect. |
 | `contract-edges.json` | Not a demo request: every contract edge in one payload — a raw query grouped with `sample`s, capped variants, a withheld row without `sql`, a credential column, an application rule, an unknown withheld reason, unknown effect and note codes, truncation markers, a negative net memory change. |
@@ -40,6 +40,11 @@ What the reader does with each:
 | `v-object.json` | dropped silently — not a version at all |
 | `origin-absolute.json`, `origin-climbing.json` | the `origin` is dropped, the payload kept |
 | `over-cap-*.json` | truncated to the cap and marked, the payload kept |
+
+The demo payloads (`v3-*`, `v4-*`) match what the companion emits on the demos field for
+field, ids and measured numbers aside: they leave out what it leaves out — a `false`
+truncation flag, an empty `notes` or `across` — and an update carries no session write,
+because the update payload is built before the session middleware saves.
 
 The oversized case (over 128 KB) is built in the tests from `valid/v3-update.json`
 rather than committed: a file that size is noise in review.

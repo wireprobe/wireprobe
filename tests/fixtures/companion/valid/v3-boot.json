@@ -14,10 +14,8 @@
       "across": [
         { "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1", "count": 18, "distinct": 6, "components": 7, "time_ms": 0.43 },
         { "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1", "count": 9, "distinct": 2, "components": 7, "time_ms": 0.18 }
-      ],
-      "across_truncated": false
-    },
-    "truncated": false
+      ]
+    }
   },
   "components": [
     {
@@ -31,11 +29,9 @@
           "connection": "sqlite", "count": 3, "distinct": 1, "time_ms": 0.1, "max_ms": 0.06,
           "first_seq": 1, "phase": "mount",
           "origin": { "file": "app/Livewire/ShipLog.php", "line": 29 },
-          "variants": [ { "bindings": ["tide"], "count": 3, "time_ms": 0.1 } ],
-          "variants_truncated": false
+          "variants": [ { "bindings": ["tide"], "count": 3, "time_ms": 0.1 } ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "Vb3Nq8Hs1Yd6Tm2Fw5Jx",
@@ -48,8 +44,7 @@
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.05, "max_ms": 0.05,
           "first_seq": 4, "phase": "render",
           "origin": { "file": "app/Livewire/VoyageBoard.php", "line": 21 },
-          "variants": [ { "bindings": [], "count": 1, "time_ms": 0.05 } ],
-          "variants_truncated": false
+          "variants": [ { "bindings": [], "count": 1, "time_ms": 0.05 } ]
         },
         {
           "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
@@ -63,11 +58,9 @@
             { "bindings": [4], "count": 2, "time_ms": 0.02 },
             { "bindings": [5], "count": 2, "time_ms": 0.02 },
             { "bindings": [6], "count": 2, "time_ms": 0.02 }
-          ],
-          "variants_truncated": false
+          ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "Ed5Rk9Pw2Cs7Hn4Tq1Mv",
@@ -80,11 +73,9 @@
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.04, "max_ms": 0.04,
           "first_seq": 17, "phase": "mount",
           "origin": { "file": "app/Livewire/ShipEditor.php", "line": 20 },
-          "variants": [ { "bindings": [], "count": 1, "time_ms": 0.04 } ],
-          "variants_truncated": false
+          "variants": [ { "bindings": [], "count": 1, "time_ms": 0.04 } ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "Cr1Wz6Kd3Pq8Ls5Ty2Hb",
@@ -97,11 +88,9 @@
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.04, "max_ms": 0.04,
           "first_seq": 18, "phase": "render",
           "origin": { "file": "app/Livewire/CrewRoster.php", "line": 13 },
-          "variants": [ { "bindings": [], "count": 1, "time_ms": 0.04 } ],
-          "variants_truncated": false
+          "variants": [ { "bindings": [], "count": 1, "time_ms": 0.04 } ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "Bg1Aa0Qe7Rt3Yu6Io9Pl",
@@ -115,19 +104,16 @@
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.04, "max_ms": 0.04,
           "first_seq": 19, "phase": "mount",
           "origin": { "file": "app/Livewire/CrewBadge.php", "line": 22 },
-          "variants": [ { "bindings": [1], "count": 1, "time_ms": 0.04 } ],
-          "variants_truncated": false
+          "variants": [ { "bindings": [1], "count": 1, "time_ms": 0.04 } ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.02, "max_ms": 0.02,
           "first_seq": 20, "phase": "mount",
           "origin": { "file": "app/Livewire/CrewBadge.php", "line": 23 },
-          "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.02 } ],
-          "variants_truncated": false
+          "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.02 } ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "Bg2Ss4Dd6Ff8Gg0Hh2Jj",
@@ -141,19 +127,16 @@
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.05, "max_ms": 0.05,
           "first_seq": 21, "phase": "mount",
           "origin": { "file": "app/Livewire/CrewBadge.php", "line": 22 },
-          "variants": [ { "bindings": [2], "count": 1, "time_ms": 0.05 } ],
-          "variants_truncated": false
+          "variants": [ { "bindings": [2], "count": 1, "time_ms": 0.05 } ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.02, "max_ms": 0.02,
           "first_seq": 22, "phase": "mount",
           "origin": { "file": "app/Livewire/CrewBadge.php", "line": 23 },
-          "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.02 } ],
-          "variants_truncated": false
+          "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.02 } ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "Bg3Kk5Ll7Zz9Xx1Cc3Vv",
@@ -167,19 +150,16 @@
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.03, "max_ms": 0.03,
           "first_seq": 23, "phase": "mount",
           "origin": { "file": "app/Livewire/CrewBadge.php", "line": 22 },
-          "variants": [ { "bindings": [3], "count": 1, "time_ms": 0.03 } ],
-          "variants_truncated": false
+          "variants": [ { "bindings": [3], "count": 1, "time_ms": 0.03 } ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.01, "max_ms": 0.01,
           "first_seq": 24, "phase": "mount",
           "origin": { "file": "app/Livewire/CrewBadge.php", "line": 23 },
-          "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.01 } ],
-          "variants_truncated": false
+          "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.01 } ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "Bg4Bb6Nn8Mm0Qq2Ww4Ee",
@@ -193,19 +173,16 @@
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.02, "max_ms": 0.02,
           "first_seq": 25, "phase": "mount",
           "origin": { "file": "app/Livewire/CrewBadge.php", "line": 22 },
-          "variants": [ { "bindings": [4], "count": 1, "time_ms": 0.02 } ],
-          "variants_truncated": false
+          "variants": [ { "bindings": [4], "count": 1, "time_ms": 0.02 } ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.01, "max_ms": 0.01,
           "first_seq": 26, "phase": "mount",
           "origin": { "file": "app/Livewire/CrewBadge.php", "line": 23 },
-          "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.01 } ],
-          "variants_truncated": false
+          "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.01 } ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "Bg5Rr7Tt9Yy1Uu3Ii5Oo",
@@ -219,19 +196,16 @@
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.02, "max_ms": 0.02,
           "first_seq": 27, "phase": "mount",
           "origin": { "file": "app/Livewire/CrewBadge.php", "line": 22 },
-          "variants": [ { "bindings": [5], "count": 1, "time_ms": 0.02 } ],
-          "variants_truncated": false
+          "variants": [ { "bindings": [5], "count": 1, "time_ms": 0.02 } ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.01, "max_ms": 0.01,
           "first_seq": 28, "phase": "mount",
           "origin": { "file": "app/Livewire/CrewBadge.php", "line": 23 },
-          "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.01 } ],
-          "variants_truncated": false
+          "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.01 } ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "Bg6Pp8Aa0Ss2Dd4Ff6Gg",
@@ -245,26 +219,22 @@
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.02, "max_ms": 0.02,
           "first_seq": 29, "phase": "mount",
           "origin": { "file": "app/Livewire/CrewBadge.php", "line": 22 },
-          "variants": [ { "bindings": [6], "count": 1, "time_ms": 0.02 } ],
-          "variants_truncated": false
+          "variants": [ { "bindings": [6], "count": 1, "time_ms": 0.02 } ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.01, "max_ms": 0.01,
           "first_seq": 30, "phase": "mount",
           "origin": { "file": "app/Livewire/CrewBadge.php", "line": 23 },
-          "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.01 } ],
-          "variants_truncated": false
+          "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.01 } ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "Hm4Jd9Qw1Ez6Rc3Tx8Vb",
       "name": "harbor-master",
       "timings": { "total_ms": 0.6, "mount_ms": 0.1, "render_ms": 0.3, "view_ms": 0.2, "dehydrate_ms": 0.2 },
-      "memory": { "net_bytes": 8192 },
-      "truncated": false
+      "memory": { "net_bytes": 8192 }
     }
   ],
   "queries": [
@@ -279,7 +249,5 @@
       "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 5.64, "max_ms": 5.64,
       "first_seq": 32, "withheld": "credentials"
     }
-  ],
-  "notes": [],
-  "truncated": false
+  ]
 }

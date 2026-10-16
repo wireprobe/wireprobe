@@ -34,10 +34,8 @@
           "components": 7,
           "time_ms": 0.18
         }
-      ],
-      "across_truncated": false
-    },
-    "truncated": false
+      ]
+    }
   },
   "components": [
     {
@@ -75,11 +73,9 @@
               "count": 3,
               "time_ms": 0.1
             }
-          ],
-          "variants_truncated": false
+          ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "xJ5wF2mT6dY1sH8qN3bV",
@@ -114,8 +110,7 @@
               "count": 1,
               "time_ms": 0.05
             }
-          ],
-          "variants_truncated": false
+          ]
         },
         {
           "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
@@ -172,11 +167,9 @@
               "count": 2,
               "time_ms": 0.02
             }
-          ],
-          "variants_truncated": false
+          ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "vM1qT4nH7sC2wP9kR5dE",
@@ -211,11 +204,9 @@
               "count": 1,
               "time_ms": 0.04
             }
-          ],
-          "variants_truncated": false
+          ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "bH2yT5sL8qP3dK6zW1rC",
@@ -250,11 +241,9 @@
               "count": 1,
               "time_ms": 0.04
             }
-          ],
-          "variants_truncated": false
+          ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "lP9oI6uY3tR7eQ0aA1gB",
@@ -292,8 +281,7 @@
               "count": 1,
               "time_ms": 0.04
             }
-          ],
-          "variants_truncated": false
+          ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
@@ -316,11 +304,9 @@
               "count": 1,
               "time_ms": 0.02
             }
-          ],
-          "variants_truncated": false
+          ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "jJ2hH0gG8fF6dD4sS2gB",
@@ -358,8 +344,7 @@
               "count": 1,
               "time_ms": 0.05
             }
-          ],
-          "variants_truncated": false
+          ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
@@ -382,11 +367,9 @@
               "count": 1,
               "time_ms": 0.02
             }
-          ],
-          "variants_truncated": false
+          ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "vV3cC1xX9zZ7lL5kK3gB",
@@ -424,8 +407,7 @@
               "count": 1,
               "time_ms": 0.03
             }
-          ],
-          "variants_truncated": false
+          ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
@@ -448,11 +430,9 @@
               "count": 1,
               "time_ms": 0.01
             }
-          ],
-          "variants_truncated": false
+          ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "eE4wW2qQ0mM8nN6bB4gB",
@@ -490,8 +470,7 @@
               "count": 1,
               "time_ms": 0.02
             }
-          ],
-          "variants_truncated": false
+          ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
@@ -514,11 +493,9 @@
               "count": 1,
               "time_ms": 0.01
             }
-          ],
-          "variants_truncated": false
+          ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "oO5iI3uU1yY9tT7rR5gB",
@@ -556,8 +533,7 @@
               "count": 1,
               "time_ms": 0.02
             }
-          ],
-          "variants_truncated": false
+          ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
@@ -580,11 +556,9 @@
               "count": 1,
               "time_ms": 0.01
             }
-          ],
-          "variants_truncated": false
+          ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "gG6fF4dD2sS0aA8pP6gB",
@@ -622,8 +596,7 @@
               "count": 1,
               "time_ms": 0.02
             }
-          ],
-          "variants_truncated": false
+          ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
@@ -646,11 +619,9 @@
               "count": 1,
               "time_ms": 0.01
             }
-          ],
-          "variants_truncated": false
+          ]
         }
-      ],
-      "truncated": false
+      ]
     },
     {
       "id": "bV8xT3cR6zE1wQ9dJ4mH",
@@ -664,8 +635,7 @@
       },
       "memory": {
         "net_bytes": 8192
-      },
-      "truncated": false
+      }
     }
   ],
   "queries": [
@@ -691,7 +661,5 @@
       "first_seq": 32,
       "withheld": "credentials"
     }
-  ],
-  "notes": [],
-  "truncated": false
+  ]
 }

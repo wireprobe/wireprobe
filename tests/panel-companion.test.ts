@@ -172,7 +172,7 @@ describe('Requests detail — the Queries block', () => {
     expect(text).not.toContain('Wireprobe companion');
     expect(view.target.querySelector('[data-wp-queries]')).not.toBeNull();
     expect(text).toContain('Queries · server');
-    expect(text).toContain('9 queries');
+    expect(text).toContain('8 queries');
     expect(text).toContain('select * from "voyages" where "voyages"."ship_id" = ? and "voyages"."ship_id" is not null');
     expect(text).toContain('×6');
     expect(text).toContain('6 distinct');

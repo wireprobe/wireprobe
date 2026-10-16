@@ -16,11 +16,10 @@
       "peak_allocated_bytes": 4194304
     },
     "queries": {
-      "count": 3,
-      "time_ms": 0.93,
+      "count": 2,
+      "time_ms": 0.32,
       "duplicates": 0
-    },
-    "truncated": false
+    }
   },
   "components": [
     {
@@ -56,8 +55,7 @@
               "count": 1,
               "time_ms": 0.03
             }
-          ],
-          "variants_truncated": false
+          ]
         }
       ],
       "validation": [
@@ -70,8 +68,7 @@
             "The name field must be at least 3 characters."
           ]
         }
-      ],
-      "truncated": false
+      ]
     }
   ],
   "queries": [
@@ -85,18 +82,6 @@
       "max_ms": 0.29,
       "first_seq": 0,
       "withheld": "credentials"
-    },
-    {
-      "sql": "update \"sessions\" set \"payload\" = ?, \"last_activity\" = ?, \"user_id\" = ?, \"ip_address\" = ?, \"user_agent\" = ? where \"id\" = ?",
-      "table": "sessions",
-      "connection": "sqlite",
-      "count": 1,
-      "distinct": 1,
-      "time_ms": 0.61,
-      "max_ms": 0.61,
-      "first_seq": 2,
-      "withheld": "credentials"
     }
-  ],
-  "truncated": false
+  ]
 }

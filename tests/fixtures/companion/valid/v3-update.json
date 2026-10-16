@@ -7,8 +7,7 @@
   "request": {
     "duration_ms": 14.3,
     "memory": { "peak_allocated_bytes": 4194304 },
-    "queries": { "count": 9, "time_ms": 1.21, "duplicates": 0, "across": [], "across_truncated": false },
-    "truncated": false
+    "queries": { "count": 8, "time_ms": 0.45, "duplicates": 0 }
   },
   "components": [
     {
@@ -22,8 +21,7 @@
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.04, "max_ms": 0.04,
           "first_seq": 1, "phase": "call",
           "origin": { "file": "app/Livewire/ShipLog.php", "line": 37 },
-          "variants": [ { "bindings": [], "count": 1, "time_ms": 0.04 } ],
-          "variants_truncated": false
+          "variants": [ { "bindings": [], "count": 1, "time_ms": 0.04 } ]
         },
         {
           "sql": "select * from \"voyages\" where \"voyages\".\"ship_id\" = ? and \"voyages\".\"ship_id\" is not null",
@@ -37,11 +35,9 @@
             { "bindings": [4], "count": 1, "time_ms": 0.01 },
             { "bindings": [5], "count": 1, "time_ms": 0.01 },
             { "bindings": [6], "count": 1, "time_ms": 0.01 }
-          ],
-          "variants_truncated": false
+          ]
         }
-      ],
-      "truncated": false
+      ]
     }
   ],
   "queries": [
@@ -49,14 +45,6 @@
       "sql": "select * from \"sessions\" where \"id\" = ? limit 1", "table": "sessions",
       "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.31, "max_ms": 0.31,
       "first_seq": 0, "withheld": "credentials"
-    },
-    {
-      "sql": "update \"sessions\" set \"payload\" = ?, \"last_activity\" = ?, \"user_id\" = ?, \"ip_address\" = ?, \"user_agent\" = ? where \"id\" = ?",
-      "table": "sessions",
-      "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.76, "max_ms": 0.76,
-      "first_seq": 8, "withheld": "credentials"
     }
-  ],
-  "notes": [],
-  "truncated": false
+  ]
 }
