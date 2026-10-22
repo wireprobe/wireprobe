@@ -127,18 +127,21 @@ async function bundleSource(tag) {
  */
 async function variantSizes(tag, jsSource) {
   const actualJsBytes = Buffer.byteLength(jsSource);
-  const sizes = {};
-  await Promise.all(
+  // Settled in VARIANTS order, not completion order, so the written key order
+  // is the same on every run and a rerun with no new release changes nothing.
+  const lengths = await Promise.all(
     Object.entries(VARIANTS).map(async ([key, file]) => {
       const response = await fetch(RAW(tag, file), {
         method: 'HEAD',
         headers: { 'accept-encoding': 'identity' },
       });
-      if (!response.ok) return;
+      if (!response.ok) return [key, undefined];
       const length = Number(response.headers.get('content-length'));
-      if (Number.isInteger(length) && length > 0) sizes[key] = length;
+      return [key, Number.isInteger(length) && length > 0 ? length : undefined];
     }),
   );
+  const sizes = {};
+  for (const [key, length] of lengths) if (length !== undefined) sizes[key] = length;
   if (sizes.js !== actualJsBytes) {
     throw new Error(
       `size unit mismatch: HEAD reported ${sizes.js} for livewire.js, the bytes are ${actualJsBytes}` +
