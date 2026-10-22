@@ -27,8 +27,8 @@ export const ALPINE_COMPONENT_MAX_BYTES = 32 * 1024;
 export const VALUE_CAP_LADDER = [2 * 1024, 512, 128] as const;
 
 /** Alpine's magic surface, read from the pinned bundles. Identical in Alpine
- * 3.15.12 (Livewire 3.8.10) and 3.17.4 (Livewire 4.4.7) — re-verified at the
- * 2026-09-28 re-pin. `$wire` is represented separately. */
+ * 3.15.12 (Livewire 3.8.11) and 3.17.5 (Livewire 4.4.8) — re-verified at the
+ * 2026-10-22 re-pin. `$wire` is represented separately. */
 export const ALPINE_MAGIC_NAMES = new Set([
   '$anchor',
   '$data',

@@ -3,8 +3,8 @@
  *
  * Unlike Livewire — which publishes no version to the browser at all (see the
  * M5 pinning record) — Alpine exposes `Alpine.version`. The pinned runtimes
- * no longer agree on it: Livewire 3.8.10 bundles `3.15.12` and 4.4.7 bundles
- * `3.17.4`, which is exactly why this is read rather than assumed. Whatever
+ * no longer agree on it: Livewire 3.8.11 bundles `3.15.12` and 4.4.8 bundles
+ * `3.17.5`, which is exactly why this is read rather than assumed. Whatever
  * `window.Alpine` is at the time of the read IS the Alpine actually running,
  * whether Livewire bundled it or the app supplied its own; that ambiguity is
  * the honest answer, not a gap.

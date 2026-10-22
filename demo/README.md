@@ -31,7 +31,7 @@ apart so the main fixtures page stays exactly as the existing specs read it:
 Its tables and rows come from one migration, so a plain `artisan migrate`
 leaves the page populated.
 
-`livewire-v4/` pins Livewire 4.4.7 and additionally includes **Semaphore** for
+`livewire-v4/` pins Livewire 4.4.8 and additionally includes **Semaphore** for
 v4 action cancellation, skipped-message, and multi-action coverage.
 
 ## Running — wrapper scripts ONLY (the host has no PHP)

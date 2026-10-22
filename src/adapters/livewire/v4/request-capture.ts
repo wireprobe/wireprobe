@@ -1,4 +1,4 @@
-/** Passive Livewire v4 `interceptRequest` HTTP capture (M4 §5; pinned 4.4.7). */
+/** Passive Livewire v4 `interceptRequest` HTTP capture (M4 §5; pinned 4.4.8). */
 
 import {
   requestError,
