@@ -104,8 +104,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 110162,
-        "js": 256213
+        "js": 256213,
+        "min": 110162
       },
       "assetId": "af0b760a"
     },
@@ -212,8 +212,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 110225,
-        "js": 256388
+        "js": 256388,
+        "min": 110225
       },
       "assetId": "11c49d7e"
     },
@@ -320,8 +320,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 110258,
-        "js": 256462
+        "js": 256462,
+        "min": 110258
       },
       "assetId": "51f84ddf"
     },
@@ -536,8 +536,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 114485,
-        "js": 266101
+        "js": 266101,
+        "min": 114485
       },
       "assetId": "28cda9ab"
     },
@@ -752,8 +752,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 114681,
-        "js": 266197
+        "js": 266197,
+        "min": 114681
       },
       "assetId": "5d3e67e0"
     },
@@ -968,8 +968,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 112347,
-        "js": 260520
+        "js": 260520,
+        "min": 112347
       },
       "assetId": "178de384"
     },
@@ -1184,8 +1184,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 112369,
-        "js": 260543
+        "js": 260543,
+        "min": 112369
       },
       "assetId": "2f6e5d4d"
     },
@@ -1406,8 +1406,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 132538,
-        "js": 314194
+        "js": 314194,
+        "min": 132538
       },
       "assetId": "d38cabc2"
     },
@@ -1519,8 +1519,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 132570,
-        "js": 314230
+        "js": 314230,
+        "min": 132570
       },
       "assetId": "2b77c128"
     },
@@ -1633,8 +1633,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 133312,
-        "js": 315903
+        "js": 315903,
+        "min": 133312
       },
       "assetId": "eaa5c323"
     },
@@ -1747,8 +1747,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 133372,
-        "js": 316044
+        "js": 316044,
+        "min": 133372
       },
       "assetId": "8afc12b0"
     },
@@ -1861,8 +1861,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 132488,
-        "js": 315757
+        "js": 315757,
+        "min": 132488
       },
       "assetId": "29c31048"
     },
@@ -2089,8 +2089,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 133439,
-        "js": 316242
+        "js": 316242,
+        "min": 133439
       },
       "assetId": "f477dd12"
     },
@@ -2205,8 +2205,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 135257,
-        "js": 319812
+        "js": 319812,
+        "min": 135257
       },
       "assetId": "8a199ab2"
     },
@@ -2321,8 +2321,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 135643,
-        "js": 320657
+        "js": 320657,
+        "min": 135643
       },
       "assetId": "f121a5df"
     },
@@ -2437,8 +2437,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 135643,
-        "js": 320657
+        "js": 320657,
+        "min": 135643
       },
       "assetId": "f121a5df"
     },
@@ -2670,8 +2670,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 136008,
-        "js": 321239
+        "js": 321239,
+        "min": 136008
       },
       "assetId": "6c8cb814"
     },
@@ -2788,8 +2788,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 136055,
-        "js": 321342
+        "js": 321342,
+        "min": 136055
       },
       "assetId": "e2b302e9"
     },
@@ -2908,8 +2908,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 136943,
-        "js": 325201
+        "js": 325201,
+        "min": 136943
       },
       "assetId": "b713ce84"
     },
@@ -3148,8 +3148,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 137078,
-        "js": 325627
+        "js": 325627,
+        "min": 137078
       },
       "assetId": "8ed4c109"
     },
@@ -3268,8 +3268,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 137066,
-        "js": 325587
+        "js": 325587,
+        "min": 137066
       },
       "assetId": "94b2c3e6"
     },
@@ -3388,8 +3388,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 137217,
-        "js": 325881
+        "js": 325881,
+        "min": 137217
       },
       "assetId": "a27c4ca2"
     },
@@ -3508,8 +3508,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 138381,
-        "js": 327065
+        "js": 327065,
+        "min": 138381
       },
       "assetId": "6b5eb707"
     },
@@ -3628,8 +3628,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 138381,
-        "js": 327065
+        "js": 327065,
+        "min": 138381
       },
       "assetId": "6b5eb707"
     },
@@ -3988,8 +3988,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 139038,
-        "js": 328209
+        "js": 328209,
+        "min": 139038
       },
       "assetId": "5d8beb2e"
     },
@@ -4110,8 +4110,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 140575,
-        "js": 332889
+        "js": 332889,
+        "min": 140575
       },
       "assetId": "239a5c52"
     },
@@ -4354,8 +4354,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 141610,
-        "js": 335100
+        "js": 335100,
+        "min": 141610
       },
       "assetId": "770f7738"
     },
@@ -4476,8 +4476,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 141998,
-        "js": 335813
+        "js": 335813,
+        "min": 141998
       },
       "assetId": "07f22875"
     },
@@ -4720,8 +4720,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 142200,
-        "js": 336410
+        "js": 336410,
+        "min": 142200
       },
       "assetId": "c4fc8c5d"
     },
@@ -4842,8 +4842,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 142185,
-        "js": 336277
+        "js": 336277,
+        "min": 142185
       },
       "assetId": "7bfaddcd"
     },
@@ -5086,8 +5086,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 142859,
-        "js": 338153
+        "js": 338153,
+        "min": 142859
       },
       "assetId": "cc800bf4"
     },
@@ -5208,8 +5208,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 142859,
-        "js": 338153
+        "js": 338153,
+        "min": 142859
       },
       "assetId": "cc800bf4"
     },
@@ -5330,8 +5330,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 142934,
-        "js": 338368
+        "js": 338368,
+        "min": 142934
       },
       "assetId": "923613aa"
     },
@@ -5452,8 +5452,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 142934,
-        "js": 338368
+        "js": 338368,
+        "min": 142934
       },
       "assetId": "923613aa"
     },
@@ -5574,8 +5574,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 142934,
-        "js": 338368
+        "js": 338368,
+        "min": 142934
       },
       "assetId": "923613aa"
     },
@@ -5696,8 +5696,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 143767,
-        "js": 339918
+        "js": 339918,
+        "min": 143767
       },
       "assetId": "ec3a716b"
     },
@@ -5819,8 +5819,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 143799,
-        "js": 339972
+        "js": 339972,
+        "min": 143799
       },
       "assetId": "36c381f7"
     },
@@ -6066,8 +6066,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 144659,
-        "js": 341841
+        "js": 341841,
+        "min": 144659
       },
       "assetId": "4ce12f49"
     },
@@ -6190,8 +6190,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 144697,
-        "js": 341980
+        "js": 341980,
+        "min": 144697
       },
       "assetId": "0f65591d"
     },
@@ -6314,8 +6314,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 145110,
-        "js": 342876
+        "js": 342876,
+        "min": 145110
       },
       "assetId": "def850b5"
     },
@@ -6438,8 +6438,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 145125,
-        "js": 342878
+        "js": 342878,
+        "min": 145125
       },
       "assetId": "da3bb356"
     },
@@ -6690,8 +6690,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 145514,
-        "js": 343767
+        "js": 343767,
+        "min": 145514
       },
       "assetId": "951e6947"
     },
@@ -6816,8 +6816,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 145852,
-        "js": 344494
+        "js": 344494,
+        "min": 145852
       },
       "assetId": "13b7c601"
     },
@@ -7071,8 +7071,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 147151,
-        "js": 346971
+        "js": 346971,
+        "min": 147151
       },
       "assetId": "65f3e655"
     },
@@ -7329,8 +7329,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 147368,
-        "js": 347449
+        "js": 347449,
+        "min": 147368
       },
       "assetId": "fcf8c2ad"
     },
@@ -7716,8 +7716,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 150178,
-        "js": 353136
+        "js": 353136,
+        "min": 150178
       },
       "assetId": "f084fdfb"
     },
@@ -7845,8 +7845,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 151525,
-        "js": 355518
+        "js": 355518,
+        "min": 151525
       },
       "assetId": "646f9d24"
     },
@@ -7974,8 +7974,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 152530,
-        "js": 357847
+        "js": 357847,
+        "min": 152530
       },
       "assetId": "a1f2ce31"
     },
@@ -8103,8 +8103,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 152578,
-        "js": 357940
+        "js": 357940,
+        "min": 152578
       },
       "assetId": "0f6341c0"
     },
@@ -8232,8 +8232,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 152652,
-        "js": 358206
+        "js": 358206,
+        "min": 152652
       },
       "assetId": "5ef5bc0a"
     },
@@ -8361,8 +8361,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 152666,
-        "js": 358252
+        "js": 358252,
+        "min": 152666
       },
       "assetId": "61e33937"
     },
@@ -8619,8 +8619,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 152666,
-        "js": 358252
+        "js": 358252,
+        "min": 152666
       },
       "assetId": "61e33937"
     },
@@ -8748,8 +8748,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 152666,
-        "js": 358252
+        "js": 358252,
+        "min": 152666
       },
       "assetId": "61e33937"
     },
@@ -8877,8 +8877,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 152666,
-        "js": 358252
+        "js": 358252,
+        "min": 152666
       },
       "assetId": "61e33937"
     },
@@ -9135,8 +9135,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 152808,
-        "js": 358697
+        "js": 358697,
+        "min": 152808
       },
       "assetId": "57eb113f"
     },
@@ -9264,8 +9264,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 153818,
-        "js": 361066
+        "js": 361066,
+        "min": 153818
       },
       "assetId": "918b9ea9"
     },
@@ -9393,8 +9393,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 164373,
-        "js": 386510
+        "js": 386510,
+        "min": 164373
       },
       "assetId": "a2bc17f7"
     },
@@ -9522,8 +9522,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 164313,
-        "js": 386432
+        "js": 386432,
+        "min": 164313
       },
       "assetId": "9ab1d932"
     },
@@ -9651,8 +9651,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 164623,
-        "js": 386947
+        "js": 386947,
+        "min": 164623
       },
       "assetId": "6d832aed"
     },
@@ -9780,8 +9780,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 164765,
-        "js": 387252
+        "js": 387252,
+        "min": 164765
       },
       "assetId": "a60c5ee6"
     },
@@ -9909,8 +9909,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 164883,
-        "js": 387412
+        "js": 387412,
+        "min": 164883
       },
       "assetId": "e949cd11"
     },
@@ -10038,8 +10038,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 164883,
-        "js": 387412
+        "js": 387412,
+        "min": 164883
       },
       "assetId": "42cd7fd5"
     },
@@ -10167,8 +10167,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 165927,
-        "js": 389022
+        "js": 389022,
+        "min": 165927
       },
       "assetId": "e5e7ff8c"
     },
@@ -10296,8 +10296,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 165960,
-        "js": 389085
+        "js": 389085,
+        "min": 165960
       },
       "assetId": "b4ec3bf2"
     },
@@ -10425,8 +10425,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 166146,
-        "js": 389602
+        "js": 389602,
+        "min": 166146
       },
       "assetId": "df86bb7e"
     },
@@ -10554,8 +10554,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 166177,
-        "js": 389726
+        "js": 389726,
+        "min": 166177
       },
       "assetId": "54e05a98"
     },
@@ -10683,8 +10683,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 166576,
-        "js": 390953
+        "js": 390953,
+        "min": 166576
       },
       "assetId": "bd51a0a6"
     },
@@ -10941,8 +10941,8 @@
         "hook": true
       },
       "sizes": {
-        "min": 166959,
-        "js": 391665
+        "js": 391665,
+        "min": 166959
       },
       "assetId": "6f2ea2c9"
     },
@@ -11070,10 +11070,139 @@
         "hook": true
       },
       "sizes": {
-        "min": 166959,
-        "js": 391665
+        "js": 391665,
+        "min": 166959
       },
       "assetId": "dfa5f5ee"
+    },
+    "3.8.11": {
+      "digest": "3368fde56c14",
+      "alpine": "3.15.12",
+      "magics": [
+        "$anchor",
+        "$data",
+        "$dispatch",
+        "$el",
+        "$focus",
+        "$id",
+        "$js",
+        "$nextTick",
+        "$persist",
+        "$queryString",
+        "$refs",
+        "$root",
+        "$store",
+        "$watch",
+        "$wire"
+      ],
+      "lifecycle": [
+        "alpine:init",
+        "alpine:initialized",
+        "alpine:initializing",
+        "alpine:navigate",
+        "alpine:navigated",
+        "alpine:navigating",
+        "livewire:init",
+        "livewire:initialized",
+        "livewire:initializing",
+        "livewire:navigate",
+        "livewire:navigated",
+        "livewire:navigating"
+      ],
+      "hooks": [
+        "commit",
+        "commit.pooled",
+        "commit.pooling",
+        "commit.prepare",
+        "component.init",
+        "directive.global.init",
+        "directive.init",
+        "effect",
+        "effects",
+        "element.init",
+        "morph",
+        "morph.added",
+        "morph.adding",
+        "morph.removed",
+        "morph.removing",
+        "morph.updated",
+        "morph.updating",
+        "morphed",
+        "navigate.request",
+        "payload.intercept",
+        "request",
+        "request.profile",
+        "stream"
+      ],
+      "wireAliases": [
+        "call",
+        "cancelUpload",
+        "commit",
+        "dispatch",
+        "dispatchSelf",
+        "dispatchTo",
+        "el",
+        "entangle",
+        "get",
+        "hook",
+        "id",
+        "js",
+        "on",
+        "removeUpload",
+        "set",
+        "upload",
+        "uploadMultiple",
+        "watch"
+      ],
+      "wireProperties": [
+        "$call",
+        "$cancelUpload",
+        "$commit",
+        "$dispatch",
+        "$dispatchSelf",
+        "$dispatchTo",
+        "$el",
+        "$entangle",
+        "$get",
+        "$hook",
+        "$id",
+        "$js",
+        "$on",
+        "$parent",
+        "$refresh",
+        "$removeUpload",
+        "$set",
+        "$toggle",
+        "$upload",
+        "$uploadMultiple",
+        "$watch"
+      ],
+      "dispatchFields": [
+        "name",
+        "params",
+        "self",
+        "to"
+      ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
+      "detect": {
+        "interceptRequest": false,
+        "hook": true
+      },
+      "sizes": {
+        "js": 391861,
+        "min": 167141
+      },
+      "assetId": "d73b2798"
     },
     "4.0.0": {
       "digest": "5c278fa5806e",
@@ -11217,10 +11346,10 @@
         "hook": true
       },
       "sizes": {
-        "csp": 590257,
+        "js": 513539,
         "min": 221603,
-        "cspMin": 250034,
-        "js": 513539
+        "csp": 590257,
+        "cspMin": 250034
       },
       "assetId": "8aabbedf"
     },
@@ -11366,9 +11495,9 @@
         "hook": true
       },
       "sizes": {
-        "csp": 590596,
-        "min": 221783,
         "js": 513881,
+        "min": 221783,
+        "csp": 590596,
         "cspMin": 250214
       },
       "assetId": "8b575521"
@@ -11515,10 +11644,10 @@
         "hook": true
       },
       "sizes": {
-        "csp": 591512,
+        "js": 514797,
         "min": 222079,
-        "cspMin": 250510,
-        "js": 514797
+        "csp": 591512,
+        "cspMin": 250510
       },
       "assetId": "06d87f10"
     },
@@ -11665,9 +11794,9 @@
       },
       "sizes": {
         "js": 514860,
-        "cspMin": 250521,
+        "min": 222090,
         "csp": 591575,
-        "min": 222090
+        "cspMin": 250521
       },
       "assetId": "a9012fca"
     },
@@ -11813,10 +11942,10 @@
         "hook": true
       },
       "sizes": {
-        "min": 222767,
-        "cspMin": 251198,
         "js": 517299,
-        "csp": 594117
+        "min": 222767,
+        "csp": 594117,
+        "cspMin": 251198
       },
       "assetId": "3aad5b32"
     },
@@ -11966,10 +12095,10 @@
         "hook": true
       },
       "sizes": {
-        "cspMin": 252392,
-        "csp": 597152,
+        "js": 520183,
         "min": 223960,
-        "js": 520183
+        "csp": 597152,
+        "cspMin": 252392
       },
       "assetId": "8a1734eb"
     },
@@ -12119,10 +12248,10 @@
         "hook": true
       },
       "sizes": {
-        "cspMin": 252392,
         "js": 520183,
         "min": 223960,
-        "csp": 597152
+        "csp": 597152,
+        "cspMin": 252392
       },
       "assetId": "8a1734eb"
     },
@@ -12272,10 +12401,10 @@
         "hook": true
       },
       "sizes": {
+        "js": 520699,
         "min": 224156,
-        "cspMin": 252588,
         "csp": 597668,
-        "js": 520699
+        "cspMin": 252588
       },
       "assetId": "51c462b0"
     },
@@ -12425,10 +12554,10 @@
         "hook": true
       },
       "sizes": {
+        "js": 523149,
         "min": 225319,
-        "cspMin": 253751,
         "csp": 600096,
-        "js": 523149
+        "cspMin": 253751
       },
       "assetId": "cfc5c1ae"
     },
@@ -12731,10 +12860,10 @@
         "hook": true
       },
       "sizes": {
-        "cspMin": 254792,
         "js": 525357,
         "min": 226333,
-        "csp": 602371
+        "csp": 602371,
+        "cspMin": 254792
       },
       "assetId": "8f29b734"
     },
@@ -12884,10 +13013,10 @@
         "hook": true
       },
       "sizes": {
-        "cspMin": 254955,
-        "csp": 603260,
+        "js": 526244,
         "min": 226493,
-        "js": 526244
+        "csp": 603260,
+        "cspMin": 254955
       },
       "assetId": "1c586ae0"
     },
@@ -13190,10 +13319,10 @@
         "hook": true
       },
       "sizes": {
-        "cspMin": 265273,
+        "js": 552966,
         "min": 237673,
         "csp": 627461,
-        "js": 552966
+        "cspMin": 265273
       },
       "assetId": "6b3709b1"
     },
@@ -13343,9 +13472,9 @@
         "hook": true
       },
       "sizes": {
-        "csp": 630099,
-        "min": 238305,
         "js": 554294,
+        "min": 238305,
+        "csp": 630099,
         "cspMin": 266754
       },
       "assetId": "ab6b028c"
@@ -13497,8 +13626,8 @@
       },
       "sizes": {
         "js": 554392,
-        "csp": 630197,
         "min": 238399,
+        "csp": 630197,
         "cspMin": 266848
       },
       "assetId": "4735e441"
@@ -13649,10 +13778,10 @@
         "hook": true
       },
       "sizes": {
-        "cspMin": 267245,
-        "csp": 631414,
+        "js": 555609,
         "min": 238794,
-        "js": 555609
+        "csp": 631414,
+        "cspMin": 267245
       },
       "assetId": "debf141b"
     },
@@ -13802,10 +13931,10 @@
         "hook": true
       },
       "sizes": {
-        "cspMin": 267245,
-        "csp": 631414,
+        "js": 555609,
         "min": 238794,
-        "js": 555609
+        "csp": 631414,
+        "cspMin": 267245
       },
       "assetId": "657d57c2"
     },
@@ -13955,10 +14084,10 @@
         "hook": true
       },
       "sizes": {
+        "js": 559561,
         "min": 241096,
-        "cspMin": 269548,
         "csp": 635365,
-        "js": 559561
+        "cspMin": 269548
       },
       "assetId": "283899a5"
     },
@@ -14109,9 +14238,9 @@
       },
       "sizes": {
         "js": 559561,
-        "cspMin": 269548,
         "min": 241096,
-        "csp": 635365
+        "csp": 635365,
+        "cspMin": 269548
       },
       "assetId": "f4724cc4"
     },
@@ -14261,10 +14390,10 @@
         "hook": true
       },
       "sizes": {
-        "cspMin": 271736,
-        "csp": 641053,
         "js": 564841,
-        "min": 243284
+        "min": 243284,
+        "csp": 641053,
+        "cspMin": 271736
       },
       "assetId": "26bbdf42"
     },
@@ -14414,10 +14543,10 @@
         "hook": true
       },
       "sizes": {
-        "min": 250972,
         "js": 583339,
-        "cspMin": 291748,
-        "csp": 693980
+        "min": 250972,
+        "csp": 693980,
+        "cspMin": 291748
       },
       "assetId": "2d027ffb"
     },
@@ -14569,8 +14698,8 @@
       },
       "sizes": {
         "js": 590308,
-        "csp": 700940,
         "min": 253749,
+        "csp": 700940,
         "cspMin": 294501
       },
       "assetId": "4d123128"
@@ -14723,9 +14852,9 @@
       },
       "sizes": {
         "js": 600319,
-        "cspMin": 298750,
+        "min": 257772,
         "csp": 711850,
-        "min": 257772
+        "cspMin": 298750
       },
       "assetId": "8642c1d5"
     },
@@ -14878,8 +15007,8 @@
       "sizes": {
         "js": 600951,
         "min": 257998,
-        "cspMin": 299028,
-        "csp": 712644
+        "csp": 712644,
+        "cspMin": 299028
       },
       "assetId": "b7ac2fb1"
     },
@@ -15031,8 +15160,8 @@
       },
       "sizes": {
         "js": 608753,
-        "csp": 722304,
         "min": 261504,
+        "csp": 722304,
         "cspMin": 303465
       },
       "assetId": "3dabe98a"
@@ -15184,10 +15313,10 @@
         "hook": true
       },
       "sizes": {
+        "js": 609417,
         "min": 261782,
         "csp": 722976,
-        "cspMin": 303743,
-        "js": 609417
+        "cspMin": 303743
       },
       "assetId": "0ae8dee3"
     },
@@ -15339,11 +15468,165 @@
       },
       "sizes": {
         "js": 609417,
-        "cspMin": 303743,
+        "min": 261782,
         "csp": 722976,
-        "min": 261782
+        "cspMin": 303743
       },
       "assetId": "8ea5922c"
+    },
+    "4.4.8": {
+      "digest": "670e5d6a7dac",
+      "alpine": "3.17.5",
+      "magics": [
+        "$anchor",
+        "$data",
+        "$dispatch",
+        "$el",
+        "$focus",
+        "$id",
+        "$js",
+        "$nextTick",
+        "$persist",
+        "$queryString",
+        "$refs",
+        "$root",
+        "$store",
+        "$watch",
+        "$wire"
+      ],
+      "lifecycle": [
+        "alpine:init",
+        "alpine:initialized",
+        "alpine:initializing",
+        "alpine:navigate",
+        "alpine:navigated",
+        "alpine:navigating",
+        "livewire:init",
+        "livewire:initialized",
+        "livewire:initializing",
+        "livewire:navigate",
+        "livewire:navigated",
+        "livewire:navigating"
+      ],
+      "hooks": [
+        "commit",
+        "component.init",
+        "component.initialized",
+        "directive.global.init",
+        "directive.init",
+        "effect",
+        "effects",
+        "element.init",
+        "island.morph",
+        "island.morphed",
+        "morph",
+        "morph.added",
+        "morph.adding",
+        "morph.removed",
+        "morph.removing",
+        "morph.updated",
+        "morph.updating",
+        "morphed",
+        "navigate.request",
+        "payload.intercept",
+        "request",
+        "stream"
+      ],
+      "wireAliases": [
+        "call",
+        "cancelUpload",
+        "commit",
+        "dirty",
+        "dispatch",
+        "dispatchEl",
+        "dispatchRef",
+        "dispatchSelf",
+        "dispatchTo",
+        "effect",
+        "el",
+        "entangle",
+        "errors",
+        "get",
+        "hook",
+        "id",
+        "intercept",
+        "interceptAction",
+        "interceptMessage",
+        "interceptRequest",
+        "island",
+        "js",
+        "on",
+        "refs",
+        "removeUpload",
+        "set",
+        "upload",
+        "uploadMultiple",
+        "watch"
+      ],
+      "wireProperties": [
+        "$call",
+        "$cancelUpload",
+        "$commit",
+        "$dirty",
+        "$dispatch",
+        "$dispatchEl",
+        "$dispatchRef",
+        "$dispatchSelf",
+        "$dispatchTo",
+        "$effect",
+        "$el",
+        "$entangle",
+        "$errors",
+        "$get",
+        "$hook",
+        "$id",
+        "$intercept",
+        "$interceptAction",
+        "$interceptMessage",
+        "$interceptRequest",
+        "$island",
+        "$js",
+        "$on",
+        "$parent",
+        "$refresh",
+        "$refs",
+        "$removeUpload",
+        "$set",
+        "$toggle",
+        "$upload",
+        "$uploadMultiple",
+        "$watch"
+      ],
+      "dispatchFields": [
+        "component",
+        "el",
+        "name",
+        "params",
+        "ref",
+        "self"
+      ],
+      "specialEffects": {
+        "html": true,
+        "redirect": true,
+        "redirectUsingNavigate": true,
+        "download": true,
+        "downloadFields": [
+          "content",
+          "contentType",
+          "name"
+        ]
+      },
+      "detect": {
+        "interceptRequest": true,
+        "hook": true
+      },
+      "sizes": {
+        "js": 609665,
+        "min": 261969,
+        "csp": 723240,
+        "cspMin": 303930
+      },
+      "assetId": "a964a3c8"
     }
   }
 }
