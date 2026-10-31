@@ -144,7 +144,7 @@ test('an injected fixture travels page → agent → protocol → panel, and ren
     const block = panel.locator('[data-wp-queries]');
     await expect(block).toBeVisible();
     await expect(block).toContainText('select * from "voyages" where "voyages"."ship_id" = ?');
-    await expect(block).toContainText('6 distinct');
+    await expect(block).toContainText('N+1 suspected');
     await expect(block).toContainText('withheld by the companion — framework credential table sessions');
     await expect(panel.locator('[data-wp-companion-cost]')).toContainText('companion data');
   } finally {
