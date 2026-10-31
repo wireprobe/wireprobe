@@ -72,6 +72,35 @@ describe('Diagnostics — Extension and Companion groups', () => {
     view.unmount();
   });
 
+  it('lists the possible causes and the status command while nothing is observed', async () => {
+    const view = await render(DiagnosticsView, () => {
+      useMirrorStore().setAnnounce({ sessionId: 's', livewireVersion: 3 });
+    });
+    const causes = view.target.querySelector('[data-wp-not-observed-causes]')!;
+    expect(causes.textContent).toContain('viewWireprobe');
+    expect(causes.textContent).toContain('php artisan wireprobe:status');
+    expect(causes.textContent).not.toContain('not installed');
+    view.unmount();
+  });
+
+  it('names the caps hit and warns about a non-local environment', async () => {
+    const view = await render(DiagnosticsView, () => {
+      useMirrorStore().appendEvents([
+        companionState(1, {
+          observed: true,
+          v: 1,
+          app: { env: 'production' },
+          notes: [{ code: 'queries_capped', reason: 'query rows past 80 per component are cut, the largest kept' }],
+        }),
+      ]);
+    });
+    expect(view.text()).toContain('caps hit');
+    expect(view.text()).toContain('queries_capped');
+    expect(view.target.querySelector('[data-wp-env-banner]')!.textContent).toContain('production');
+    expect(view.target.querySelector('[data-wp-not-observed-causes]')).toBeNull();
+    view.unmount();
+  });
+
   it('shows the extension group: version, build target, accepted contracts', async () => {
     const view = await render(DiagnosticsView, () => {});
     const text = view.text();

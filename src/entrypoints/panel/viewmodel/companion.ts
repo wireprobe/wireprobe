@@ -236,6 +236,16 @@ export function companionDiagnostics(
       note: state.truncated ? 'a list in the last payload was cut to its cap' : null,
     });
   }
+  const caps = (state.notes ?? [])
+    .map((note) => note.code)
+    .filter((code) => /_(capped|clipped|truncated)$/.test(code));
+  if (caps.length > 0) {
+    rows.push({
+      label: 'caps hit',
+      value: [...new Set(caps)].join(', '),
+      note: 'the companion cut these to fit — its notes below say where',
+    });
+  }
   if ((state.dropped ?? 0) > 0) {
     rows.push({
       label: 'not read',

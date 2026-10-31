@@ -17,6 +17,8 @@ import CalloutBanner from '../components/ui/CalloutBanner.vue';
 import CopyButton from '../components/ui/CopyButton.vue';
 import PulseDot from '../components/ui/PulseDot.vue';
 import SectionHeader from '../components/ui/SectionHeader.vue';
+import EnvBanner from '../components/server/EnvBanner.vue';
+import { isNonLocalEnv } from '../viewmodel/server';
 import { useConnectionStore } from '../stores/connection';
 import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
@@ -24,6 +26,8 @@ import { absoluteTime, bytes } from '../viewmodel/format';
 import {
   ACCEPTED_CONTRACTS,
   companionDiagnostics,
+  NOT_OBSERVED_CAUSES,
+  STATUS_COMMAND,
   companionLivewireRelease,
 } from '../viewmodel/companion';
 import { BUILD_TARGET, extensionVersion } from '../extension-info';
@@ -187,6 +191,7 @@ const companionRows = computed(() =>
 );
 
 const companionNotes = computed(() => mirror.companion?.notes ?? []);
+const companionEnv = computed(() => mirror.companion?.app?.env);
 
 const rows = computed(() => [
   { label: 'session id', value: mirror.sessionId ?? '—', note: null, copy: mirror.sessionId },
@@ -267,6 +272,7 @@ const rows = computed(() => [
     </div>
 
     <SectionHeader title="Companion" />
+    <EnvBanner v-if="isNonLocalEnv(companionEnv)" :env="companionEnv" />
     <div class="px-2.5 py-1" data-wp-companion>
       <div v-for="row in companionRows" :key="row.label" class="flex h-5.5 items-center gap-2">
         <span class="w-[130px] shrink-0 text-small text-text-secondary">{{ row.label }}</span>
@@ -285,6 +291,31 @@ const rows = computed(() => [
         <span class="wp-truncate text-small text-text-muted" :title="note.reason">{{
           note.reason
         }}</span>
+      </div>
+      <!-- Not observed: the same possibilities the locked tab lists, and the
+           one command that can tell them apart. Never a diagnosis. -->
+      <div v-if="!mirror.companionObserved" class="py-1.5" data-wp-not-observed-causes>
+        <p class="text-small text-text-secondary">Possible causes:</p>
+        <ul class="mt-0.5 flex flex-col gap-0.5">
+          <li
+            v-for="(cause, index) in NOT_OBSERVED_CAUSES"
+            :key="index"
+            class="flex gap-2 text-small text-text-secondary"
+          >
+            <span class="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-text-muted" />
+            <span
+              ><template v-for="(part, p) in cause" :key="p"
+                ><code v-if="typeof part !== 'string'" class="font-mono">{{ part.code }}</code
+                ><template v-else>{{ part }}</template></template
+              ></span
+            >
+          </li>
+        </ul>
+        <p class="mt-1 flex items-center gap-2 text-small text-text-secondary">
+          The app can tell you which:
+          <code class="font-mono text-text-primary">{{ STATUS_COMMAND }}</code>
+          <CopyButton :value="STATUS_COMMAND" label="Copy command" />
+        </p>
       </div>
     </div>
 
