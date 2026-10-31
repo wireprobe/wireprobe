@@ -14,7 +14,12 @@ import { absoluteTimeMs, bytes } from '../../viewmodel/format';
 import { maskPayload } from '../../viewmodel/mask';
 import { isNonLocalEnv, ms2 } from '../../viewmodel/server';
 import CopyButton from '../ui/CopyButton.vue';
-import { RAIL_BESIDE_WIDTH, useContainerWidth } from '../ui/use-container-width';
+import {
+  NARROW_WIDTH,
+  RAIL_BESIDE_WIDTH,
+  useContainerHeight,
+  useContainerWidth,
+} from '../ui/use-container-width';
 import EnvBanner from './EnvBanner.vue';
 import ServerEffects from './ServerEffects.vue';
 import ServerPerformance from './ServerPerformance.vue';
@@ -36,6 +41,18 @@ const ui = useUiStore();
 const masked = computed(() => ui.prefs.maskValues);
 const { width, bind } = useContainerWidth();
 const railBeside = computed(() => width.value >= RAIL_BESIDE_WIDTH);
+const { width: rootWidth, bind: bindRootWidth } = useContainerWidth();
+const { height: rootHeight, bind: bindRootHeight } = useContainerHeight();
+function bindRoot(element: Element | null): void {
+  bindRootWidth(element);
+  bindRootHeight(element);
+}
+/** Narrow, the back bar carries the title. */
+const titled = computed(() => props.showTitle && rootWidth.value >= NARROW_WIDTH);
+/** A very short pane: the summary keeps to one line, and Queries — where a
+ * problem is found — comes before Performance. */
+const SHORT_HEIGHT = 300;
+const short = computed(() => rootHeight.value < SHORT_HEIGHT);
 
 const env = computed(() => props.data.app?.env);
 const queries = computed(() => props.data.request?.queries);
@@ -69,15 +86,20 @@ const payloadJson = computed(() =>
 </script>
 
 <template>
-  <div class="flex min-h-0 min-w-0 flex-1 flex-col" data-wp-server-detail>
+  <div
+    :ref="(el) => bindRoot(el as Element | null)"
+    class="flex min-h-0 min-w-0 flex-1 flex-col"
+    data-wp-server-detail
+  >
     <EnvBanner v-if="isNonLocalEnv(env)" :env="env" />
 
     <div
-      class="flex min-h-[34px] shrink-0 flex-wrap items-center gap-x-2.5 gap-y-[5px] border-b border-border-subtle px-3 py-[7px]"
+      class="flex shrink-0 items-center gap-x-2.5 gap-y-[5px] border-b border-border-subtle px-3"
+      :class="short ? 'h-6 flex-nowrap' : 'min-h-[34px] flex-wrap py-[7px]'"
       data-wp-server-summary
     >
-      <span v-if="showTitle" class="font-mono text-body font-semibold">{{ title }}</span>
-      <span class="text-micro leading-4 text-text-muted">
+      <span v-if="titled" class="font-mono text-body font-semibold">{{ title }}</span>
+      <span class="text-micro leading-4 text-text-muted" :class="short ? 'wp-truncate' : ''">
         <template v-for="(fact, f) in facts" :key="f"
           ><template v-if="f > 0"> · </template
           ><template v-for="(part, p) in fact" :key="p"
@@ -89,7 +111,9 @@ const payloadJson = computed(() =>
         >
       </span>
       <span class="ml-auto flex items-center gap-1.5">
-        <span v-if="masked" class="text-micro text-text-muted">Copy JSON — as shown, values masked</span>
+        <span v-if="masked && !short" class="text-micro text-text-muted"
+          >Copy JSON — as shown, values masked</span
+        >
         <CopyButton
           :value="payloadJson"
           :label="masked ? 'Copy payload JSON as shown, values masked' : 'Copy payload JSON'"
@@ -110,6 +134,11 @@ const payloadJson = computed(() =>
           <ServerPerformance :data="data" rail />
           <ServerEffects :data="data" />
         </aside>
+      </template>
+      <template v-else-if="short">
+        <ServerQueries :data="data" />
+        <ServerPerformance :data="data" :rail="false" />
+        <ServerEffects :data="data" />
       </template>
       <template v-else>
         <ServerPerformance :data="data" :rail="false" />

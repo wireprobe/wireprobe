@@ -31,7 +31,9 @@ const props = defineProps<{ data: CompanionPayload; rail: boolean }>();
 
 const ui = useUiStore();
 const { width, bind } = useContainerWidth();
-const small = computed(() => width.value < NARROW_WIDTH);
+/** The rail is narrow by design and has its own grid; only a narrow COLUMN
+ * falls back to the small one. */
+const small = computed(() => !props.rail && width.value < NARROW_WIDTH);
 const grid = computed(() =>
   small.value
     ? 'grid-cols-[minmax(0,1fr)_110px_64px_74px]'
@@ -125,7 +127,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
     <template v-else>
       <div
         class="grid items-center gap-x-2 border-b border-border-subtle px-3 text-micro font-semibold tracking-[0.06em] text-text-muted uppercase"
-        :class="[grid, small ? 'h-7.5 leading-3' : 'h-5.5 whitespace-nowrap']"
+        :class="[grid, small || rail ? 'min-h-5.5 py-1 leading-3' : 'h-5.5 whitespace-nowrap']"
       >
         <span>Component</span><span>Phases</span>
         <span class="text-right">Total (ms){{ ui.serverPerfSort === 'total' && !small ? ' ↓' : '' }}</span>
@@ -163,10 +165,13 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
               @click="toggleOpen(row.key)"
             >
               <span class="wp-truncate">{{ row.component.name ?? 'component' }}</span>
-              <span v-if="row.children > 0" class="shrink-0 font-ui text-micro text-text-muted"
+              <!-- The id gives way before the name does. -->
+              <span
+                v-if="row.children > 0"
+                class="wp-truncate min-w-0 shrink-[4] font-ui text-micro text-text-muted"
                 >{{ row.children }} {{ row.children === 1 ? 'child' : 'children' }}</span
               >
-              <span v-else class="shrink-0 text-micro text-text-muted">{{
+              <span v-else class="wp-truncate min-w-0 shrink-[4] text-micro text-text-muted">{{
                 shortId(row.component.id)
               }}</span>
             </button>

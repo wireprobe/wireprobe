@@ -79,7 +79,7 @@ const emit = defineEmits<{ select: [string]; follow: [] }>();
           >
           <span v-else class="font-mono text-text-secondary">{{ row.event.phase }}</span>
         </span>
-        <span class="wp-truncate flex-1 font-mono">{{ row.title }}</span>
+        <span class="wp-truncate flex-1 font-mono" :title="row.title">{{ row.title }}</span>
         <span class="flex w-[46px] shrink-0 items-center justify-end gap-1 font-mono">
           <WpIcon
             v-if="row.warn"

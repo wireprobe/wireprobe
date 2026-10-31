@@ -10,7 +10,7 @@
  * signal, the on-page highlight heartbeat, and the auto-refresh scheduler
  * (including every one of its stop conditions).
  */
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue';
 import { AutoRefreshScheduler, MAX_CONCURRENT } from './auto-refresh';
 import CountBadge from './components/ui/CountBadge.vue';
 import MaskToggle from './components/MaskToggle.vue';
@@ -136,6 +136,18 @@ const counts = computed<Record<PanelTab, number>>(() => ({
 /** The first gated tab: locked until a companion payload is observed in this
  * document. A presence check on data, never a license check. */
 const isLocked = (tab: PanelTab): boolean => tab === 'server' && !mirror.companionObserved;
+
+// A narrow header scrolls its tabs; the active one is always kept in view,
+// or a tab chosen from elsewhere would be selected off-screen.
+watch(
+  () => ui.activeTab,
+  async (tab) => {
+    await nextTick();
+    document
+      .querySelector<HTMLElement>(`[data-wp-tab="${tab}"]`)
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  },
+);
 
 // --- theme -----------------------------------------------------------------
 
@@ -316,6 +328,7 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
                   : 'text-text-secondary hover:text-text-primary',
             ]"
             :aria-current="ui.activeTab === tab.id ? 'page' : undefined"
+            :data-wp-tab="tab.id"
             @click="ui.setTab(tab.id)"
           >
             {{ tab.label }}
