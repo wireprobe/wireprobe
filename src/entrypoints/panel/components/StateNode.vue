@@ -33,7 +33,9 @@ import { useCommandsStore } from '../stores/commands';
 import { useConnectionStore } from '../stores/connection';
 import { useUiStore } from '../stores/ui';
 import { canDispatchCommands, isEditableLeaf, parseScalarEdit } from '../viewmodel/editing';
+import { jsonText } from '../viewmodel/mask';
 import CopyButton from './ui/CopyButton.vue';
+import MaskGlyph from './ui/MaskGlyph.vue';
 import TypeBadge from './ui/TypeBadge.vue';
 import WpIcon from './ui/WpIcon.vue';
 
@@ -77,6 +79,14 @@ const draft = ref('');
 const validationError = ref<string | null>(null);
 
 const stub = computed(() => (isSerializedStub(props.value) ? props.value : null));
+/** Mask values (ADR-0002): a leaf renders as the glyph; keys, types,
+ * container sizes and stub sizes stay. Editing is off while masked, since an
+ * edit draft would prefill from the value. */
+const masked = computed(() => ui.prefs.maskValues);
+/** A stub whose label IS the value's own text (an unsupported value's preview). */
+const stubCarriesValue = computed(
+  () => stub.value?.reason === 'unsupported' && stub.value.preview !== undefined,
+);
 const alpineWire = computed(() => {
   if (typeof props.value !== 'object' || props.value === null || Array.isArray(props.value)) {
     return null;
@@ -192,6 +202,7 @@ const scalarDisplay = computed(() =>
 
 /** What the copy affordance yields: the exact mirrored value, as JSON. */
 const copyValue = computed(() => {
+  if (masked.value) return jsonText(props.value, true);
   try {
     return JSON.stringify(props.value) ?? String(props.value);
   } catch {
@@ -231,6 +242,7 @@ const cachedSize = computed(() =>
 );
 
 function beginEdit(): void {
+  if (masked.value) return;
   if (!isEditableScalar.value || typeof props.value === 'boolean') return;
   draft.value = String(props.value);
   validationError.value = null;
@@ -256,6 +268,7 @@ function cancelEdit(): void {
 }
 
 function toggleBoolean(): void {
+  if (masked.value) return;
   if (typeof props.value === 'boolean') {
     panel.set(props.componentId, props.path, !props.value);
   }
@@ -300,6 +313,7 @@ function toggleBoolean(): void {
       <span v-if="alpineWire" class="wp-truncate text-accent-text"
         >bound to Livewire #{{ alpineWire }}</span
       >
+      <MaskGlyph v-else-if="masked && stubCarriesValue" />
       <span
         v-else-if="stub"
         class="wp-truncate italic text-value-stub"
@@ -308,7 +322,8 @@ function toggleBoolean(): void {
       >
       <span v-else-if="isContainer" class="shrink-0 text-text-secondary">{{ containerLabel }}</span>
       <template v-else>
-        <span v-if="!editing" class="wp-truncate" :class="scalarClass">{{ scalarDisplay }}</span>
+        <MaskGlyph v-if="masked" />
+        <span v-else-if="!editing" class="wp-truncate" :class="scalarClass">{{ scalarDisplay }}</span>
         <span v-else class="flex shrink-0 items-center gap-1">
           <input
             v-model="draft"
@@ -356,9 +371,9 @@ function toggleBoolean(): void {
           v-if="isEditableScalar && typeof value !== 'boolean' && !editing"
           type="button"
           class="wp-focus flex h-4.5 w-4.5 cursor-default items-center justify-center rounded-control text-text-muted hover:bg-surface-hover hover:text-text-primary disabled:text-text-disabled"
-          :aria-label="`Edit ${name}`"
-          title="Edit"
-          :disabled="!canDispatch || setCommand?.status === 'pending'"
+          :aria-label="masked ? 'Edit (off while values are masked)' : `Edit ${name}`"
+          :title="masked ? 'Editing is off while values are masked' : 'Edit'"
+          :disabled="masked || !canDispatch || setCommand?.status === 'pending'"
           @click="beginEdit"
         >
           <WpIcon name="edit" :size="11" />
@@ -367,12 +382,16 @@ function toggleBoolean(): void {
           v-if="isEditableScalar && typeof value === 'boolean'"
           type="button"
           class="wp-focus wp-transition inline-flex h-4.5 shrink-0 cursor-default items-center rounded-control border border-border-strong px-1.5 text-micro text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:border-border-subtle disabled:text-text-disabled"
-          :disabled="!canDispatch || setCommand?.status === 'pending'"
+          :title="masked ? 'Editing is off while values are masked' : undefined"
+          :disabled="masked || !canDispatch || setCommand?.status === 'pending'"
           @click="toggleBoolean"
         >
           Toggle
         </button>
-        <CopyButton :value="copyValue" :label="`Copy ${name}`" />
+        <CopyButton
+          :value="copyValue"
+          :label="masked ? `Copy ${name} as shown, values masked` : `Copy ${name}`"
+        />
       </span>
 
       <!-- Inline command outcome, attached to the row it belongs to. -->

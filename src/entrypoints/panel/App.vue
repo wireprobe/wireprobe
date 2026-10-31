@@ -13,12 +13,17 @@
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
 import { AutoRefreshScheduler, MAX_CONCURRENT } from './auto-refresh';
 import CountBadge from './components/ui/CountBadge.vue';
+import MaskToggle from './components/MaskToggle.vue';
 import IconSprite from './components/ui/IconSprite.vue';
 import PulseDot from './components/ui/PulseDot.vue';
 import SegmentedControl from './components/ui/SegmentedControl.vue';
 import WpButton from './components/ui/WpButton.vue';
 import WpIcon from './components/ui/WpIcon.vue';
-import { COMPACT_HEADER_WIDTH, useContainerWidth } from './components/ui/use-container-width';
+import {
+  COMPACT_HEADER_WIDTH,
+  NARROW_WIDTH,
+  useContainerWidth,
+} from './components/ui/use-container-width';
 import { highlights, panel, watched } from './port';
 import { useCommandsStore } from './stores/commands';
 import { useConnectionStore } from './stores/connection';
@@ -27,11 +32,13 @@ import { PANEL_TABS, useUiStore, type PanelTab } from './stores/ui';
 import { applyTheme, readThemeSignal } from './theme';
 import { buildEventRows, filterEventRows } from './viewmodel/events';
 import { deriveRequestRows } from './viewmodel/requests';
+import { serverListRows } from './viewmodel/server';
 import { buildTimeline, filterTimelineRows } from './viewmodel/timeline';
 import ComponentsView from './views/ComponentsView.vue';
 import DiagnosticsView from './views/DiagnosticsView.vue';
 import EventsView from './views/EventsView.vue';
 import RequestsView from './views/RequestsView.vue';
+import ServerView from './views/ServerView.vue';
 import TimelineView from './views/TimelineView.vue';
 
 const connection = useConnectionStore();
@@ -43,6 +50,7 @@ const ui = useUiStore();
 // docked to the bottom and 400px docked to the side.
 const { width: shellWidth, bind: bindShell } = useContainerWidth();
 const compactHeader = computed(() => shellWidth.value < COMPACT_HEADER_WIDTH);
+const narrowHeader = computed(() => shellWidth.value < NARROW_WIDTH);
 
 // --- connection presentation ----------------------------------------------
 
@@ -121,8 +129,13 @@ const counts = computed<Record<PanelTab, number>>(() => ({
   events: eventCount.value,
   timeline: timelineCount.value,
   requests: requestCount.value,
+  server: serverListRows(mirror.events).length,
   diagnostics: connection.lifecycle.length,
 }));
+
+/** The first gated tab: locked until a companion payload is observed in this
+ * document. A presence check on data, never a license check. */
+const isLocked = (tab: PanelTab): boolean => tab === 'server' && !mirror.companionObserved;
 
 // --- theme -----------------------------------------------------------------
 
@@ -306,7 +319,14 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
             @click="ui.setTab(tab.id)"
           >
             {{ tab.label }}
-            <CountBadge :count="counts[tab.id]" :active="ui.activeTab === tab.id" />
+            <WpIcon
+              v-if="isLocked(tab.id)"
+              name="lock"
+              :size="11"
+              :class="ui.activeTab === tab.id ? 'text-accent-text' : 'text-text-muted'"
+              data-wp-tab-locked
+            />
+            <CountBadge v-else :count="counts[tab.id]" :active="ui.activeTab === tab.id" />
           </button>
           <span v-if="index === -1" />
         </template>
@@ -321,6 +341,7 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
           <PulseDot tone="bg-accent" :size="6" pulse />
           <template v-if="!compactHeader">auto-refreshing </template>{{ ui.autoRefreshing.length }}
         </span>
+        <MaskToggle :compact="narrowHeader" />
         <SegmentedControl
           v-if="!ui.themeFollowsDevtools"
           label="Panel theme"
@@ -338,6 +359,7 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
     <EventsView v-else-if="ui.activeTab === 'events'" />
     <TimelineView v-else-if="ui.activeTab === 'timeline'" />
     <RequestsView v-else-if="ui.activeTab === 'requests'" />
+    <ServerView v-else-if="ui.activeTab === 'server'" />
     <DiagnosticsView v-else />
   </div>
 </template>

@@ -123,7 +123,10 @@ const payloadEntries = computed(() => {
     <!-- ---------------------------------------------------------------- -->
     <template #list>
       <div class="flex shrink-0 items-center gap-2 p-2">
-        <SearchField v-model="ui.eventSearch" placeholder="Filter events…" />
+        <SearchField
+          v-model="ui.eventSearch"
+          :placeholder="ui.prefs.maskValues ? 'Filter names (values masked)' : 'Filter events…'"
+        />
         <WpButton variant="ghost" @click="clear">Clear</WpButton>
       </div>
       <div
@@ -239,7 +242,11 @@ const payloadEntries = computed(() => {
 
         <div class="flex min-h-0 flex-1">
           <section class="flex min-h-0 min-w-0 flex-1 flex-col">
-            <SectionHeader title="Payload" meta="bounded capture — values may be stubbed" />
+            <SectionHeader
+              title="Payload"
+              meta="bounded capture — values may be stubbed"
+              :masked="ui.prefs.maskValues"
+            />
             <div class="min-h-0 flex-1 overflow-auto py-1 pl-2">
               <p
                 v-if="payloadEntries.length === 0"

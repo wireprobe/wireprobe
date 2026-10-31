@@ -95,6 +95,11 @@ export const useMirrorStore = defineStore('mirror', {
     companion: null as CompanionState | null,
     queuedBatches: [] as EvtFrame[],
   }),
+  getters: {
+    /** Whether this document has carried a companion payload (M6.1 §1's
+     * observed-state rule). The gate for the Server tab, and the only one. */
+    companionObserved: (state): boolean => state.companion?.observed === true,
+  },
   actions: {
     setAnnounce(data: {
       sessionId: string;

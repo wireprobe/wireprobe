@@ -278,3 +278,98 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ------------------------------------------------------------------------
+ * Server tab (M6.3, outcome A).
+ *
+ * Phase colours are ALIASES of existing tokens, never new values: a phase is
+ * a sequence, not a category of its own, so it borrows from provenance and
+ * value types. Order is fixed; View is a hatched span at the END of Render,
+ * never a sixth peer, because it is measured inside Render and does not add
+ * to the total.
+ */
+
+:root {
+  --phase-boot: var(--color-prov-lifecycle);
+  --phase-upd: var(--color-prov-dom);
+  --phase-act: var(--color-accent);
+  --phase-ren: var(--color-prov-server);
+  --phase-deh: var(--color-value-boolean);
+}
+
+.wp-phase-mount,
+.wp-phase-hydrate {
+  background: var(--phase-boot);
+}
+.wp-phase-update {
+  background: var(--phase-upd);
+}
+.wp-phase-call {
+  background: var(--phase-act);
+}
+.wp-phase-render {
+  background: var(--phase-ren);
+}
+.wp-phase-dehydrate {
+  background: var(--phase-deh);
+}
+
+/* View: hatched over the end of Render, with a 2px panel-coloured band at
+ * the bottom so it never reads as a colour of its own. */
+.wp-view-hatch {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 2px,
+    var(--color-surface-panel) 2px 3.4px
+  );
+  box-shadow: inset 0 -2px 0 var(--color-surface-panel);
+}
+
+.wp-view-swatch {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--phase-ren) 0 2px,
+    var(--color-surface-panel) 2px 3.4px
+  );
+}
+
+/* ------------------------------------------------------------------------
+ * Mask values (ADR-0002). The glyph is a fixed-width box: three bullets,
+ * always, so it leaks no length and never reads as `—` (empty) or `null`.
+ */
+
+.wp-mask {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 14px;
+  padding: 0 4px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 2px;
+  background: var(--color-surface-inset);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: 1px;
+  vertical-align: middle;
+}
+
+.wp-mask-error {
+  border-color: var(--color-status-error-border);
+}
+
+/* The response-HTML excerpt, masked whole: a fixed-height block, so its
+ * height hints at nothing. */
+.wp-mask-block {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-surface-inset) 0 6px,
+    var(--color-surface-panel) 6px 7px
+  );
+}

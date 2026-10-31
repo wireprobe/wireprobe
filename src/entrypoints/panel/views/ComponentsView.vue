@@ -19,6 +19,7 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import IconButton from '../components/ui/IconButton.vue';
 import SearchField from '../components/ui/SearchField.vue';
 import SectionHeader from '../components/ui/SectionHeader.vue';
+import { maskJson } from '../viewmodel/mask';
 import SplitPane from '../components/ui/SplitPane.vue';
 import StackedSplit from '../components/ui/StackedSplit.vue';
 import TextInput from '../components/ui/TextInput.vue';
@@ -141,6 +142,8 @@ const canDispatch = computed(() => canDispatchCommands(connection.status, connec
 
 const stateJson = computed(() => {
   if (!selected.value) return '';
+  // Copy copies what is shown (M6.3 decision C).
+  if (ui.prefs.maskValues) return JSON.stringify(maskJson(selected.value.state), null, 2);
   try {
     return JSON.stringify(selected.value.state, null, 2);
   } catch {
@@ -438,7 +441,11 @@ function callMethod(): void {
           <div class="mt-1 flex flex-wrap items-center gap-2">
             <span class="wp-truncate font-mono text-micro text-text-muted">{{ selected.id }}</span>
             <CopyButton :value="selected.id" label="Copy component id" />
-            <CopyButton :value="stateJson" label="Copy state JSON" text="Copy state JSON" />
+            <CopyButton
+              :value="stateJson"
+              :label="ui.prefs.maskValues ? 'Copy state JSON as shown, values masked' : 'Copy state JSON'"
+              :text="ui.prefs.maskValues ? 'Copy state JSON — as shown, masked' : 'Copy state JSON'"
+            />
           </div>
 
           <p

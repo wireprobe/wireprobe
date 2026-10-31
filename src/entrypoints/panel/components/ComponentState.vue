@@ -51,7 +51,7 @@ const meta = computed(
 </script>
 
 <template>
-  <SectionHeader title="State" :meta="meta">
+  <SectionHeader title="State" :meta="meta" :masked="ui.prefs.maskValues">
     <!-- Never a chip: a filled chip in a section header reads as a status
          outcome, and these values have no outcome yet. -->
     <span
@@ -61,10 +61,16 @@ const meta = computed(
       >· {{ uncommitted.values }} uncommitted
       {{ uncommitted.values === 1 ? 'value' : 'values' }}</span
     >
+    <span
+      v-if="ui.prefs.maskValues"
+      class="wp-truncate text-micro font-normal text-text-muted"
+      data-wp-edit-off
+      >editing is off while values are masked</span
+    >
     <span class="ml-auto flex items-center gap-1">
       <SearchField
         v-model="ui.stateFilter"
-        placeholder="Filter properties…"
+        :placeholder="ui.prefs.maskValues ? 'Filter names (values masked)' : 'Filter properties…'"
         width="w-40"
       />
       <!-- Not the header's Refresh: that one COMMITS, and committing sends the

@@ -87,7 +87,7 @@ watch(
 </script>
 
 <template>
-  <SectionHeader title="Alpine scopes" :meta="meta">
+  <SectionHeader title="Alpine scopes" :meta="meta" :masked="ui.prefs.maskValues">
     <!-- Shut the section to its header and give every pixel back to State —
          the "not looking at Alpine right now" state, one click away. -->
     <button
@@ -103,7 +103,7 @@ watch(
     <span v-if="!ui.prefs.alpineCollapsed" class="ml-auto flex items-center gap-1">
       <SearchField
         v-model="ui.alpineFilter"
-        placeholder="Filter scopes and keys…"
+        :placeholder="ui.prefs.maskValues ? 'Filter scopes and keys (values masked)' : 'Filter scopes and keys…'"
         width="w-40"
       />
       <IconButton

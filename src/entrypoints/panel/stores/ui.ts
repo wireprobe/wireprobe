@@ -29,14 +29,20 @@ import {
 import { defaultCollapsedKeys, scopeKeyOfExpansionPath } from '../viewmodel/alpine';
 import { statePathExists } from '../viewmodel/state-paths';
 import type { Theme } from '../theme';
+import type { PerformanceSort } from '../viewmodel/server';
 
-export type PanelTab = 'components' | 'events' | 'timeline' | 'requests' | 'diagnostics';
+/** The Server tab's query order: slowest first, most executed first, or
+ * execution order (`first_seq`), which puts a loop back among its neighbours. */
+export type QuerySort = 'time' | 'count' | 'order';
+
+export type PanelTab = 'components' | 'events' | 'timeline' | 'requests' | 'server' | 'diagnostics';
 
 export const PANEL_TABS: { id: PanelTab; label: string }[] = [
   { id: 'components', label: 'Components' },
   { id: 'events', label: 'Events' },
   { id: 'timeline', label: 'Timeline' },
   { id: 'requests', label: 'Requests' },
+  { id: 'server', label: 'Server' },
   { id: 'diagnostics', label: 'Diagnostics' },
 ];
 
@@ -53,6 +59,12 @@ export const useUiStore = defineStore('ui', {
     selectedComponentId: null as string | null,
     selectedRequestId: null as string | null,
     selectedEventKey: null as string | null,
+    /** The payload the Server tab was pinned to; null = follow the newest. */
+    selectedServerKey: null as string | null,
+    serverQuerySort: 'time' as QuerySort,
+    serverPerfSort: 'total' as PerformanceSort,
+    /** Performance rows folded to their parent, by component id. */
+    collapsedServerComponents: [] as string[],
     /** Expanded state-tree paths per component id. Null prototype: ids are
      * page-controlled, and a `wire:id="__proto__"` must not reach the
      * Object.prototype setter through the reactive proxy. */
@@ -136,6 +148,20 @@ export const useUiStore = defineStore('ui', {
     },
     selectRequest(requestId: string | null) {
       this.selectedRequestId = requestId;
+    },
+    selectServerPayload(key: string | null) {
+      this.selectedServerKey = key;
+    },
+    setServerQuerySort(sort: QuerySort) {
+      this.serverQuerySort = sort;
+    },
+    setServerPerfSort(sort: PerformanceSort) {
+      this.serverPerfSort = sort;
+    },
+    toggleServerComponent(componentId: string) {
+      this.collapsedServerComponents = this.collapsedServerComponents.includes(componentId)
+        ? this.collapsedServerComponents.filter((id) => id !== componentId)
+        : [...this.collapsedServerComponents, componentId];
     },
     selectEvent(key: string | null) {
       this.selectedEventKey = key;

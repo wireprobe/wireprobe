@@ -17,6 +17,8 @@ import { computed, ref } from 'vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import FilterChip from '../components/ui/FilterChip.vue';
 import ProvenanceBadge from '../components/ui/ProvenanceBadge.vue';
+import MaskedText from '../components/ui/MaskedText.vue';
+import MaskTag from '../components/ui/MaskTag.vue';
 import SearchField from '../components/ui/SearchField.vue';
 import SegmentedControl from '../components/ui/SegmentedControl.vue';
 import SelectChip from '../components/ui/SelectChip.vue';
@@ -27,6 +29,7 @@ import { docsUrl } from '../docs';
 import { useMirrorStore } from '../stores/mirror';
 import { TIMELINE_KINDS, useUiStore } from '../stores/ui';
 import { duration, shortId, timestamp } from '../viewmodel/format';
+import { jsonText } from '../viewmodel/mask';
 import {
   buildTimeline,
   filterTimelineRows,
@@ -37,6 +40,8 @@ import {
 
 const mirror = useMirrorStore();
 const ui = useUiStore();
+/** Mask values (ADR-0002): details and params render masked, at render only. */
+const masked = computed(() => ui.prefs.maskValues);
 const now = ref(Date.now());
 
 const filters = computed(() => ({
@@ -109,7 +114,12 @@ const rowTime = (row: TimelineRow): number | null => {
         :options="componentOptions"
         @update:model-value="ui.timelineComponentFilter = $event === '' ? null : $event"
       />
-      <SearchField v-model="ui.timelineSearch" placeholder="Filter…" width="w-64" />
+      <SearchField
+        v-model="ui.timelineSearch"
+        :placeholder="masked ? 'Filter names (values masked)' : 'Filter…'"
+        width="w-64"
+      />
+      <MaskTag v-if="masked" />
       <span class="ml-auto flex items-center gap-1.5">
         <SegmentedControl
           label="Timestamp format"
@@ -198,9 +208,9 @@ const rowTime = (row: TimelineRow): number | null => {
                 <span class="wp-truncate text-micro text-text-muted"
                   >{{ row.target }} · {{ row.componentName }}</span
                 >
-                <span class="wp-truncate font-mono text-micro text-text-secondary">{{
-                  JSON.stringify(row.detail)
-                }}</span>
+                <span class="wp-truncate font-mono text-micro text-text-secondary"
+                  ><MaskedText :text="jsonText(row.detail, masked)" :masked="masked"
+                /></span>
               </template>
 
               <template v-else-if="row.kind === 'lifecycle'">
@@ -231,10 +241,10 @@ const rowTime = (row: TimelineRow): number | null => {
                 <StatusChip :tone="action.status" compact />
                 <span class="wp-truncate font-mono text-small"
                   >{{ action.method || '(unknown)'
-                  }}{{
-                    action.params === undefined ? '()' : `(${JSON.stringify(action.params).slice(1, -1)})`
-                  }}</span
-                >
+                  }}<MaskedText
+                    :text="action.params === undefined ? '()' : `(${jsonText(action.params, masked).slice(1, -1)})`"
+                    :masked="masked"
+                /></span>
                 <span class="shrink-0 font-mono text-micro text-text-muted">{{
                   shortId(action.actionId)
                 }}</span>
@@ -261,8 +271,9 @@ const rowTime = (row: TimelineRow): number | null => {
             >
               <span />
               <span class="wp-truncate pl-[22px] font-mono text-micro text-text-muted"
-                >↳ dispatched {{ dispatch.name }} {{ JSON.stringify(dispatch.params) }}</span
-              >
+                >↳ dispatched {{ dispatch.name }}
+                <MaskedText :text="jsonText(dispatch.params, masked)" :masked="masked"
+              /></span>
               <span />
             </div>
 

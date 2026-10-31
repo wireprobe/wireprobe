@@ -27,7 +27,10 @@ import SectionHeader from '../components/ui/SectionHeader.vue';
 import SplitPane from '../components/ui/SplitPane.vue';
 import StatusChip from '../components/ui/StatusChip.vue';
 import type { StatusTone } from '../components/ui/types';
+import MaskedText from '../components/ui/MaskedText.vue';
+import MaskGlyph from '../components/ui/MaskGlyph.vue';
 import WpIcon from '../components/ui/WpIcon.vue';
+import { REDACTED_HEADER_VALUE } from '../../../shared/requests/constants';
 import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
 import { absoluteTimeMs, bytes, duration, shortId } from '../viewmodel/format';
@@ -50,6 +53,9 @@ import {
 
 const mirror = useMirrorStore();
 const ui = useUiStore();
+/** Mask values (ADR-0002) — every captured value below renders masked; the
+ * request line, sizes, names and paths stay. */
+const masked = computed(() => ui.prefs.maskValues);
 const now = ref(Date.now());
 
 /**
@@ -145,7 +151,7 @@ const headerNotices = computed(
 /** Dispatched events across every returned entry for one component. */
 function dispatchedFor(row: RequestRow, componentId: string | undefined): string[] {
   return returnedFor(row, componentId).flatMap((returned) =>
-    dispatchedEventLines(returned.effects),
+    dispatchedEventLines(returned.effects, masked.value),
   );
 }
 
@@ -375,6 +381,7 @@ const DIFF_CLASS = {
             <SectionHeader
               title="Components in this request"
               :meta="String(selected.start?.entries.length ?? 0)"
+              :masked="masked"
             />
             <div class="px-2.5 py-2" :class="railBeside ? 'min-h-0 flex-1 overflow-auto' : ''">
               <!-- Positional keys: entry lists are immutable snapshots per
@@ -414,13 +421,13 @@ const DIFF_CLASS = {
                       Updates
                     </p>
                     <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
-                      <p v-if="updateLines(entry.updates).length === 0" class="text-text-muted">—</p>
+                      <p v-if="updateLines(entry.updates, masked).length === 0" class="text-text-muted">—</p>
                       <p
-                        v-for="(line, i) in updateLines(entry.updates)"
+                        v-for="(line, i) in updateLines(entry.updates, masked)"
                         :key="i"
                         class="wp-truncate text-text-secondary"
                       >
-                        {{ line }}
+                        <MaskedText :text="line" :masked="masked" />
                       </p>
                     </div>
                   </div>
@@ -429,13 +436,13 @@ const DIFF_CLASS = {
                       Calls · method + params
                     </p>
                     <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
-                      <p v-if="callLines(entry.calls).length === 0" class="text-text-muted">—</p>
+                      <p v-if="callLines(entry.calls, masked).length === 0" class="text-text-muted">—</p>
                       <p
-                        v-for="(line, i) in callLines(entry.calls)"
+                        v-for="(line, i) in callLines(entry.calls, masked)"
                         :key="i"
                         class="wp-truncate text-text-secondary"
                       >
-                        {{ line }}
+                        <MaskedText :text="line" :masked="masked" />
                       </p>
                     </div>
                   </div>
@@ -463,7 +470,7 @@ const DIFF_CLASS = {
                         :key="i"
                         class="wp-truncate text-text-secondary"
                       >
-                        {{ line }}
+                        <MaskedText :text="line" :masked="masked" />
                       </p>
                     </div>
                   </div>
@@ -546,6 +553,7 @@ const DIFF_CLASS = {
               <SectionHeader
                 title="Request headers"
                 :meta="String(selected.start?.headers.length ?? 0)"
+                :masked="masked"
               />
               <!-- Two-up once there is room; the rail's 340px keeps it 1-up. -->
               <div
@@ -563,21 +571,26 @@ const DIFF_CLASS = {
                   class="flex gap-1.5 font-mono text-micro"
                 >
                   <span class="shrink-0 text-text-secondary">{{ header.name }}:</span>
-                  <span class="wp-truncate text-text-primary">{{ header.value }}</span>
+                  <!-- The capture's own redaction marker is structure, not a
+                       value, and stays visible while masked. -->
+                  <MaskGlyph v-if="masked && header.value !== REDACTED_HEADER_VALUE" />
+                  <span v-else class="wp-truncate text-text-primary">{{ header.value }}</span>
                 </p>
               </div>
 
               <template v-if="redirects.length > 0 || downloads.length > 0">
-                <SectionHeader title="Response effects" />
+                <SectionHeader title="Response effects" :masked="masked" />
                 <div class="flex flex-col gap-1 px-2.5 py-1.5">
                   <CalloutBanner v-for="(redirect, i) in redirects" :key="`r${i}`" tone="info">
                     A redirect was returned:
-                    <span class="font-mono">{{ redirect.url }}</span>
+                    <MaskGlyph v-if="masked" />
+                    <span v-else class="font-mono">{{ redirect.url }}</span>
                     <span v-if="redirect.viaNavigate" class="text-text-muted"> · via navigate</span>
                   </CalloutBanner>
                   <CalloutBanner v-for="(download, i) in downloads" :key="`d${i}`" tone="info">
                     A file download was returned:
-                    <span class="font-mono">{{ download.name ?? '(unnamed)' }}</span>
+                    <MaskGlyph v-if="masked && download.name !== undefined" />
+                    <span v-else class="font-mono">{{ download.name ?? '(unnamed)' }}</span>
                     <span v-if="download.contentType" class="text-text-muted">
                       · {{ download.contentType }}</span
                     >
@@ -589,8 +602,11 @@ const DIFF_CLASS = {
                 <!-- The label names the excerpt whenever the capture was
                      bounded: a paste that ends mid-tag should not have been
                      offered as "the response HTML". -->
-                <SectionHeader title="Response HTML">
+                <SectionHeader title="Response HTML" :masked="masked">
+                  <!-- Masked, the excerpt is not shown, so there is nothing
+                       of it to copy (copy copies what is shown). -->
                   <CopyButton
+                    v-if="!masked"
                     :value="htmlExcerptText"
                     :label="htmlTruncated ? 'Copy the captured HTML excerpt' : 'Copy the response HTML'"
                     class="ml-auto"
@@ -608,7 +624,23 @@ const DIFF_CLASS = {
                   </p>
                   <!-- Markup, so it soft-wraps: a horizontal scrollbar on a
                        fragment you are trying to read is not a reading surface. -->
+                  <!-- Masked: replaced WHOLE by a fixed-height block — the
+                       markup carries rendered values, and its height would
+                       hint at them. The size line above stays. -->
+                  <div
+                    v-if="masked"
+                    class="wp-mask-block mt-1 flex flex-col items-center gap-1 rounded-control border border-border-strong px-2 py-3.5 text-small text-text-muted"
+                    data-wp-html-masked
+                  >
+                    <MaskGlyph />
+                    <span v-if="htmlTruncated"
+                      >Response HTML masked — {{ bytes(htmlExcerptBytes) }} excerpt of
+                      {{ bytes(htmlTotalBytes) }}</span
+                    >
+                    <span v-else>Response HTML masked — {{ bytes(htmlTotalBytes) }}</span>
+                  </div>
                   <pre
+                    v-else
                     class="mt-1 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-control bg-surface-inset px-2 py-1.5 font-mono text-micro leading-[1.55] text-text-secondary"
                     :class="railBeside ? 'max-h-64' : ''"
                     >{{ htmlExcerptEntry.htmlExcerpt }}</pre

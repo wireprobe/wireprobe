@@ -8,7 +8,7 @@ export const ICON_NAMES = [
   'search', 'cr', 'cd', 'copy', 'refresh', 'locate', 'corners', 'expand',
   'collapse', 'check', 'x', 'warn', 'clock', 'skip', 'stop', 'dot', 'quest',
   'server', 'dom', 'flag', 'edit', 'back', 'info', 'layers', 'link', 'grip',
-  'probe',
+  'probe', 'lock', 'eye', 'eyeoff', 'repeat', 'pin', 'arrow',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
