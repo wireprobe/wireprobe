@@ -231,6 +231,9 @@ export const useUiStore = defineStore('ui', {
     isTimelineKindOn(kind: TimelineKind): boolean {
       return this.prefs.timelineKinds.includes(kind);
     },
+    setMaskValues(on: boolean) {
+      this.setPref('maskValues', on);
+    },
     setShowLifecycleEvents(show: boolean) {
       this.setPref('showLifecycleEvents', show);
     },

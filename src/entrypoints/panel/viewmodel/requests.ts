@@ -12,6 +12,7 @@ import type {
 } from '../../../protocol';
 import { REQUEST_SIZE_WARNING_BYTES } from '../../../shared/requests/constants';
 import { isSerializedStub, joinPath } from '../../../shared/serialization';
+import { jsonText, MASK_GLYPH } from './mask';
 
 export interface RequestRow {
   requestId: string;
@@ -164,8 +165,14 @@ export function diffRequestRow(row: RequestRow): ComponentRequestDiff[] {
 
 const MAX_LINES = 200;
 
-const scalar = (value: JsonValue): string => {
+/** One value as a line shows it. Masked, a stub keeps its type and size and
+ * loses its preview; everything else is the glyph. */
+const scalar = (value: JsonValue, masked = false): string => {
+  if (masked && !isSerializedStub(value)) {
+    return typeof value === 'object' && value !== null ? jsonText(value, true) : MASK_GLYPH;
+  }
   if (isSerializedStub(value)) {
+    if (masked && value.reason === 'unsupported') return MASK_GLYPH;
     switch (value.reason) {
       case 'size':
         return `[${value.type} capped — ${value.size} bytes]`;
@@ -193,7 +200,7 @@ const scalar = (value: JsonValue): string => {
 /** `manifest.0.qty = 14` — one line per changed leaf the client sent up. An
  * empty updates bag yields no lines at all: the block then reads "—", which
  * is the truth, rather than a `(root)` line that says nothing. */
-export function updateLines(updates: JsonValue | undefined): string[] {
+export function updateLines(updates: JsonValue | undefined, masked = false): string[] {
   if (updates === undefined) return [];
   if (
     typeof updates === 'object' &&
@@ -217,22 +224,25 @@ export function updateLines(updates: JsonValue | undefined): string[] {
       }
       return;
     }
-    lines.push(`${path || '(root)'} = ${scalar(value)}`);
+    lines.push(`${path || '(root)'} = ${scalar(value, masked)}`);
   };
   walk(updates, '');
   return lines;
 }
 
 /** `jettison(3)` — method plus its captured arguments. */
-export function callLines(calls: readonly { method: string; params: JsonValue }[] | undefined): string[] {
+export function callLines(
+  calls: readonly { method: string; params: JsonValue }[] | undefined,
+  masked = false,
+): string[] {
   if (!calls) return [];
   return calls.slice(0, MAX_LINES).map((call) => {
     const params = call.params;
     const args = Array.isArray(params)
-      ? params.map(scalar).join(', ')
+      ? params.map((param) => scalar(param, masked)).join(', ')
       : params === undefined || params === null
         ? ''
-        : scalar(params);
+        : scalar(params, masked);
     return `${call.method}(${args})`;
   });
 }
@@ -280,7 +290,7 @@ const morphFragmentStub = (bytes: number): JsonValue => ({
 });
 
 /** `beacon-pinged {pings: 4}` — read straight off the captured effect. */
-export function dispatchedEventLines(effects: JsonRecord | undefined): string[] {
+export function dispatchedEventLines(effects: JsonRecord | undefined, masked = false): string[] {
   const dispatches = effects?.['dispatches'];
   if (!Array.isArray(dispatches)) return [];
   const lines: string[] = [];
@@ -290,18 +300,14 @@ export function dispatchedEventLines(effects: JsonRecord | undefined): string[] 
     const name = record['name'];
     if (typeof name !== 'string') continue;
     const params = record['params'];
-    lines.push(params === undefined ? name : `${name} ${summarizeParams(params)}`);
+    lines.push(params === undefined ? name : `${name} ${summarizeParams(params, masked)}`);
     if (lines.length >= MAX_LINES) break;
   }
   return lines;
 }
 
-function summarizeParams(params: JsonValue): string {
-  try {
-    return JSON.stringify(params) ?? '';
-  } catch {
-    return '';
-  }
+function summarizeParams(params: JsonValue, masked: boolean): string {
+  return jsonText(params, masked);
 }
 
 /** Slow past a panel-local threshold — presentation only, no protocol change. */

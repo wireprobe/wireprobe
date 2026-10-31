@@ -52,6 +52,12 @@ export interface PanelPrefs {
   timelineKinds: TimelineKind[];
   /** Slow-request indicator threshold — presentation only, no protocol change. */
   slowRequestMs: number;
+  /**
+   * Mask values (ADR-0002): every captured leaf value renders as the mask
+   * glyph. Applied at render only — nothing about it reaches the agent, the
+   * protocol or the buffer, so turning it off reveals what is already here.
+   */
+  maskValues: boolean;
 }
 
 export const DEFAULT_PREFS: PanelPrefs = {
@@ -72,6 +78,7 @@ export const DEFAULT_PREFS: PanelPrefs = {
   // a page load fires seven of them before anything interesting happens.
   timelineKinds: TIMELINE_KINDS.filter((kind) => kind !== 'lifecycle'),
   slowRequestMs: 1000,
+  maskValues: false,
 };
 
 /** Bounds keep a hand-edited or corrupted store from producing a broken UI. */
@@ -117,6 +124,9 @@ export function coercePrefs(raw: unknown): PanelPrefs {
   }
   if (typeof source['showLifecycleEvents'] === 'boolean') {
     next.showLifecycleEvents = source['showLifecycleEvents'];
+  }
+  if (typeof source['maskValues'] === 'boolean') {
+    next.maskValues = source['maskValues'];
   }
 
   const kinds = source['timelineKinds'];
