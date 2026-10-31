@@ -22,6 +22,11 @@ import { canDispatchCommands } from '../viewmodel/editing';
 import { filterStateTree } from '../viewmodel/state-filter';
 import type { UncommittedMarks } from '../viewmodel/uncommitted';
 import StateNode from './StateNode.vue';
+import ValidationLines from './ValidationLines.vue';
+import EnvBanner from './server/EnvBanner.vue';
+import { useMirrorStore } from '../stores/mirror';
+import { attachValidation, latestValidation } from '../viewmodel/validation';
+import { isNonLocalEnv } from '../viewmodel/server';
 import IconButton from './ui/IconButton.vue';
 import SearchField from './ui/SearchField.vue';
 import SectionHeader from './ui/SectionHeader.vue';
@@ -33,6 +38,22 @@ const props = defineProps<{
 
 const ui = useUiStore();
 const connection = useConnectionStore();
+const mirror = useMirrorStore();
+
+/**
+ * Validation errors from the newest companion payload that reported this
+ * component (decision H). No companion, no section — not an empty shell.
+ */
+const validation = computed(() => {
+  if (!mirror.companionObserved) return null;
+  const latest = latestValidation(mirror.events, props.component.id);
+  if (latest === null || latest.entries.length === 0) return null;
+  return {
+    ...attachValidation(props.component.state, latest.entries, latest.truncated),
+    count: latest.entries.length,
+  };
+});
+const serverEnv = computed(() => mirror.companion?.app?.env);
 
 const canDispatch = computed(() => canDispatchCommands(connection.status, connection.syncing));
 
@@ -51,7 +72,16 @@ const meta = computed(
 </script>
 
 <template>
+  <EnvBanner v-if="validation && isNonLocalEnv(serverEnv)" :env="serverEnv" />
   <SectionHeader title="State" :meta="meta" :masked="ui.prefs.maskValues">
+    <span
+      v-if="validation"
+      class="shrink-0 text-micro text-status-error-text"
+      title="Validation errors the companion reported for this component's last request"
+      data-wp-validation-count
+      >· {{ validation.count }} validation
+      {{ validation.count === 1 ? 'error' : 'errors' }}{{ validation.truncated ? ' listed' : '' }}</span
+    >
     <!-- Never a chip: a filled chip in a section header reads as a status
          outcome, and these values have no outcome yet. -->
     <span
@@ -130,6 +160,17 @@ const meta = computed(
       filter.
     </p>
 
+    <!-- Keys that name no property (a computed name, a custom key), under
+         their own key, at the top — never dropped. -->
+    <div
+      v-if="validation && validation.unmatched.length > 0"
+      class="mb-1 mr-2 px-1"
+      data-wp-validation-unmatched
+    >
+      <p class="text-micro text-text-muted">validation · keys with no matching property</p>
+      <ValidationLines :entries="validation.unmatched" :masked="ui.prefs.maskValues" show-key />
+    </div>
+
     <StateNode
       v-for="[key, value] in visible"
       :key="key"
@@ -140,6 +181,7 @@ const meta = computed(
       :badges="component.badges"
       :depth="0"
       :uncommitted="uncommitted?.counts"
+      :validation="validation?.byPath"
       :filter="filter ?? undefined"
     />
   </div>

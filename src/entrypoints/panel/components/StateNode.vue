@@ -25,7 +25,7 @@
  * shifts sideways the moment someone starts typing.
  */
 import { computed, ref } from 'vue';
-import { ALPINE_WIRE_MARKER, type JsonValue } from '../../../protocol';
+import { ALPINE_WIRE_MARKER, type CompanionValidationEntry, type JsonValue } from '../../../protocol';
 import { isInspectableStub, isSerializedStub, joinPath } from '../../../shared/serialization';
 import type { StateFilter } from '../viewmodel/state-filter';
 import { panel } from '../port';
@@ -36,6 +36,7 @@ import { canDispatchCommands, isEditableLeaf, parseScalarEdit } from '../viewmod
 import { jsonText } from '../viewmodel/mask';
 import CopyButton from './ui/CopyButton.vue';
 import MaskGlyph from './ui/MaskGlyph.vue';
+import ValidationLines from './ValidationLines.vue';
 import TypeBadge from './ui/TypeBadge.vue';
 import WpIcon from './ui/WpIcon.vue';
 
@@ -69,6 +70,8 @@ const props = withDefaults(defineProps<{
    * on demand — which is also what suppresses the gutter there.
    */
   uncommitted?: ReadonlyMap<string, number>;
+  /** Validation errors by the state path they attach to (M6.3 decision H). */
+  validation?: ReadonlyMap<string, CompanionValidationEntry[]>;
 }>(), { editable: true, allowInspect: true, readInspectionCache: true });
 
 const ui = useUiStore();
@@ -412,6 +415,13 @@ function toggleBoolean(): void {
       </span>
     </div>
 
+    <ValidationLines
+      v-if="validation?.get(path)"
+      class="pl-4"
+      :entries="validation.get(path)!"
+      :masked="masked"
+      :show-key="validation.get(path)!.some((entry) => entry.key !== path)"
+    />
     <p
       v-if="validationError"
       class="flex items-center gap-1 pl-4 font-ui text-micro text-status-error-text"
@@ -465,6 +475,7 @@ function toggleBoolean(): void {
         :editable="editable"
         :allow-inspect="allowInspect"
         :uncommitted="uncommitted"
+        :validation="validation"
         :scope="scope"
         :filter="filter"
       />
