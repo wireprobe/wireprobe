@@ -1,1 +1,115 @@
-<template><div /></template>
+<script setup lang="ts">
+/**
+ * The Server tab (M6.3 §1, outcome A — "Columns").
+ *
+ * Locked until this document carries a companion payload — the first gated
+ * tab, gated by a store getter on data presence. Unlocked, it is a
+ * master-detail over the document's payloads: newest first, following the
+ * newest until one is picked, then staying (ADR-0008). A full page load
+ * clears the list with the observed state; a `wire:navigate` swap does not.
+ */
+import { computed, ref, watch } from 'vue';
+import EmptyState from '../components/ui/EmptyState.vue';
+import SplitPane from '../components/ui/SplitPane.vue';
+import ServerDetail from '../components/server/ServerDetail.vue';
+import ServerList from '../components/server/ServerList.vue';
+import ServerLocked from '../components/server/ServerLocked.vue';
+import { useListNav } from '../components/ui/use-list-nav';
+import { useMirrorStore } from '../stores/mirror';
+import { useUiStore } from '../stores/ui';
+import { selectedServerRow, serverListRows } from '../viewmodel/server';
+
+const mirror = useMirrorStore();
+const ui = useUiStore();
+
+/** The list column's width — fixed: the tab adds no pref beyond the mask. */
+const listWidth = ref(280);
+
+const rows = computed(() => serverListRows(mirror.events));
+const selected = computed(() => selectedServerRow(rows.value, ui.selectedServerKey));
+const following = computed(
+  () => ui.selectedServerKey === null || !rows.value.some((row) => row.key === ui.selectedServerKey),
+);
+
+const title = computed(() => {
+  const row = selected.value;
+  if (row === null) return '';
+  return row.event.phase === 'boot' ? 'page load' : `update · ${row.title}`;
+});
+
+/** Narrow: the list is a page of its own until a row is opened. */
+const showList = ref(false);
+function pick(key: string): void {
+  ui.selectServerPayload(key);
+  showList.value = false;
+}
+
+// A pick that no longer exists (a full load replaced the list) is dropped,
+// so the detail goes back to following.
+watch(rows, (next) => {
+  if (ui.selectedServerKey !== null && !next.some((row) => row.key === ui.selectedServerKey)) {
+    ui.selectServerPayload(null);
+  }
+});
+
+const nav = useListNav({
+  keys: () => rows.value.map((row) => row.key),
+  active: () => selected.value?.key ?? null,
+  activate: (key) => ui.selectServerPayload(key),
+});
+</script>
+
+<template>
+  <ServerLocked v-if="!mirror.companionObserved" />
+  <SplitPane
+    v-else
+    label="Server"
+    :model-value="listWidth"
+    :has-selection="selected !== null && !showList"
+    @update:model-value="listWidth = $event"
+    @back="showList = true"
+  >
+    <template #crumb>
+      <span class="wp-truncate font-mono text-body font-semibold">{{ title }}</span>
+      <span
+        v-if="following"
+        class="ml-auto mr-1 inline-flex h-4 shrink-0 items-center rounded-badge border border-accent px-[5px] text-micro text-accent-text"
+        >following newest</span
+      >
+    </template>
+
+    <template #list>
+      <ServerList
+        :rows="rows"
+        :selected-key="selected?.key ?? null"
+        :following="following"
+        :on-keydown="nav.onKeydown"
+        :tab-index-of="nav.tabIndex"
+        @select="pick"
+        @follow="ui.selectServerPayload(null)"
+      />
+      <EmptyState
+        v-if="rows.length === 0"
+        icon="layers"
+        title="No payloads retained"
+        body="A companion response was observed on this page, but its payloads have left the panel's history. The next request adds one here."
+      />
+    </template>
+
+    <template #detail>
+      <EmptyState
+        v-if="selected === null"
+        icon="layers"
+        title="No payload to show"
+        body="The next page load or Livewire request that carries companion data appears here."
+      />
+      <ServerDetail
+        v-else
+        :key="selected.key"
+        :data="selected.event.data"
+        :ts="selected.event.ts"
+        :title="title"
+      />
+    </template>
+  </SplitPane>
+</template>

@@ -25,6 +25,8 @@ import type {
   CompanionComponent,
   CompanionDataEvent,
   CompanionLifecyclePhase,
+  CompanionNote,
+  CompanionOrigin,
   CompanionPayload,
   CompanionQueryRow,
   CompanionTimings,
@@ -294,3 +296,151 @@ export function signedBytes(value: number): string {
 /** Milliseconds as the Server tab prints them: two decimals, no unit in a
  * column whose header names it. */
 export const ms2 = (value: number): string => value.toFixed(2);
+
+// ---------------------------------------------------------------------------
+// Queries: groups, sorting, the cross-component block
+
+export type QuerySortKey = 'time' | 'count' | 'order';
+
+export interface QueryRowItem {
+  key: string;
+  row: CompanionQueryRow;
+  label: RowLabel | null;
+}
+
+export interface QueryGroupItem {
+  key: string;
+  /** Component name, or null for the request-level group. */
+  name: string | null;
+  componentId: string | null;
+  rows: QueryRowItem[];
+  /** The component's lists were cut to a cap (queries, validation or effects). */
+  truncated: boolean;
+}
+
+const sorters: Record<QuerySortKey, (a: CompanionQueryRow, b: CompanionQueryRow) => number> = {
+  time: (a, b) => b.time_ms - a.time_ms || a.first_seq - b.first_seq,
+  count: (a, b) => b.count - a.count || a.first_seq - b.first_seq,
+  order: (a, b) => a.first_seq - b.first_seq,
+};
+
+/** The row's stable key: its place in the payload, never its sort position. */
+export const queryRowKey = (group: string, index: number): string => `${group}:${index}`;
+
+/**
+ * Component groups in payload order, then the request-level group. Sorting
+ * reorders rows INSIDE each group; it never moves a row between groups.
+ */
+export function queryGroupItems(data: CompanionPayload, sort: QuerySortKey): QueryGroupItem[] {
+  const build = (rows: CompanionQueryRow[], group: string): QueryRowItem[] =>
+    rows
+      .map((row, index) => ({ key: queryRowKey(group, index), row, label: rowLabel(row) }))
+      .sort((a, b) => sorters[sort](a.row, b.row));
+  const groups: QueryGroupItem[] = (data.components ?? []).map((component, index) => ({
+    key: `c${index}`,
+    name: component.name ?? 'component',
+    componentId: component.id,
+    rows: build(component.queries ?? [], `c${index}`),
+    truncated: component.truncated === true,
+  }));
+  if ((data.queries ?? []).length > 0) {
+    groups.push({
+      key: 'request',
+      name: null,
+      componentId: null,
+      rows: build(data.queries!, 'request'),
+      truncated: data.request?.truncated === true,
+    });
+  }
+  return groups;
+}
+
+export interface AcrossMatch {
+  groupKey: string;
+  rowKey: string;
+  componentId: string;
+  name: string;
+  parentName: string | null;
+  row: CompanionQueryRow;
+}
+
+/** Same shape, by the collector's own key: `sql`, or for a statement it
+ * withheld, the table and the reason. */
+const sameShape = (entry: CompanionAcrossEntry, row: CompanionQueryRow): boolean =>
+  entry.sql !== undefined
+    ? row.sql === entry.sql
+    : row.sql === undefined && row.withheld !== undefined && row.table === entry.table && row.withheld === entry.withheld;
+
+/** The component rows an across entry ran in, found among the rows the panel
+ * already has — matched, never recounted. */
+export function acrossMatches(data: CompanionPayload, entry: CompanionAcrossEntry): AcrossMatch[] {
+  const components = data.components ?? [];
+  const names = new Map(components.map((c) => [c.id, c.name ?? 'component']));
+  const out: AcrossMatch[] = [];
+  components.forEach((component, index) => {
+    (component.queries ?? []).forEach((row, r) => {
+      if (!sameShape(entry, row)) return;
+      out.push({
+        groupKey: `c${index}`,
+        rowKey: queryRowKey(`c${index}`, r),
+        componentId: component.id,
+        name: component.name ?? 'component',
+        parentName: component.parent !== undefined ? (names.get(component.parent) ?? null) : null,
+        row,
+      });
+    });
+  });
+  return out;
+}
+
+/** `…/ShipLog.php:29` is drawn by CSS; this is the full text it cuts. */
+export function originText(origin: CompanionOrigin | undefined): string | null {
+  if (origin === undefined) return null;
+  return origin.line === undefined ? origin.file : `${origin.file}:${origin.line}`;
+}
+
+/** Local and development emit as designed; anything else gets the banner. */
+const LOCAL_ENVS = new Set(['local', 'development']);
+export const isNonLocalEnv = (env: string | undefined): env is string =>
+  env !== undefined && !LOCAL_ENVS.has(env.trim().toLowerCase());
+
+// ---------------------------------------------------------------------------
+// Notes: each section quotes the notes that apply to it, in the companion's
+// own words. Diagnostics lists every one.
+
+const QUERY_NOTE_CODES = new Set([
+  'queries_capped',
+  'across_capped',
+  'variants_capped',
+  'shapes_capped',
+  'origins_capped',
+  'values_clipped',
+  'withheld_table_invalid',
+  // The panel's own: a payload over its size ceiling was not read at all.
+  'payload_oversized',
+]);
+const PERFORMANCE_NOTE_CODES = new Set(['components_capped', 'peak_unavailable']);
+
+const disabledAbout = (note: CompanionNote, words: RegExp): boolean =>
+  note.code === 'collector_disabled' && words.test(note.reason);
+
+export function queryNotes(data: CompanionPayload): CompanionNote[] {
+  return (data.notes ?? []).filter((note) => QUERY_NOTE_CODES.has(note.code));
+}
+
+/** The queries collector disabled itself: the section says so, quoting it. */
+export function queriesUnavailable(data: CompanionPayload): CompanionNote | null {
+  return (data.notes ?? []).find((note) => disabledAbout(note, /quer/i)) ?? null;
+}
+
+export function performanceNotes(data: CompanionPayload): CompanionNote[] {
+  return (data.notes ?? []).filter(
+    (note) => PERFORMANCE_NOTE_CODES.has(note.code) || disabledAbout(note, /lifecycle|timing|mount/i),
+  );
+}
+
+export function effectNotes(data: CompanionPayload): CompanionNote[] {
+  return (data.notes ?? []).filter(
+    (note) => note.code === 'effects_capped' || disabledAbout(note, /effect/i),
+  );
+}

@@ -35,7 +35,16 @@ import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
 import { absoluteTimeMs, bytes, duration, shortId } from '../viewmodel/format';
 import StateNode from '../components/StateNode.vue';
-import CompanionQueries from '../components/CompanionQueries.vue';
+import EnvBanner from '../components/server/EnvBanner.vue';
+import PhaseBar from '../components/server/PhaseBar.vue';
+import ServerQueries from '../components/server/ServerQueries.vue';
+import {
+  isNonLocalEnv,
+  ms2,
+  PHASE_LABEL,
+  phaseSegments,
+  signedBytes,
+} from '../viewmodel/server';
 import { companionByRequest } from '../viewmodel/companion';
 import { RAIL_BESIDE_WIDTH, useContainerWidth } from '../components/ui/use-container-width';
 import { useListNav } from '../components/ui/use-list-nav';
@@ -91,6 +100,19 @@ const companionPayloads = computed(() => companionByRequest(mirror.events));
 const companionData = computed(() =>
   selected.value ? companionPayloads.value.get(selected.value.requestId) ?? null : null,
 );
+
+/** This request's payload entry for one component, matched by id. */
+function serverComponent(componentId: string | undefined) {
+  if (componentId === undefined) return null;
+  return companionData.value?.data.components?.find((c) => c.id === componentId) ?? null;
+}
+
+/** The strip's scale: the largest total in this payload, so strips compare. */
+const serverScale = computed(() =>
+  Math.max(0, ...(companionData.value?.data.components ?? []).map((c) => c.timings?.total_ms ?? 0)),
+);
+
+const requestEnv = computed(() => companionData.value?.data.app?.env);
 
 /** `≈` only when the payload's share could not be measured exactly. */
 const responseApprox = computed(
@@ -311,6 +333,7 @@ const DIFF_CLASS = {
         body="Pick a request to see what each component sent, what came back, and how they differ."
       />
       <template v-else>
+        <EnvBanner v-if="isNonLocalEnv(requestEnv)" :env="requestEnv" />
         <div class="flex shrink-0 items-start gap-3 border-b border-border-subtle px-2.5 py-2">
           <div class="min-w-0 flex-1">
             <!-- The URI gets the whole line: it is the one thing here that
@@ -509,6 +532,85 @@ const DIFF_CLASS = {
                     </div>
                   </div>
                 </div>
+
+                <!-- The server's side of this component, as the companion
+                     measured it: one timing strip and its effects. -->
+                <template v-if="serverComponent(entry.componentId)">
+                  <p
+                    class="mt-2 text-micro font-semibold uppercase tracking-[0.08em] text-text-muted"
+                  >
+                    Server timing ·
+                    <span class="font-normal normal-case tracking-normal"
+                      >as the companion measured it</span
+                    >
+                  </p>
+                  <div
+                    class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-micro text-text-muted"
+                    data-wp-timing-strip
+                  >
+                    <span
+                      v-if="serverComponent(entry.componentId)!.timings"
+                      class="w-[260px] max-w-full"
+                      ><PhaseBar
+                        :segments="phaseSegments(serverComponent(entry.componentId)!.timings, serverScale)"
+                    /></span>
+                    <span v-else>timings unavailable — not reported by the companion for this component</span>
+                    <span class="wp-truncate">
+                      <template
+                        v-for="(segment, i) in phaseSegments(serverComponent(entry.componentId)!.timings, serverScale)"
+                        :key="segment.phase"
+                        ><template v-if="i > 0"> · </template>{{ PHASE_LABEL[segment.phase] }}
+                        <b class="font-mono font-normal text-text-secondary">{{ ms2(segment.ms) }}</b
+                        ><template
+                          v-if="segment.phase === 'render' && serverComponent(entry.componentId)!.timings?.view_ms !== undefined"
+                        >
+                          (View
+                          <b class="font-mono font-normal text-text-secondary">{{
+                            ms2(serverComponent(entry.componentId)!.timings!.view_ms!)
+                          }}</b>
+                          inside)</template
+                        ></template
+                      >
+                    </span>
+                    <span
+                      v-if="serverComponent(entry.componentId)!.timings?.total_ms !== undefined"
+                      class="font-mono text-small text-text-primary"
+                      >{{ ms2(serverComponent(entry.componentId)!.timings!.total_ms!) }} ms</span
+                    >
+                    <span v-if="serverComponent(entry.componentId)!.memory?.net_bytes !== undefined"
+                      >net memory change
+                      <b class="font-mono font-normal text-text-secondary">{{
+                        signedBytes(serverComponent(entry.componentId)!.memory!.net_bytes!)
+                      }}</b></span
+                    >
+                  </div>
+                  <p
+                    class="mt-2 text-micro font-semibold uppercase tracking-[0.08em] text-text-muted"
+                  >
+                    Server effects
+                  </p>
+                  <p
+                    v-if="(serverComponent(entry.componentId)!.effects ?? []).length === 0"
+                    class="mt-1 text-small text-text-muted"
+                  >
+                    No jobs, mail or notifications reported.
+                  </p>
+                  <p
+                    v-for="(effect, e) in serverComponent(entry.componentId)!.effects ?? []"
+                    :key="`se${e}`"
+                    class="mt-1 flex h-5.5 items-center gap-2 text-small whitespace-nowrap"
+                  >
+                    <span
+                      class="inline-flex h-4 w-[82px] shrink-0 items-center justify-center rounded-badge border border-status-neutral-border text-micro text-status-neutral-text"
+                      >{{ effect.type }}</span
+                    >
+                    <span class="wp-truncate font-mono">{{ effect.name }}</span>
+                    <template v-if="effect.queue !== undefined">
+                      <span class="text-micro text-text-muted">queue</span>
+                      <span class="font-mono text-text-secondary">{{ effect.queue }}</span>
+                    </template>
+                  </p>
+                </template>
               </article>
 
               <!-- Deliberately outside both direction groups: this is the one
@@ -537,7 +639,19 @@ const DIFF_CLASS = {
 
               <!-- Server data, when the response carried any: after the
                    client exchange, because it describes the server's side. -->
-              <CompanionQueries v-if="companionData" :data="companionData" />
+              <div v-if="companionData" class="-mx-2.5 mt-3 border-t border-border-subtle">
+                <ServerQueries :data="companionData.data" context="request" />
+              </div>
+              <!-- A document that has carried companion data, but not on this
+                   response: said where the block would be. A document that
+                   never carried any shows nothing (M6.1 §1's state rule). -->
+              <p
+                v-else-if="mirror.companionObserved"
+                class="mt-3 text-small text-text-muted"
+                data-wp-no-companion-data
+              >
+                no companion data for this request
+              </p>
             </div>
           </section>
 

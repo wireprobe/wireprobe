@@ -1,0 +1,232 @@
+<script setup lang="ts">
+/**
+ * Performance (M6.3 §1, outcome A): a table, one row per component — it is
+ * bounded, and it answers "which component is slow?" first. In the rail when
+ * the detail is wide; the first section of the column when it is not.
+ *
+ * A parent's total CONTAINS its children's and says so; the panel never adds
+ * a column up, and the request's own duration (in the summary) is the only
+ * figure presented as a total.
+ */
+import { computed, ref } from 'vue';
+import type { CompanionPayload } from '../../../../protocol';
+import { useUiStore } from '../../stores/ui';
+import {
+  ms2,
+  PHASE_LABEL,
+  performanceNotes,
+  performanceRows,
+  signedBytes,
+  type PerformanceRow,
+  type PerformanceSort,
+  type PhaseKey,
+} from '../../viewmodel/server';
+import { shortId } from '../../viewmodel/format';
+import SegmentedControl from '../ui/SegmentedControl.vue';
+import WpIcon from '../ui/WpIcon.vue';
+import { NARROW_WIDTH, useContainerWidth } from '../ui/use-container-width';
+import PhaseBar from './PhaseBar.vue';
+
+const props = defineProps<{ data: CompanionPayload; rail: boolean }>();
+
+const ui = useUiStore();
+const { width, bind } = useContainerWidth();
+const small = computed(() => width.value < NARROW_WIDTH);
+const grid = computed(() =>
+  small.value
+    ? 'grid-cols-[minmax(0,1fr)_110px_64px_74px]'
+    : props.rail
+      ? 'grid-cols-[minmax(0,1fr)_92px_100px_104px]'
+      : 'grid-cols-[minmax(0,1fr)_260px_110px_130px]',
+);
+
+const collapsed = computed(() => new Set(ui.collapsedServerComponents));
+const rows = computed(() => performanceRows(props.data, ui.serverPerfSort, collapsed.value));
+const notes = computed(() => performanceNotes(props.data));
+const count = computed(() => props.data.components?.length ?? 0);
+const capped = computed(() => notes.value.some((note) => note.code === 'components_capped'));
+
+const open = ref(new Set<string>());
+function toggleOpen(key: string): void {
+  const next = new Set(open.value);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  open.value = next;
+}
+
+const LEGEND: { label: string; swatch: string }[] = [
+  { label: 'Mount / Hydrate', swatch: 'wp-phase-mount' },
+  { label: 'Updates', swatch: 'wp-phase-update' },
+  { label: 'Actions', swatch: 'wp-phase-call' },
+  { label: 'Render', swatch: 'wp-phase-render' },
+  { label: 'View', swatch: 'wp-view-swatch' },
+  { label: 'Dehydrate', swatch: 'wp-phase-dehydrate' },
+];
+
+const swatchOf = (phase: PhaseKey): string => `wp-phase-${phase}`;
+const viewMs = (row: PerformanceRow): number | undefined => row.component.timings?.view_ms;
+const validationCount = (row: PerformanceRow): number => row.component.validation?.length ?? 0;
+</script>
+
+<template>
+  <section :ref="(el) => bind(el as Element | null)" class="min-w-0" data-wp-performance>
+    <div
+      class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap"
+    >
+      <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted"
+        >Performance</span
+      >
+      <span class="wp-truncate text-micro tabular-nums text-text-muted"
+        >{{ count }} {{ count === 1 ? 'component' : 'components' }}{{ capped ? ' listed' : '' }}</span
+      >
+      <span class="ml-auto flex shrink-0 items-center gap-2">
+        <span v-if="!small" class="text-small text-text-muted">Sort</span>
+        <SegmentedControl
+          label="Sort components"
+          :model-value="ui.serverPerfSort"
+          :options="[
+            { value: 'total', label: 'Total' },
+            { value: 'order', label: 'Order' },
+          ]"
+          @update:model-value="ui.setServerPerfSort($event as PerformanceSort)"
+        />
+      </span>
+    </div>
+
+    <div
+      class="flex flex-col gap-[3px] border-b border-border-subtle px-3 pt-[5px] pb-1.5"
+      data-wp-legend
+    >
+      <span class="flex flex-wrap gap-x-2.5 gap-y-0.5 text-micro text-text-secondary">
+        <span v-for="item in LEGEND" :key="item.label" class="inline-flex items-center gap-1"
+          ><i class="inline-block h-2 w-2.5" :class="item.swatch" />{{ item.label }}</span
+        >
+      </span>
+      <span class="text-micro leading-[14px] text-text-muted"
+        >Phases are measured boundary to boundary and add up to the total; View is measured
+        directly and sits inside Render.</span
+      >
+    </div>
+
+    <p
+      v-for="(note, index) in notes"
+      :key="`${note.code}-${index}`"
+      class="mx-3 my-1.5 flex gap-1.5 rounded-control bg-surface-inset px-2 py-[3px] text-micro leading-[14px] text-text-muted"
+      data-wp-companion-note
+    >
+      <WpIcon name="info" :size="11" class="mt-px" />
+      <span>{{ note.reason }}</span>
+    </p>
+
+    <p v-if="count === 0" class="px-3 py-2 text-body text-text-secondary">
+      No components reported for this request.
+    </p>
+
+    <template v-else>
+      <div
+        class="grid items-center gap-x-2 border-b border-border-subtle px-3 text-micro font-semibold tracking-[0.06em] text-text-muted uppercase"
+        :class="[grid, small ? 'h-7.5 leading-3' : 'h-5.5 whitespace-nowrap']"
+      >
+        <span>Component</span><span>Phases</span>
+        <span class="text-right">Total (ms){{ ui.serverPerfSort === 'total' && !small ? ' ↓' : '' }}</span>
+        <span class="text-right">Net memory change</span>
+      </div>
+
+      <template v-for="row in rows" :key="row.key">
+        <div
+          class="grid min-h-6 items-center gap-x-2 px-3 text-small whitespace-nowrap"
+          :class="[grid, open.has(row.key) ? 'bg-surface-selected' : 'hover:bg-surface-hover']"
+          data-wp-perf-row
+        >
+          <span class="flex h-6 min-w-0 items-center gap-1.5 font-mono">
+            <span
+              v-for="level in row.depth"
+              :key="level"
+              class="mr-1 h-full w-3.5 shrink-0 self-stretch border-r border-border-subtle"
+            />
+            <button
+              v-if="row.children > 0"
+              type="button"
+              class="wp-focus flex w-3 shrink-0 cursor-default items-center justify-center rounded-badge text-text-muted hover:text-text-primary"
+              :aria-expanded="!collapsed.has(row.key)"
+              :aria-label="`${collapsed.has(row.key) ? 'Show' : 'Hide'} the children of ${row.component.name ?? 'component'}`"
+              @click="ui.toggleServerComponent(row.key)"
+            >
+              <WpIcon :name="collapsed.has(row.key) ? 'cr' : 'cd'" :size="12" />
+            </button>
+            <span v-else-if="row.depth === 0" class="w-3 shrink-0" />
+            <button
+              type="button"
+              class="wp-focus flex min-w-0 cursor-default items-center gap-1.5 text-left"
+              :aria-expanded="open.has(row.key)"
+              :title="`${row.component.name ?? 'component'} — show its phase numbers`"
+              @click="toggleOpen(row.key)"
+            >
+              <span class="wp-truncate">{{ row.component.name ?? 'component' }}</span>
+              <span v-if="row.children > 0" class="shrink-0 font-ui text-micro text-text-muted"
+                >{{ row.children }} {{ row.children === 1 ? 'child' : 'children' }}</span
+              >
+              <span v-else class="shrink-0 text-micro text-text-muted">{{
+                shortId(row.component.id)
+              }}</span>
+            </button>
+          </span>
+
+          <PhaseBar v-if="row.segments.length > 0" :segments="row.segments" />
+          <span v-else class="wp-truncate text-micro text-text-muted" data-wp-timings-unavailable
+            >timings unavailable — not reported by the companion for this component</span
+          >
+
+          <span class="flex items-baseline justify-end gap-1.5 font-mono">
+            <em
+              v-if="row.includesChildren && row.totalMs !== null"
+              class="font-ui text-micro text-text-muted not-italic"
+              >incl. children</em
+            >
+            <template v-if="row.totalMs !== null">{{ ms2(row.totalMs) }}</template>
+            <span v-else class="text-text-muted">—</span>
+          </span>
+          <span class="text-right font-mono text-text-secondary">{{
+            row.netBytes === null ? '—' : signedBytes(row.netBytes)
+          }}</span>
+
+          <!-- Opened: every number the bar draws, named. -->
+          <p
+            v-if="open.has(row.key)"
+            class="col-span-full flex flex-wrap gap-x-3 gap-y-0.5 py-0.5 pb-1 pl-5 text-micro whitespace-normal text-text-muted"
+            data-wp-breakdown
+          >
+            <span v-if="row.segments.length === 0">no phase timings reported</span>
+            <span
+              v-for="(segment, index) in row.segments"
+              :key="segment.phase"
+              class="inline-flex items-center gap-1"
+              ><i class="inline-block h-2 w-2.5" :class="swatchOf(segment.phase)" />{{
+                PHASE_LABEL[segment.phase]
+              }}
+              <b class="font-mono font-normal text-text-secondary">{{ ms2(segment.ms) }}</b
+              ><template v-if="index === row.segments.length - 1 && viewMs(row) === undefined">
+                ms</template
+              ></span
+            >
+            <span v-if="viewMs(row) !== undefined" class="inline-flex items-center gap-1"
+              ><i class="wp-view-swatch inline-block h-2 w-2.5" />View
+              <b class="font-mono font-normal text-text-secondary">{{ ms2(viewMs(row)!) }}</b> ms
+              inside Render</span
+            >
+            <span v-if="row.includesChildren && row.totalMs !== null"
+              >· Total (incl. children)
+              <b class="font-mono font-normal text-text-secondary">{{ ms2(row.totalMs) }} ms</b> —
+              the children's own totals are listed under it, not added again</span
+            >
+            <span v-if="validationCount(row) > 0"
+              >· {{ validationCount(row) }} validation
+              {{ validationCount(row) === 1 ? 'entry' : 'entries' }} — shown in the Component
+              detail</span
+            >
+          </p>
+        </div>
+      </template>
+    </template>
+  </section>
+</template>

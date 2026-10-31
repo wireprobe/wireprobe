@@ -65,9 +65,9 @@ export function withheldView(row: CompanionQueryRow): WithheldView | null {
         };
   }
   if (row.withheld === 'app_rule') {
-    return { kind: 'app_rule', text: `withheld by application rule — ${row.table}` };
+    return { kind: 'app_rule', text: `withheld by application rule — table ${row.table}` };
   }
-  return { kind: 'other', text: `withheld — ${row.table}` };
+  return { kind: 'other', text: `withheld — table ${row.table}` };
 }
 
 export interface VariantView {
@@ -251,3 +251,35 @@ export function companionDiagnostics(
 export function companionLivewireRelease(state: CompanionState | null): string | null {
   return state?.app?.livewire ?? null;
 }
+
+/** Where bindings would appear on a withheld row: who withheld them, and what. */
+export function bindingsWithheldText(row: CompanionQueryRow): string | null {
+  if (row.withheld === undefined) return null;
+  if (row.withheld === 'credentials') {
+    return row.column !== undefined
+      ? `bindings withheld — framework credential column ${row.table}.${row.column}`
+      : `bindings withheld — framework credential table ${row.table}`;
+  }
+  if (row.withheld === 'app_rule') return `bindings withheld — application rule, table ${row.table}`;
+  return `bindings withheld — table ${row.table}`;
+}
+
+/**
+ * Why no companion response may have been observed — possibilities, never a
+ * diagnosis: the extension cannot tell them apart. The locked Server tab and
+ * Diagnostics show the same list. `code` parts render as code.
+ */
+export const NOT_OBSERVED_CAUSES: readonly (readonly (string | { code: string })[])[] = [
+  ['The package may be missing from this app.'],
+  ['It may be installed but disabled.'],
+  [
+    'Outside the local environment, no ',
+    { code: 'viewWireprobe' },
+    ' gate may be defined, or it may deny this user.',
+  ],
+  ['The response could be stored by a shared cache — the package skips those.'],
+  ['The response may not have reached the extension.'],
+];
+
+/** The one place that can tell the causes apart. */
+export const STATUS_COMMAND = 'php artisan wireprobe:status';

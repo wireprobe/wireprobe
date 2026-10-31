@@ -17,7 +17,7 @@
  * and screenshots, and the panel says so where the toggle lives.
  */
 
-import type { JsonValue } from '../../../protocol';
+import type { CompanionPayload, CompanionQueryRow, JsonValue } from '../../../protocol';
 import { isSerializedStub, type SerializedStub } from '../../../shared/serialization';
 
 export const MASK_GLYPH = '•••';
@@ -64,4 +64,45 @@ export function maskSegments(text: string): { text: string; glyph: boolean }[] {
     if (part.length > 0) out.push({ text: part, glyph: false });
   });
   return out;
+}
+
+/**
+ * A companion payload as the Server tab shows it while masked: bindings,
+ * samples and validation messages become the glyph; the SQL shape, origins,
+ * table and column names, counts and timings stay — they are structure.
+ */
+export function maskPayload(data: CompanionPayload): CompanionPayload {
+  const rows = (list: CompanionQueryRow[] | undefined): CompanionQueryRow[] | undefined =>
+    list?.map((row) =>
+      row.withheld !== undefined
+        ? row
+        : {
+            ...row,
+            variants: row.variants.map((variant) => ({
+              ...variant,
+              bindings: variant.bindings.map(() => MASK_GLYPH),
+              ...(variant.sample === undefined ? {} : { sample: MASK_GLYPH }),
+            })),
+          },
+    );
+  return {
+    ...data,
+    ...(data.queries === undefined ? {} : { queries: rows(data.queries) }),
+    ...(data.components === undefined
+      ? {}
+      : {
+          components: data.components.map((component) => ({
+            ...component,
+            ...(component.queries === undefined ? {} : { queries: rows(component.queries) }),
+            ...(component.validation === undefined
+              ? {}
+              : {
+                  validation: component.validation.map((entry) => ({
+                    ...entry,
+                    messages: entry.messages.map(() => MASK_GLYPH),
+                  })),
+                }),
+          })),
+        }),
+  };
 }

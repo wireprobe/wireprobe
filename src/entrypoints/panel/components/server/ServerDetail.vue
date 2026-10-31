@@ -1,0 +1,122 @@
+<script setup lang="ts">
+/**
+ * One payload, in full (M6.3 §1, outcome A): the environment warning, the
+ * summary line, then Queries beside a Performance + Effects rail when the
+ * detail is wide — or, below the rail rule, Performance first (bounded, it
+ * answers "which component is slow?"), then Queries, then Effects.
+ *
+ * Also rendered, inert, as the locked tab's illustration.
+ */
+import { computed } from 'vue';
+import type { CompanionPayload } from '../../../../protocol';
+import { useUiStore } from '../../stores/ui';
+import { absoluteTimeMs, bytes } from '../../viewmodel/format';
+import { maskPayload } from '../../viewmodel/mask';
+import { isNonLocalEnv, ms2 } from '../../viewmodel/server';
+import CopyButton from '../ui/CopyButton.vue';
+import { RAIL_BESIDE_WIDTH, useContainerWidth } from '../ui/use-container-width';
+import EnvBanner from './EnvBanner.vue';
+import ServerEffects from './ServerEffects.vue';
+import ServerPerformance from './ServerPerformance.vue';
+import ServerQueries from './ServerQueries.vue';
+
+const props = withDefaults(
+  defineProps<{
+    data: CompanionPayload;
+    /** When the panel received it (absent on the illustration). */
+    ts?: number;
+    title: string;
+    /** The narrow layout carries the title in its back bar instead. */
+    showTitle?: boolean;
+  }>(),
+  { showTitle: true },
+);
+
+const ui = useUiStore();
+const masked = computed(() => ui.prefs.maskValues);
+const { width, bind } = useContainerWidth();
+const railBeside = computed(() => width.value >= RAIL_BESIDE_WIDTH);
+
+const env = computed(() => props.data.app?.env);
+const queries = computed(() => props.data.request?.queries);
+const components = computed(() => props.data.components?.length ?? 0);
+
+type Part = string | { b: string };
+
+/** The summary's facts, each present only when the payload carries it. */
+const facts = computed((): Part[][] => {
+  const out: Part[][] = [];
+  const request = props.data.request;
+  if (props.ts !== undefined) out.push([absoluteTimeMs(props.ts)]);
+  if (request?.duration_ms !== undefined) out.push(['request ', { b: `${ms2(request.duration_ms)} ms` }]);
+  const peak = request?.memory?.peak_allocated_bytes;
+  if (peak !== undefined) out.push(['peak memory ', { b: bytes(peak) }]);
+  const q = queries.value;
+  if (q !== undefined) {
+    out.push([{ b: String(q.count) }, ' queries in ', { b: `${ms2(q.time_ms)} ms` }]);
+    out.push([{ b: String(q.duplicates) }, ' duplicates']);
+  } else {
+    out.push(['queries —']);
+  }
+  out.push([{ b: String(components.value) }, components.value === 1 ? ' component' : ' components']);
+  return out;
+});
+
+/** Copy copies what is shown (decision C). */
+const payloadJson = computed(() =>
+  JSON.stringify(masked.value ? maskPayload(props.data) : props.data, null, 2),
+);
+</script>
+
+<template>
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col" data-wp-server-detail>
+    <EnvBanner v-if="isNonLocalEnv(env)" :env="env" />
+
+    <div
+      class="flex min-h-[34px] shrink-0 flex-wrap items-center gap-x-2.5 gap-y-[5px] border-b border-border-subtle px-3 py-[7px]"
+      data-wp-server-summary
+    >
+      <span v-if="showTitle" class="font-mono text-body font-semibold">{{ title }}</span>
+      <span class="text-micro leading-4 text-text-muted">
+        <template v-for="(fact, f) in facts" :key="f"
+          ><template v-if="f > 0"> · </template
+          ><template v-for="(part, p) in fact" :key="p"
+            ><b v-if="typeof part !== 'string'" class="font-mono font-normal text-text-secondary">{{
+              part.b
+            }}</b
+            ><template v-else>{{ part }}</template></template
+          ></template
+        >
+      </span>
+      <span class="ml-auto flex items-center gap-1.5">
+        <span v-if="masked" class="text-micro text-text-muted">Copy JSON — as shown, values masked</span>
+        <CopyButton
+          :value="payloadJson"
+          :label="masked ? 'Copy payload JSON as shown, values masked' : 'Copy payload JSON'"
+        />
+      </span>
+    </div>
+
+    <div
+      :ref="(el) => bind(el as Element | null)"
+      class="flex min-h-0 flex-1"
+      :class="railBeside ? '' : 'flex-col overflow-auto'"
+    >
+      <template v-if="railBeside">
+        <div class="min-h-0 min-w-0 flex-1 overflow-auto">
+          <ServerQueries :data="data" />
+        </div>
+        <aside class="flex min-h-0 w-[470px] shrink-0 flex-col overflow-auto border-l border-border-subtle">
+          <ServerPerformance :data="data" rail />
+          <ServerEffects :data="data" />
+        </aside>
+      </template>
+      <template v-else>
+        <ServerPerformance :data="data" :rail="false" />
+        <div class="border-t border-border-subtle" />
+        <ServerQueries :data="data" />
+        <ServerEffects :data="data" />
+      </template>
+    </div>
+  </div>
+</template>

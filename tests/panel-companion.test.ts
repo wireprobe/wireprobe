@@ -172,15 +172,12 @@ describe('Requests detail — the Queries block', () => {
     expect(text).not.toContain('Wireprobe companion');
     expect(view.target.querySelector('[data-wp-queries]')).not.toBeNull();
     expect(text).toContain('Queries · server');
-    expect(text).toContain('8 queries');
+    expect(text).toContain('grouped by SQL text with quoted strings blanked');
     expect(text).toContain('select * from "voyages" where "voyages"."ship_id" = ? and "voyages"."ship_id" is not null');
-    expect(text).toContain('×6');
-    expect(text).toContain('6 distinct');
+    expect(text).toContain('N+1 suspected');
+    expect(text).toContain('same query, 6 different values (threshold 5)');
     expect(text).toContain('not attributed to a component');
     expect(text).toContain('withheld by the companion — framework credential table sessions');
-    // Not in this slice: labels, origin, phase.
-    expect(text).not.toContain('N+1');
-    expect(text).not.toContain('ShipLog.php');
     view.unmount();
   });
 
@@ -188,11 +185,14 @@ describe('Requests detail — the Queries block', () => {
     const view = await render(RequestsView, () => {
       useMirrorStore().appendEvents([...request('r1'), companionData(2, update.id, 3_300, update, 'r1')]);
     });
-    const toggle = [...view.target.querySelectorAll('[data-wp-query-row] button')][1] as HTMLButtonElement;
+    const toggle = [...view.target.querySelectorAll<HTMLButtonElement>('[data-wp-query-row]')].find((row) =>
+      row.textContent?.includes('"voyages"."ship_id" = ?'),
+    )!;
     toggle.click();
     await nextTick();
-    expect(view.text()).toContain('[1]');
-    expect(view.text()).toContain('[6]');
+    const variants = [...view.target.querySelectorAll('[data-wp-variant]')].map((row) => row.textContent ?? '');
+    expect(variants.length).toBe(6);
+    expect(variants.some((text) => text.includes('1'))).toBe(true);
     view.unmount();
   });
 
@@ -219,7 +219,8 @@ describe('Requests detail — the Queries block', () => {
     const view = await render(RequestsView, () => {
       useMirrorStore().appendEvents([...request('r1'), companionData(2, 'x', 204_800, refused, 'r1')]);
     });
-    expect(view.text()).toContain('Companion data for this request was not read');
+    expect(view.text()).toContain("exceeds this extension's 128 KB limit and was not read");
+    expect(view.text()).not.toContain('No queries reported for this request.');
     expect(view.target.querySelectorAll('[data-wp-query-row]')).toHaveLength(0);
     view.unmount();
   });
@@ -244,8 +245,8 @@ describe('withheld wording names who withheld it', () => {
   const rows = edges.components![0]!.queries!;
   it('framework credential column, application rule, unknown reason', () => {
     expect(withheldView(rows[2]!)!.text).toBe('withheld by the companion — framework credential column users.remember_token');
-    expect(withheldView(rows[3]!)!.text).toBe('withheld by application rule — api_credentials');
-    expect(withheldView(rows[4]!)!.text).toBe('withheld — secrets');
+    expect(withheldView(rows[3]!)!.text).toBe('withheld by application rule — table api_credentials');
+    expect(withheldView(rows[4]!)!.text).toBe('withheld — table secrets');
     expect(withheldView(rows[0]!)).toBeNull();
   });
 });
