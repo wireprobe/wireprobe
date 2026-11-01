@@ -21,8 +21,8 @@ import { companionData, companionState, type CompanionPayload } from '../src/pro
 const fixture = (name: string) =>
   JSON.parse(readFileSync(resolve(__dirname, 'fixtures/companion/valid', name), 'utf8')) as CompanionPayload;
 
-async function render(name: string) {
-  const data = fixture(name);
+async function render(source: string | CompanionPayload) {
+  const data = typeof source === 'string' ? fixture(source) : source;
   const pinia = createPinia();
   setActivePinia(pinia);
   __setPrefsStoreForTests(new PrefsStore(null));
@@ -65,14 +65,45 @@ describe('Server tab — state fixtures', () => {
     expect(past.text()).toContain('N+1 suspected');
     past.unmount();
 
-    // Eighty rows in the component (and the session's two outside it), none
-    // with five different values.
+    // Eighty rows in the component, none with five different values.
     const below = await render('state-rows.json');
-    expect(below.data.components![0]!.queries).toHaveLength(80);
-    expect(below.target.querySelectorAll('[data-wp-query-row]')).toHaveLength(80 + below.data.queries!.length);
+    expect(below.target.querySelectorAll('[data-wp-by-component] [data-wp-query-row]')).toHaveLength(80);
     expect(below.text()).not.toContain('N+1 suspected');
     expect(below.target.querySelectorAll('[data-wp-label]')).toHaveLength(0);
     below.unmount();
+  });
+
+  it('queries sit in three sections: across, by component, and outside components', async () => {
+    const view = await render('state-rows.json');
+    const byComponent = view.target.querySelector('[data-wp-by-component]')!;
+    expect(byComponent.textContent).toContain('By component');
+    expect(byComponent.textContent).toContain('1 component · 80 rows');
+    expect(byComponent.querySelectorAll('[data-wp-query-group]')).toHaveLength(1);
+
+    // The session's read and write ran while no component was running.
+    const outside = view.target.querySelector('[data-wp-outside]')!;
+    expect(outside.textContent).toContain('Outside components');
+    expect(outside.textContent).toContain(`${view.data.queries!.length} rows`);
+    expect(outside.textContent).toContain('not attributed to a component — ran while no component was running');
+    expect(outside.querySelectorAll('[data-wp-query-row]')).toHaveLength(view.data.queries!.length);
+    // A section, never a group that looks like a component.
+    expect(outside.querySelector('[data-wp-query-group]')).toBeNull();
+    // Order: across, then by component, then outside.
+    const order = [...view.target.querySelectorAll('[data-wp-across], [data-wp-by-component], [data-wp-outside]')];
+    expect(order.map((node) => [...node.attributes].find((a) => a.name.startsWith('data-wp-'))!.name)).toEqual([
+      'data-wp-across',
+      'data-wp-by-component',
+      'data-wp-outside',
+    ]);
+    view.unmount();
+  });
+
+  it('has no outside section when every query ran in a component', async () => {
+    const { queries: _unattributed, ...boot } = fixture('v3-boot.json');
+    const view = await render(boot);
+    expect(view.target.querySelector('[data-wp-outside]')).toBeNull();
+    expect(view.target.querySelector('[data-wp-by-component]')).not.toBeNull();
+    view.unmount();
   });
 
   it('a capped query list says it was cut and quotes the cap', async () => {

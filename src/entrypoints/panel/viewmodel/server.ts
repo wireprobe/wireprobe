@@ -310,7 +310,7 @@ export interface QueryRowItem {
 
 export interface QueryGroupItem {
   key: string;
-  /** Component name, or null for the request-level group. */
+  /** Component name, or null for the request-level rows. */
   name: string | null;
   componentId: string | null;
   rows: QueryRowItem[];
@@ -327,32 +327,40 @@ const sorters: Record<QuerySortKey, (a: CompanionQueryRow, b: CompanionQueryRow)
 /** The row's stable key: its place in the payload, never its sort position. */
 export const queryRowKey = (group: string, index: number): string => `${group}:${index}`;
 
+const buildRows = (rows: CompanionQueryRow[], group: string, sort: QuerySortKey): QueryRowItem[] =>
+  rows
+    .map((row, index) => ({ key: queryRowKey(group, index), row, label: rowLabel(row) }))
+    .sort((a, b) => sorters[sort](a.row, b.row));
+
 /**
- * Component groups in payload order, then the request-level group. Sorting
- * reorders rows INSIDE each group; it never moves a row between groups.
+ * Component groups in payload order. Sorting reorders rows INSIDE each group;
+ * it never moves a row between groups.
  */
 export function queryGroupItems(data: CompanionPayload, sort: QuerySortKey): QueryGroupItem[] {
-  const build = (rows: CompanionQueryRow[], group: string): QueryRowItem[] =>
-    rows
-      .map((row, index) => ({ key: queryRowKey(group, index), row, label: rowLabel(row) }))
-      .sort((a, b) => sorters[sort](a.row, b.row));
-  const groups: QueryGroupItem[] = (data.components ?? []).map((component, index) => ({
+  return (data.components ?? []).map((component, index) => ({
     key: `c${index}`,
     name: component.name ?? 'component',
     componentId: component.id,
-    rows: build(component.queries ?? [], `c${index}`),
+    rows: buildRows(component.queries ?? [], `c${index}`, sort),
     truncated: component.truncated === true,
   }));
-  if ((data.queries ?? []).length > 0) {
-    groups.push({
-      key: 'request',
-      name: null,
-      componentId: null,
-      rows: build(data.queries!, 'request'),
-      truncated: data.request?.truncated === true,
-    });
-  }
-  return groups;
+}
+
+/**
+ * The request-level rows: queries that ran while no component was running
+ * or being restored — the companion's attribution rule. Their own section,
+ * beside the cross-component one; null when there are none.
+ */
+export function outsideQueryItems(data: CompanionPayload, sort: QuerySortKey): QueryGroupItem | null {
+  const rows = data.queries ?? [];
+  if (rows.length === 0) return null;
+  return {
+    key: 'request',
+    name: null,
+    componentId: null,
+    rows: buildRows(rows, 'request', sort),
+    truncated: data.request?.truncated === true,
+  };
 }
 
 export interface AcrossMatch {
