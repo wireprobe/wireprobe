@@ -128,7 +128,7 @@ function proxyKeys(value: unknown): string[] {
  * caller's job precisely so the forest can be re-serialized at a tighter
  * per-property cap without re-reading a single property — re-reading would
  * run the page's `x-data` getters again, which is the one cost that must be
- * paid exactly once per capture.
+ * incurred exactly once per capture.
  */
 function materializeScope(
   proxy: unknown,

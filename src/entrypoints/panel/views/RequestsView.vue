@@ -160,7 +160,7 @@ const degraded = computed(
 /**
  * Whether the header's notice rail has anything to say. An empty rail still
  * reserved its 320px, and the URI — the one thing in that header worth the
- * width — paid for it on every request that had nothing to warn about.
+ * width — lost it on every request that had nothing to warn about.
  */
 const headerNotices = computed(
   () =>
