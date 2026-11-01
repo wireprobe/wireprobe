@@ -310,11 +310,14 @@ function sortLabel(value: string): void {
                 data-wp-across-entry
                 @click="selectable ? select(acrossKey(index)) : (openAcross = flip(openAcross, index))"
               >
+                <!-- A chevron only where a click expands; selecting needs none. -->
                 <WpIcon
-                  :name="entry.sql === undefined ? 'lock' : !selectable && openAcross.has(index) ? 'cd' : 'cr'"
+                  v-if="entry.sql === undefined || !selectable"
+                  :name="entry.sql === undefined ? 'lock' : openAcross.has(index) ? 'cd' : 'cr'"
                   :size="12"
                   class="text-text-muted"
                 />
+                <span v-else />
                 <span v-if="entry.sql !== undefined" class="wp-truncate" :title="entry.sql">{{
                   entry.sql
                 }}</span>
@@ -522,10 +525,12 @@ function sortLabel(value: string): void {
                     @click="selectable ? select(item.key) : (openRows = flip(openRows, item.key))"
                   >
                     <WpIcon
-                      :name="item.row.withheld !== undefined ? 'lock' : !selectable && openRows.has(item.key) ? 'cd' : 'cr'"
+                      v-if="item.row.withheld !== undefined || !selectable"
+                      :name="item.row.withheld !== undefined ? 'lock' : openRows.has(item.key) ? 'cd' : 'cr'"
                       :size="12"
                       class="text-text-muted"
                     />
+                    <span v-else />
                     <span v-if="item.row.sql !== undefined" class="wp-truncate" :title="item.row.sql">{{
                       item.row.sql
                     }}</span>

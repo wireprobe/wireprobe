@@ -139,6 +139,18 @@ describe('Server tab — the detail', () => {
     view.unmount();
   });
 
+  it('shows no chevron where a click selects, and keeps the lock on a withheld row', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    const rows = [...view.target.querySelectorAll('[data-wp-query-row], [data-wp-across-entry]')];
+    const plain = rows.filter((row) => !row.textContent?.includes('statement withheld') && !row.closest('[data-wp-outside]'));
+    expect(plain.length).toBeGreaterThan(0);
+    for (const row of plain) expect(row.querySelector('svg'), row.textContent ?? '').toBeNull();
+    const withheld = [...view.target.querySelectorAll('[data-wp-outside] [data-wp-query-row]')];
+    expect(withheld.length).toBeGreaterThan(0);
+    for (const row of withheld) expect(row.querySelector('svg')).not.toBeNull();
+    view.unmount();
+  });
+
   it('a cross-component entry shows the components it ran in, each a jump to its row', async () => {
     const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
     (view.target.querySelector('[data-wp-across-entry]') as HTMLButtonElement).click();
