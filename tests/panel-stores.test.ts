@@ -228,3 +228,21 @@ describe('runtime identity does not survive a session replacement', () => {
     expect(mirror.bundleBytes).toBe(555_609);
   });
 });
+
+describe('ui store — Queries sections', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it('hides and shows a section for the session, without touching the prefs', () => {
+    const ui = useUiStore();
+    const prefs = JSON.stringify(ui.prefs);
+    ui.toggleQuerySection('outside');
+    ui.toggleQuerySection('across');
+    expect(ui.collapsedQuerySections).toEqual(['outside', 'across']);
+    ui.toggleQuerySection('outside');
+    expect(ui.collapsedQuerySections).toEqual(['across']);
+    ui.showQuerySection('across');
+    ui.showQuerySection('components');
+    expect(ui.collapsedQuerySections).toEqual([]);
+    expect(JSON.stringify(ui.prefs)).toBe(prefs);
+  });
+});

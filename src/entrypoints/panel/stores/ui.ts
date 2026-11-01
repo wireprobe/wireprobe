@@ -65,6 +65,9 @@ export const useUiStore = defineStore('ui', {
     serverPerfSort: 'total' as PerformanceSort,
     /** Performance rows folded to their parent, by component id. */
     collapsedServerComponents: [] as string[],
+    /** Hidden Queries sections (across, components, outside) — this session
+     * only, shared by the Server tab and the Requests detail. */
+    collapsedQuerySections: [] as string[],
     /** Expanded state-tree paths per component id. Null prototype: ids are
      * page-controlled, and a `wire:id="__proto__"` must not reach the
      * Object.prototype setter through the reactive proxy. */
@@ -162,6 +165,14 @@ export const useUiStore = defineStore('ui', {
       this.collapsedServerComponents = this.collapsedServerComponents.includes(componentId)
         ? this.collapsedServerComponents.filter((id) => id !== componentId)
         : [...this.collapsedServerComponents, componentId];
+    },
+    toggleQuerySection(section: string) {
+      this.collapsedQuerySections = this.collapsedQuerySections.includes(section)
+        ? this.collapsedQuerySections.filter((key) => key !== section)
+        : [...this.collapsedQuerySections, section];
+    },
+    showQuerySection(section: string) {
+      this.collapsedQuerySections = this.collapsedQuerySections.filter((key) => key !== section);
     },
     selectEvent(key: string | null) {
       this.selectedEventKey = key;

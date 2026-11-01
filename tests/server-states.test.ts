@@ -106,6 +106,57 @@ describe('Server tab — state fixtures', () => {
     view.unmount();
   });
 
+  it('each section hides and shows from its header, and keeps its header and counts', async () => {
+    const view = await render('v3-boot.json');
+    const toggle = (key: string) => view.target.querySelector<HTMLButtonElement>(`[data-wp-section-toggle="${key}"]`)!;
+    const rowsIn = (selector: string) => view.target.querySelectorAll(`${selector} [data-wp-query-row]`).length;
+
+    for (const [key, selector] of [
+      ['components', '[data-wp-by-component]'],
+      ['outside', '[data-wp-outside]'],
+    ] as const) {
+      expect(rowsIn(selector)).toBeGreaterThan(0);
+      expect(toggle(key).getAttribute('aria-expanded')).toBe('true');
+      toggle(key).click();
+      await nextTick();
+      expect(rowsIn(selector)).toBe(0);
+      expect(toggle(key).getAttribute('aria-expanded')).toBe('false');
+      expect(view.target.querySelector(selector)!.textContent).toMatch(/\d+ rows/);
+      toggle(key).click();
+      await nextTick();
+      expect(rowsIn(selector)).toBeGreaterThan(0);
+    }
+
+    const entries = () => view.target.querySelectorAll('[data-wp-across-entry]').length;
+    expect(entries()).toBeGreaterThan(0);
+    toggle('across').click();
+    await nextTick();
+    expect(entries()).toBe(0);
+    expect(view.target.querySelector('[data-wp-across]')!.textContent).toContain('statements that ran in more than one component');
+    view.unmount();
+  });
+
+  it('a jump from a cross-component entry shows the By component section again', async () => {
+    const view = await render('v3-boot.json');
+    view.target.querySelector<HTMLButtonElement>('[data-wp-section-toggle="components"]')!.click();
+    await nextTick();
+    view.target.querySelector<HTMLButtonElement>('[data-wp-across-entry]')!.click();
+    await nextTick();
+    view.target.querySelector<HTMLButtonElement>('[data-wp-across-matches] button')!.click();
+    await nextTick();
+    await nextTick();
+    expect(view.target.querySelectorAll('[data-wp-by-component] [data-wp-query-row]').length).toBeGreaterThan(0);
+    view.unmount();
+  });
+
+  it('has no handle on an empty cross-component section', async () => {
+    const view = await render('state-rows.json');
+    const across = view.target.querySelector('[data-wp-section-toggle="across"]')!;
+    expect(across.tagName).toBe('DIV');
+    expect(across.hasAttribute('aria-expanded')).toBe(false);
+    view.unmount();
+  });
+
   it('a capped query list says it was cut and quotes the cap', async () => {
     const view = await render('state-rows.json');
     expect(view.text()).toContain('80 rows listed');
