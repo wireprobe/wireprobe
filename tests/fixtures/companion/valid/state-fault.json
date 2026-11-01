@@ -1,0 +1,41 @@
+{
+  "v": 1,
+  "id": "a355f8f00eb80d50",
+  "phase": "boot",
+  "companion": "1.0.0",
+  "app": {
+    "livewire": "3.8.11",
+    "laravel": "13.38.0",
+    "php": "8.3.35",
+    "env": "local",
+    "debug": true
+  },
+  "request": {
+    "duration_ms": 5.089,
+    "memory": {
+      "peak_allocated_bytes": 2097152
+    }
+  },
+  "components": [
+    {
+      "id": "AhdUOuvKsZLMpkPO1yxM",
+      "name": "states.fault",
+      "timings": {
+        "mount_ms": 0.167,
+        "render_ms": 0.347,
+        "view_ms": 0.18,
+        "dehydrate_ms": 0.087,
+        "total_ms": 0.64
+      },
+      "memory": {
+        "net_bytes": 14784
+      }
+    }
+  ],
+  "notes": [
+    {
+      "code": "collector_disabled",
+      "reason": "the queries collector disabled itself after an error"
+    }
+  ]
+}

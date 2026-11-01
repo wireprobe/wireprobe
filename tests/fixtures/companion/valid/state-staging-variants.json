@@ -1,0 +1,259 @@
+{
+  "v": 1,
+  "id": "7bb86aaafe154519",
+  "phase": "boot",
+  "companion": "1.0.0",
+  "app": {
+    "livewire": "4.4.8",
+    "laravel": "13.38.0",
+    "php": "8.3.35",
+    "env": "staging",
+    "debug": true
+  },
+  "request": {
+    "duration_ms": 179.188,
+    "queries": {
+      "count": 36,
+      "time_ms": 5.17,
+      "duplicates": 6
+    },
+    "memory": {
+      "peak_allocated_bytes": 10485760
+    }
+  },
+  "components": [
+    {
+      "id": "V6az8sk7QbYedEBkO0gA",
+      "name": "states.variants",
+      "timings": {
+        "mount_ms": 4.697,
+        "render_ms": 0.891,
+        "view_ms": 0.223,
+        "dehydrate_ms": 0.345,
+        "total_ms": 6.057
+      },
+      "memory": {
+        "net_bytes": 312784
+      },
+      "queries": [
+        {
+          "sql": "select \"name\" from \"state_ships\" where \"id\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 29,
+          "distinct": 26,
+          "time_ms": 0.37,
+          "max_ms": 0.06,
+          "first_seq": 1,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Variants.php",
+            "line": 16
+          },
+          "variants": [
+            {
+              "bindings": [
+                1
+              ],
+              "count": 4,
+              "time_ms": 0.09
+            },
+            {
+              "bindings": [
+                2
+              ],
+              "count": 1,
+              "time_ms": 0.04
+            },
+            {
+              "bindings": [
+                3
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            },
+            {
+              "bindings": [
+                4
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            },
+            {
+              "bindings": [
+                5
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            },
+            {
+              "bindings": [
+                6
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            },
+            {
+              "bindings": [
+                7
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            },
+            {
+              "bindings": [
+                8
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            },
+            {
+              "bindings": [
+                9
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            },
+            {
+              "bindings": [
+                10
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            },
+            {
+              "bindings": [
+                11
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            },
+            {
+              "bindings": [
+                12
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            },
+            {
+              "bindings": [
+                13
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            },
+            {
+              "bindings": [
+                14
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            },
+            {
+              "bindings": [
+                15
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            },
+            {
+              "bindings": [
+                16
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            },
+            {
+              "bindings": [
+                17
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            },
+            {
+              "bindings": [
+                18
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            },
+            {
+              "bindings": [
+                19
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            },
+            {
+              "bindings": [
+                20
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            }
+          ],
+          "variants_truncated": true
+        },
+        {
+          "sql": "select \"value\" from \"state_settings\" where \"key\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 4,
+          "distinct": 2,
+          "time_ms": 0.04,
+          "max_ms": 0.01,
+          "first_seq": 30,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Variants.php",
+            "line": 19
+          },
+          "variants": [
+            {
+              "bindings": [
+                "currency"
+              ],
+              "count": 3,
+              "time_ms": 0.03
+            },
+            {
+              "bindings": [
+                "port"
+              ],
+              "count": 1,
+              "time_ms": 0.01
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "sql": "select * from \"sessions\" where \"id\" = ? limit 1",
+      "connection": "sqlite",
+      "count": 2,
+      "distinct": 1,
+      "time_ms": 0.7,
+      "max_ms": 0.66,
+      "first_seq": 0,
+      "withheld": "credentials",
+      "table": "sessions"
+    },
+    {
+      "sql": "insert into \"sessions\" (\"payload\", \"last_activity\", \"user_id\", \"ip_address\", \"user_agent\", \"id\") values (?, ?, ?, ?, ?, ?)",
+      "connection": "sqlite",
+      "count": 1,
+      "distinct": 1,
+      "time_ms": 4.06,
+      "max_ms": 4.06,
+      "first_seq": 35,
+      "withheld": "credentials",
+      "table": "sessions"
+    }
+  ],
+  "notes": [
+    {
+      "code": "variants_capped",
+      "reason": "identical-query variants past 20 per row are not listed; counts stay exact"
+    }
+  ]
+}

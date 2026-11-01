@@ -1,0 +1,1171 @@
+{
+  "v": 1,
+  "id": "624439a597efe94f",
+  "phase": "boot",
+  "companion": "1.0.0",
+  "app": {
+    "livewire": "3.8.11",
+    "laravel": "13.38.0",
+    "php": "8.3.35",
+    "env": "local",
+    "debug": true
+  },
+  "request": {
+    "duration_ms": 7.617,
+    "queries": {
+      "count": 46,
+      "time_ms": 1.12,
+      "duplicates": 22,
+      "across": [
+        {
+          "sql": "select 1 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0.04
+        },
+        {
+          "sql": "select 2 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0.02
+        },
+        {
+          "sql": "select 3 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0.01
+        },
+        {
+          "sql": "select 4 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0
+        },
+        {
+          "sql": "select 5 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0
+        },
+        {
+          "sql": "select 6 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0
+        },
+        {
+          "sql": "select 7 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0
+        },
+        {
+          "sql": "select 8 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0
+        },
+        {
+          "sql": "select 9 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0
+        },
+        {
+          "sql": "select 10 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0
+        },
+        {
+          "sql": "select 11 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0
+        },
+        {
+          "sql": "select 12 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0
+        },
+        {
+          "sql": "select 13 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0
+        },
+        {
+          "sql": "select 14 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0
+        },
+        {
+          "sql": "select 15 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0
+        },
+        {
+          "sql": "select 16 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0
+        },
+        {
+          "sql": "select 17 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0
+        },
+        {
+          "sql": "select 18 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0
+        },
+        {
+          "sql": "select 19 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0
+        },
+        {
+          "sql": "select 20 as probe",
+          "count": 2,
+          "distinct": 1,
+          "components": 2,
+          "time_ms": 0
+        }
+      ],
+      "across_truncated": true
+    },
+    "memory": {
+      "peak_allocated_bytes": 4194304
+    }
+  },
+  "components": [
+    {
+      "id": "dtYx2II5a0978hXJHwwU",
+      "name": "states.capped-board",
+      "timings": {
+        "mount_ms": 0.091,
+        "render_ms": 2.615,
+        "view_ms": 2.546,
+        "dehydrate_ms": 0.068,
+        "total_ms": 2.807
+      },
+      "memory": {
+        "net_bytes": 288264
+      }
+    },
+    {
+      "id": "bysqyts3iUDTgtRYW5tw",
+      "name": "states.capped-child",
+      "parent": "dtYx2II5a0978hXJHwwU",
+      "timings": {
+        "mount_ms": 0.939,
+        "render_ms": 0.322,
+        "view_ms": 0.158,
+        "dehydrate_ms": 0.091,
+        "total_ms": 1.395
+      },
+      "memory": {
+        "net_bytes": 206632
+      },
+      "queries": [
+        {
+          "sql": "select 1 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.02,
+          "max_ms": 0.02,
+          "first_seq": 1,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0.02
+            }
+          ]
+        },
+        {
+          "sql": "select 2 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.01,
+          "max_ms": 0.01,
+          "first_seq": 2,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0.01
+            }
+          ]
+        },
+        {
+          "sql": "select 3 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.01,
+          "max_ms": 0.01,
+          "first_seq": 3,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0.01
+            }
+          ]
+        },
+        {
+          "sql": "select 4 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 4,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 5 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 5,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 6 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 6,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 7 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 7,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 8 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 8,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 9 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 9,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 10 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 10,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 11 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 11,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 12 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 12,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 13 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 13,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 14 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 14,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 15 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 15,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 16 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 16,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 17 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 17,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 18 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 18,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 19 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 19,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 20 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 20,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 21 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 21,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 22 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 22,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "7ZTXR7QYChP4VdxGgFrN",
+      "name": "states.capped-child",
+      "parent": "dtYx2II5a0978hXJHwwU",
+      "timings": {
+        "mount_ms": 0.431,
+        "render_ms": 0.096,
+        "view_ms": 0.053,
+        "dehydrate_ms": 0.069,
+        "total_ms": 0.627
+      },
+      "memory": {
+        "net_bytes": 73200
+      },
+      "queries": [
+        {
+          "sql": "select 1 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.02,
+          "max_ms": 0.02,
+          "first_seq": 23,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0.02
+            }
+          ]
+        },
+        {
+          "sql": "select 2 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.01,
+          "max_ms": 0.01,
+          "first_seq": 24,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0.01
+            }
+          ]
+        },
+        {
+          "sql": "select 3 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 25,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 4 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 26,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 5 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 27,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 6 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 28,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 7 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 29,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 8 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 30,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 9 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 31,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 10 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 32,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 11 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 33,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 12 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 34,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 13 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 35,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 14 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 36,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 15 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 37,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 16 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 38,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 17 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 39,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 18 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 40,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 19 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 41,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 20 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 42,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 21 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 43,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 22 as probe",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 44,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/CappedChild.php",
+            "line": 13
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "sql": "select * from \"sessions\" where \"id\" = ? limit 1",
+      "connection": "sqlite",
+      "count": 1,
+      "distinct": 1,
+      "time_ms": 0.2,
+      "max_ms": 0.2,
+      "first_seq": 0,
+      "withheld": "credentials",
+      "table": "sessions"
+    },
+    {
+      "sql": "update \"sessions\" set \"payload\" = ?, \"last_activity\" = ?, \"user_id\" = ?, \"ip_address\" = ?, \"user_agent\" = ? where \"id\" = ?",
+      "connection": "sqlite",
+      "count": 1,
+      "distinct": 1,
+      "time_ms": 0.85,
+      "max_ms": 0.85,
+      "first_seq": 45,
+      "withheld": "credentials",
+      "table": "sessions"
+    }
+  ],
+  "notes": [
+    {
+      "code": "across_capped",
+      "reason": "cross-component entries past 20 are cut, the largest kept"
+    }
+  ]
+}

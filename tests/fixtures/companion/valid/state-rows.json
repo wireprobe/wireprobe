@@ -1,0 +1,1753 @@
+{
+  "v": 1,
+  "id": "201f100b5b149db8",
+  "phase": "boot",
+  "companion": "1.0.0",
+  "app": {
+    "livewire": "3.8.11",
+    "laravel": "13.38.0",
+    "php": "8.3.35",
+    "env": "local",
+    "debug": true
+  },
+  "request": {
+    "duration_ms": 7.853,
+    "queries": {
+      "count": 87,
+      "time_ms": 1.3,
+      "duplicates": 0
+    },
+    "memory": {
+      "peak_allocated_bytes": 2097152
+    }
+  },
+  "components": [
+    {
+      "id": "i7FVZMAEmIrSfNUipBMe",
+      "name": "states.rows",
+      "timings": {
+        "mount_ms": 2.23,
+        "render_ms": 0.368,
+        "view_ms": 0.189,
+        "dehydrate_ms": 0.091,
+        "total_ms": 2.728
+      },
+      "memory": {
+        "net_bytes": 538464
+      },
+      "queries": [
+        {
+          "sql": "select 1 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.02,
+          "max_ms": 0.02,
+          "first_seq": 1,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0.02
+            }
+          ]
+        },
+        {
+          "sql": "select 2 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.01,
+          "max_ms": 0.01,
+          "first_seq": 2,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0.01
+            }
+          ]
+        },
+        {
+          "sql": "select 3 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 3,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 4 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 4,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 5 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 5,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 6 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 6,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 7 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 7,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 8 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 8,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 9 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 9,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 10 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 10,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 11 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 11,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 12 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 12,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 13 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 13,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 14 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 14,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 15 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 15,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 16 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 16,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 17 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 17,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 18 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 18,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 19 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 19,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 20 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 20,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 21 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 21,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 22 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 22,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 23 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 23,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 24 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 24,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 25 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 25,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 26 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 26,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 27 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 27,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 28 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 28,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 29 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 29,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 30 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 30,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 31 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 31,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 32 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 32,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 33 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 33,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 34 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 34,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 35 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 35,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 36 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 36,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 37 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 37,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 38 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 38,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 39 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 39,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 40 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 40,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 41 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 41,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 42 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 42,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 43 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 43,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 44 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 44,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 45 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 45,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 46 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 46,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 47 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 47,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 48 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 48,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 49 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 49,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 50 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 50,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 51 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 51,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 52 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 52,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 53 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 53,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 54 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 54,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 55 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 55,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 56 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 56,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 57 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 57,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 58 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 58,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 59 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 59,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 60 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 60,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 61 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 61,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 62 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 62,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 63 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 63,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 64 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 64,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 65 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 65,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 66 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 66,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 67 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 67,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 68 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 68,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 69 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 69,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 70 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 70,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 71 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 71,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 72 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 72,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 73 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 73,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 74 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 74,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 75 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 75,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 76 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 76,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 77 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 77,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 78 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 78,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 79 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 79,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        },
+        {
+          "sql": "select 80 as shape",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0,
+          "max_ms": 0,
+          "first_seq": 80,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Rows.php",
+            "line": 14
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0
+            }
+          ]
+        }
+      ],
+      "truncated": true
+    }
+  ],
+  "queries": [
+    {
+      "sql": "select * from \"sessions\" where \"id\" = ? limit 1",
+      "connection": "sqlite",
+      "count": 1,
+      "distinct": 1,
+      "time_ms": 0.19,
+      "max_ms": 0.19,
+      "first_seq": 0,
+      "withheld": "credentials",
+      "table": "sessions"
+    },
+    {
+      "sql": "update \"sessions\" set \"payload\" = ?, \"last_activity\" = ?, \"user_id\" = ?, \"ip_address\" = ?, \"user_agent\" = ? where \"id\" = ?",
+      "connection": "sqlite",
+      "count": 1,
+      "distinct": 1,
+      "time_ms": 1.08,
+      "max_ms": 1.08,
+      "first_seq": 86,
+      "withheld": "credentials",
+      "table": "sessions"
+    }
+  ],
+  "notes": [
+    {
+      "code": "queries_capped",
+      "reason": "query rows past 80 per component are cut, the largest kept"
+    }
+  ]
+}

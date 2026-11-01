@@ -1,0 +1,145 @@
+{
+  "v": 1,
+  "id": "d97823981757d9ca",
+  "phase": "boot",
+  "companion": "1.0.0",
+  "app": {
+    "livewire": "3.8.11",
+    "laravel": "13.38.0",
+    "php": "8.3.35",
+    "env": "local",
+    "debug": true
+  },
+  "request": {
+    "duration_ms": 7.168,
+    "queries": {
+      "count": 6,
+      "time_ms": 2.19,
+      "duplicates": 0
+    },
+    "memory": {
+      "peak_allocated_bytes": 2097152
+    }
+  },
+  "components": [
+    {
+      "id": "cemBN9LYNDpxl2eipLjD",
+      "name": "states.withheld",
+      "timings": {
+        "mount_ms": 2.005,
+        "render_ms": 0.377,
+        "view_ms": 0.2,
+        "dehydrate_ms": 0.09,
+        "total_ms": 2.511
+      },
+      "memory": {
+        "net_bytes": 121088
+      },
+      "queries": [
+        {
+          "sql": "select \"token\" from \"state_secrets\" where \"id\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.03,
+          "max_ms": 0.03,
+          "first_seq": 1,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Withheld.php",
+            "line": 14
+          },
+          "withheld": "app_rule",
+          "table": "state_secrets"
+        },
+        {
+          "sql": "select \"password\" from \"users\" where \"id\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.01,
+          "max_ms": 0.01,
+          "first_seq": 2,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Withheld.php",
+            "line": 15
+          },
+          "withheld": "credentials",
+          "table": "users",
+          "column": "password"
+        },
+        {
+          "sql": "update \"users\" set \"remember_token\" = ?, \"updated_at\" = ? where \"users\".\"id\" = ?",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 1.18,
+          "max_ms": 1.18,
+          "first_seq": 3,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Withheld.php",
+            "line": 16
+          },
+          "withheld": "credentials",
+          "table": "users",
+          "column": "remember_token"
+        },
+        {
+          "sql": "select \"email\" from \"users\" where \"id\" = ? limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.03,
+          "max_ms": 0.03,
+          "first_seq": 4,
+          "phase": "mount",
+          "origin": {
+            "file": "app/Livewire/States/Withheld.php",
+            "line": 17
+          },
+          "variants": [
+            {
+              "bindings": [
+                1
+              ],
+              "count": 1,
+              "time_ms": 0.03
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "sql": "select * from \"sessions\" where \"id\" = ? limit 1",
+      "connection": "sqlite",
+      "count": 1,
+      "distinct": 1,
+      "time_ms": 0.19,
+      "max_ms": 0.19,
+      "first_seq": 0,
+      "withheld": "credentials",
+      "table": "sessions"
+    },
+    {
+      "sql": "update \"sessions\" set \"payload\" = ?, \"last_activity\" = ?, \"user_id\" = ?, \"ip_address\" = ?, \"user_agent\" = ? where \"id\" = ?",
+      "connection": "sqlite",
+      "count": 1,
+      "distinct": 1,
+      "time_ms": 0.75,
+      "max_ms": 0.75,
+      "first_seq": 5,
+      "withheld": "credentials",
+      "table": "sessions"
+    }
+  ],
+  "notes": [
+    {
+      "code": "withheld_table_invalid",
+      "reason": "withheld_tables entry ignored, not a table name: not a table!"
+    }
+  ]
+}

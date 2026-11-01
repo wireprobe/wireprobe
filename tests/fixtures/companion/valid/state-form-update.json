@@ -1,0 +1,489 @@
+{
+  "v": 1,
+  "id": "e3c452cda84c85e5",
+  "phase": "update",
+  "companion": "1.0.0",
+  "app": {
+    "livewire": "4.4.8",
+    "laravel": "13.38.0",
+    "php": "8.3.35",
+    "env": "local",
+    "debug": true
+  },
+  "request": {
+    "duration_ms": 72.303,
+    "queries": {
+      "count": 4,
+      "time_ms": 1.46,
+      "duplicates": 0
+    },
+    "memory": {
+      "peak_allocated_bytes": 6291456
+    }
+  },
+  "components": [
+    {
+      "id": "5dzeca1uwzickVgaUyOg",
+      "name": "states.form",
+      "timings": {
+        "hydrate_ms": 0.187,
+        "update_ms": 0.199,
+        "call_ms": 67.533,
+        "render_ms": 0.284,
+        "view_ms": 0.151,
+        "dehydrate_ms": 0.187,
+        "total_ms": 68.39
+      },
+      "memory": {
+        "net_bytes": 2591824
+      },
+      "queries": [
+        {
+          "sql": "insert into \"jobs\" (\"queue\", \"attempts\", \"reserved_at\", \"available_at\", \"created_at\", \"payload\") values (?, ?, ?, ?, ?, ?)",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 1.2,
+          "max_ms": 1.2,
+          "first_seq": 2,
+          "phase": "call",
+          "origin": {
+            "file": "app/Livewire/States/Form.php",
+            "line": 28
+          },
+          "withheld": "credentials",
+          "table": "jobs"
+        },
+        {
+          "sql": "select * from \"users\" limit 1",
+          "connection": "sqlite",
+          "count": 1,
+          "distinct": 1,
+          "time_ms": 0.05,
+          "max_ms": 0.05,
+          "first_seq": 3,
+          "phase": "call",
+          "origin": {
+            "file": "app/Livewire/States/Form.php",
+            "line": 30
+          },
+          "variants": [
+            {
+              "bindings": [],
+              "count": 1,
+              "time_ms": 0.05
+            }
+          ]
+        }
+      ],
+      "validation": [
+        {
+          "key": "cargoCode",
+          "messages": [
+            "The cargo code field is required when kind is cargo."
+          ],
+          "rules": [
+            "RequiredIf"
+          ]
+        },
+        {
+          "key": "manifest.line1",
+          "messages": [
+            "The manifest.line1 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line2",
+          "messages": [
+            "The manifest.line2 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line3",
+          "messages": [
+            "The manifest.line3 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line4",
+          "messages": [
+            "The manifest.line4 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line5",
+          "messages": [
+            "The manifest.line5 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line6",
+          "messages": [
+            "The manifest.line6 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line7",
+          "messages": [
+            "The manifest.line7 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line8",
+          "messages": [
+            "The manifest.line8 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line9",
+          "messages": [
+            "The manifest.line9 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line10",
+          "messages": [
+            "The manifest.line10 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line11",
+          "messages": [
+            "The manifest.line11 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line12",
+          "messages": [
+            "The manifest.line12 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line13",
+          "messages": [
+            "The manifest.line13 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line14",
+          "messages": [
+            "The manifest.line14 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line15",
+          "messages": [
+            "The manifest.line15 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line16",
+          "messages": [
+            "The manifest.line16 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line17",
+          "messages": [
+            "The manifest.line17 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line18",
+          "messages": [
+            "The manifest.line18 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line19",
+          "messages": [
+            "The manifest.line19 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line20",
+          "messages": [
+            "The manifest.line20 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line21",
+          "messages": [
+            "The manifest.line21 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line22",
+          "messages": [
+            "The manifest.line22 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line23",
+          "messages": [
+            "The manifest.line23 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line24",
+          "messages": [
+            "The manifest.line24 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line25",
+          "messages": [
+            "The manifest.line25 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line26",
+          "messages": [
+            "The manifest.line26 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line27",
+          "messages": [
+            "The manifest.line27 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line28",
+          "messages": [
+            "The manifest.line28 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line29",
+          "messages": [
+            "The manifest.line29 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line30",
+          "messages": [
+            "The manifest.line30 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line31",
+          "messages": [
+            "The manifest.line31 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line32",
+          "messages": [
+            "The manifest.line32 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line33",
+          "messages": [
+            "The manifest.line33 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line34",
+          "messages": [
+            "The manifest.line34 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line35",
+          "messages": [
+            "The manifest.line35 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line36",
+          "messages": [
+            "The manifest.line36 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line37",
+          "messages": [
+            "The manifest.line37 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line38",
+          "messages": [
+            "The manifest.line38 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        },
+        {
+          "key": "manifest.line39",
+          "messages": [
+            "The manifest.line39 field is required."
+          ],
+          "rules": [
+            "Required"
+          ]
+        }
+      ],
+      "truncated": true,
+      "effects": [
+        {
+          "type": "job",
+          "name": "App\\Jobs\\StateJob",
+          "queue": "default"
+        },
+        {
+          "type": "mail",
+          "name": "App\\Mail\\StateMail"
+        },
+        {
+          "type": "notification",
+          "name": "App\\Notifications\\StateNotice"
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "sql": "select * from \"sessions\" where \"id\" = ? limit 1",
+      "connection": "sqlite",
+      "count": 1,
+      "distinct": 1,
+      "time_ms": 0.18,
+      "max_ms": 0.18,
+      "first_seq": 0,
+      "withheld": "credentials",
+      "table": "sessions"
+    },
+    {
+      "sql": "select * from \"cache\" where \"key\" in (?)",
+      "connection": "sqlite",
+      "count": 1,
+      "distinct": 1,
+      "time_ms": 0.03,
+      "max_ms": 0.03,
+      "first_seq": 1,
+      "withheld": "credentials",
+      "table": "cache"
+    }
+  ],
+  "notes": [
+    {
+      "code": "validation_capped",
+      "reason": "validation entries past 40 per component are not listed"
+    }
+  ]
+}
