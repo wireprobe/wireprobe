@@ -174,6 +174,8 @@ describe('Server tab — state fixtures', () => {
 
   it('a capped component list says "listed" and quotes the cap in Performance', async () => {
     const view = await render('state-many.json');
+    (view.target.querySelector('[data-wp-detail-tab="performance"]') as HTMLButtonElement).click();
+    await nextTick();
     const performance = view.target.querySelector('[data-wp-performance]')!;
     expect(performance.textContent).toContain('80 components listed');
     expect(performance.textContent).toContain(reason(view.data, 'components_capped'));

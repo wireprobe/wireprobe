@@ -307,14 +307,23 @@ test('the Server tab renders every block, and labels only past the threshold', a
     await expect(detail.locator('[data-wp-query-row]').first()).toBeVisible();
     await expect(detail.locator('[data-wp-label]')).toHaveCount(0);
     await expect(detail.locator('[data-wp-queries]')).toContainText('80 rows listed');
+
+    // A selected query: its Details, and the Performance of its component.
+    await detail.locator('[data-wp-by-component] [data-wp-query-row]').first().click();
+    await expect(detail.locator('[data-wp-details-sql]')).toBeVisible();
+    await expect(detail.locator('[data-wp-performance-focus] [data-wp-perf-row]')).toHaveCount(1);
+
+    // The Performance tab: every component, then Effects.
+    await detail.locator('[data-wp-detail-tab="performance"]').click();
     await expect(detail.locator('[data-wp-perf-row]').first()).toBeVisible();
     await expect(detail.locator('[data-wp-performance]')).toContainText('Net memory change');
     await expect(detail.locator('[data-wp-effects]')).toBeVisible();
 
     await page.getByRole('button', { name: 'count cargo' }).click();
     await expect(panel.locator('[data-wp-server-list] [data-wp-row]')).toHaveCount(2);
-    // Following the newest: the update's job effect and its withheld insert.
+    // Following the newest: the update's job effect, then its withheld insert.
     await expect(detail.locator('[data-wp-effect]').first()).toBeVisible();
+    await detail.locator('[data-wp-detail-tab="queries"]').click();
     await expect(detail.locator('[data-wp-queries]')).toContainText('framework credential table jobs');
   } finally {
     await context.close();

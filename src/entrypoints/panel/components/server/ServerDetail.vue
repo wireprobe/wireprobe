@@ -1,9 +1,12 @@
 <script setup lang="ts">
 /**
- * One payload, in full (M6.3 §1, outcome A): the environment warning, the
- * summary line, then Queries beside a Performance + Effects rail when the
- * detail is wide — or, below the rail rule, Performance first (bounded, it
- * answers "which component is slow?"), then Queries, then Effects.
+ * One payload, in full (M6.3 §1, outcome A, revised 2026-11-01 at the
+ * user's call): the environment warning, the summary line, then two tabs.
+ *
+ * - Queries: the list; the selected query's Details and the Performance of
+ *   the component(s) it ran inside sit beside it when the detail is wide,
+ *   below it when it is not.
+ * - Performance: every component, then Effects.
  *
  * Also rendered, inert, as the locked tab's illustration.
  */
@@ -23,7 +26,9 @@ import {
 import EnvBanner from './EnvBanner.vue';
 import ServerEffects from './ServerEffects.vue';
 import ServerPerformance from './ServerPerformance.vue';
+import QueryDetails from './QueryDetails.vue';
 import ServerQueries from './ServerQueries.vue';
+import type { ServerDetailTab } from '../../stores/ui';
 
 const props = withDefaults(
   defineProps<{
@@ -49,8 +54,7 @@ function bindRoot(element: Element | null): void {
 }
 /** Narrow, the back bar carries the title. */
 const titled = computed(() => props.showTitle && rootWidth.value >= NARROW_WIDTH);
-/** A very short pane: the summary keeps to one line, and Queries — where a
- * problem is found — comes before Performance. */
+/** A very short pane: the summary keeps to one line. */
 const SHORT_HEIGHT = 300;
 const short = computed(() => rootHeight.value < SHORT_HEIGHT);
 
@@ -78,6 +82,12 @@ const facts = computed((): Part[][] => {
   out.push([{ b: String(components.value) }, components.value === 1 ? ' component' : ' components']);
   return out;
 });
+
+const tab = computed(() => ui.serverDetailTab);
+const tabs = computed((): { id: ServerDetailTab; label: string; count: string }[] => [
+  { id: 'queries', label: 'Queries', count: queries.value !== undefined ? String(queries.value.count) : '—' },
+  { id: 'performance', label: 'Performance', count: String(components.value) },
+]);
 
 /** Copy copies what is shown (decision C). */
 const payloadJson = computed(() =>
@@ -122,28 +132,54 @@ const payloadJson = computed(() =>
     </div>
 
     <div
+      class="flex h-7 shrink-0 items-stretch gap-4 border-b border-border-subtle px-3"
+      role="tablist"
+      aria-label="Server detail"
+      data-wp-detail-tabs
+    >
+      <button
+        v-for="item in tabs"
+        :key="item.id"
+        type="button"
+        role="tab"
+        class="wp-focus flex cursor-default items-center gap-1.5 text-small whitespace-nowrap"
+        :class="
+          tab === item.id
+            ? 'text-accent-text shadow-[inset_0_-2px_0_var(--color-accent)]'
+            : 'text-text-secondary hover:text-text-primary'
+        "
+        :aria-selected="tab === item.id"
+        :data-wp-detail-tab="item.id"
+        @click="ui.setServerDetailTab(item.id)"
+      >
+        {{ item.label }}
+        <span class="font-mono text-micro text-text-muted">{{ item.count }}</span>
+      </button>
+    </div>
+
+    <div
       :ref="(el) => bind(el as Element | null)"
       class="flex min-h-0 flex-1"
-      :class="railBeside ? '' : 'flex-col overflow-auto'"
+      :class="railBeside && tab === 'queries' ? '' : 'flex-col overflow-auto'"
+      role="tabpanel"
     >
-      <template v-if="railBeside">
-        <div class="min-h-0 min-w-0 flex-1 overflow-auto">
-          <ServerQueries :data="data" />
-        </div>
-        <aside class="flex min-h-0 w-[470px] shrink-0 flex-col overflow-auto border-l border-border-subtle">
-          <ServerPerformance :data="data" rail />
-          <ServerEffects :data="data" />
-        </aside>
-      </template>
-      <template v-else-if="short">
-        <ServerQueries :data="data" />
-        <ServerPerformance :data="data" :rail="false" />
-        <ServerEffects :data="data" />
+      <template v-if="tab === 'queries'">
+        <template v-if="railBeside">
+          <div class="min-h-0 min-w-0 flex-1 overflow-auto">
+            <ServerQueries :data="data" selectable />
+          </div>
+          <aside class="flex min-h-0 w-[470px] shrink-0 flex-col overflow-auto border-l border-border-subtle">
+            <QueryDetails :data="data" rail />
+          </aside>
+        </template>
+        <template v-else>
+          <ServerQueries :data="data" selectable />
+          <div class="border-t border-border-subtle" />
+          <QueryDetails :data="data" :rail="false" />
+        </template>
       </template>
       <template v-else>
         <ServerPerformance :data="data" :rail="false" />
-        <div class="border-t border-border-subtle" />
-        <ServerQueries :data="data" />
         <ServerEffects :data="data" />
       </template>
     </div>

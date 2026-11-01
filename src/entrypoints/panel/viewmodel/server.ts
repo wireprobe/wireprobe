@@ -363,6 +363,43 @@ export function outsideQueryItems(data: CompanionPayload, sort: QuerySortKey): Q
   };
 }
 
+// ---------------------------------------------------------------------------
+// The selected query (the Queries tab's Details and focused Performance)
+
+/** A row's key is `c{i}:{r}` or `request:{r}`; a cross-component entry's is `x{i}`. */
+export const acrossKey = (index: number): string => `x${index}`;
+
+export type QuerySelection =
+  | { kind: 'row'; key: string; row: CompanionQueryRow; label: RowLabel | null; group: QueryGroupItem }
+  | { kind: 'across'; key: string; entry: CompanionAcrossEntry; index: number };
+
+/** Resolves a selection key against this payload; null when it is not here
+ * (another payload's key, or nothing selected). */
+export function resolveQuerySelection(data: CompanionPayload, key: string | null): QuerySelection | null {
+  if (key === null) return null;
+  const across = /^x(\d+)$/.exec(key);
+  if (across) {
+    const index = Number(across[1]);
+    const entry = data.request?.queries?.across?.[index];
+    return entry ? { kind: 'across', key, entry, index } : null;
+  }
+  const groups = queryGroupItems(data, 'order');
+  const outside = outsideQueryItems(data, 'order');
+  for (const group of outside ? [...groups, outside] : groups) {
+    const item = group.rows.find((candidate) => candidate.key === key);
+    if (item) return { kind: 'row', key, row: item.row, label: item.label, group };
+  }
+  return null;
+}
+
+/** The components whose lifecycle the selected query ran inside: the row's
+ * own component, or every component a cross-component entry matched. An
+ * outside row has none. */
+export function selectionComponentIds(data: CompanionPayload, selection: QuerySelection): string[] {
+  if (selection.kind === 'row') return selection.group.componentId ? [selection.group.componentId] : [];
+  return [...new Set(acrossMatches(data, selection.entry).map((match) => match.componentId))];
+}
+
 export interface AcrossMatch {
   groupKey: string;
   rowKey: string;

@@ -95,18 +95,75 @@ describe('Server tab — the payload list', () => {
 });
 
 describe('Server tab — the detail', () => {
-  it('renders queries, the cross-component block, performance and effects', async () => {
+  it('renders queries on the Queries tab, performance and effects on the Performance tab', async () => {
     const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
-    const text = view.text();
+    const tabs = view.target.querySelector('[data-wp-detail-tabs]')!;
+    expect(tabs.textContent).toContain('Queries');
+    expect(tabs.textContent).toContain('Performance');
+    let text = view.text();
     expect(text).toContain('Across components');
     expect(text).toContain('N+1 suspected across 7 components');
     expect(text).toContain('Repeated across 7 components');
     expect(text).toContain('grouped by SQL text with quoted strings blanked');
-    expect(text).toContain('Performance');
+    expect(view.target.querySelector('[data-wp-performance]')).toBeNull();
+    expect(view.target.querySelector('[data-wp-details-empty]')).not.toBeNull();
+
+    (view.target.querySelector('[data-wp-detail-tab="performance"]') as HTMLButtonElement).click();
+    await nextTick();
+    text = view.text();
+    expect(view.target.querySelector('[data-wp-queries]')).toBeNull();
     expect(text).toContain('Phases are measured boundary to boundary and add up to the total');
     expect(text).toContain('incl. children');
     expect(text).toContain('Net memory change');
     expect(text).toContain('No jobs, mail or notifications reported for this request.');
+    view.unmount();
+  });
+
+  it('a selected query shows its Details and the Performance of its component', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    const row = [...view.target.querySelectorAll<HTMLButtonElement>('[data-wp-query-row]')].find((r) =>
+      r.textContent?.includes('"ships"."id" = ?') && r.closest('[data-wp-by-component]'),
+    )!;
+    row.click();
+    await nextTick();
+    expect(row.getAttribute('aria-current')).toBe('true');
+    const details = view.target.querySelector('[data-wp-query-details]')!;
+    expect(details.querySelector('[data-wp-details-sql]')!.textContent).toContain('"ships"."id" = ?');
+    expect(details.querySelector('[data-wp-variants]')).not.toBeNull();
+    // No inline expansion in the list.
+    expect(view.target.querySelector('[data-wp-queries] [data-wp-variants]')).toBeNull();
+    const focus = details.querySelector('[data-wp-performance-focus]')!;
+    expect(focus.querySelectorAll('[data-wp-perf-row]')).toHaveLength(1);
+    expect(focus.textContent).toContain('ran this query');
+    expect(focus.querySelector('[data-wp-focus-note]')!.textContent).toMatch(/counted inside .+ total/);
+    view.unmount();
+  });
+
+  it('a cross-component entry shows the components it ran in, each a jump to its row', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    (view.target.querySelector('[data-wp-across-entry]') as HTMLButtonElement).click();
+    await nextTick();
+    const details = view.target.querySelector('[data-wp-query-details]')!;
+    expect(details.querySelector('[data-wp-across-matches]')!.textContent).toContain('Ran in · 7 components');
+    expect(details.querySelectorAll('[data-wp-performance-focus] [data-wp-perf-row]')).toHaveLength(7);
+
+    (details.querySelector('[data-wp-across-matches] button') as HTMLButtonElement).click();
+    await nextTick();
+    const selected = view.target.querySelector('[data-wp-query-row][aria-current="true"]')!;
+    expect(selected.closest('[data-wp-by-component]')).not.toBeNull();
+    view.unmount();
+  });
+
+  it('a row outside every component says its time belongs to the request alone', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    (view.target.querySelector('[data-wp-outside] [data-wp-query-row]') as HTMLButtonElement).click();
+    await nextTick();
+    const details = view.target.querySelector('[data-wp-query-details]')!;
+    expect(details.textContent).toContain('query · outside components');
+    expect(details.querySelector('[data-wp-performance-focus]')).toBeNull();
+    expect(details.querySelector('[data-wp-performance-outside]')!.textContent).toContain(
+      "Ran outside every component, so it is in no component's total",
+    );
     view.unmount();
   });
 
@@ -143,7 +200,9 @@ describe('Server tab — the detail', () => {
     const view = await render(ServerView, [companionData(1, UPDATE.id, 100, UPDATE, 'r1')]);
     view.ui.setMaskValues(true);
     await nextTick();
-    for (const row of view.target.querySelectorAll<HTMLButtonElement>('[data-wp-query-row]')) row.click();
+    [...view.target.querySelectorAll<HTMLButtonElement>('[data-wp-query-row]')]
+      .find((row) => row.textContent?.includes('"voyages"."ship_id" = ?'))!
+      .click();
     await nextTick();
     const variants = [...view.target.querySelectorAll('[data-wp-variant]')];
     expect(variants.length).toBeGreaterThan(0);

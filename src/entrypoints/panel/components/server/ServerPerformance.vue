@@ -27,7 +27,15 @@ import WpIcon from '../ui/WpIcon.vue';
 import { NARROW_WIDTH, useContainerWidth } from '../ui/use-container-width';
 import PhaseBar from './PhaseBar.vue';
 
-const props = defineProps<{ data: CompanionPayload; rail: boolean }>();
+const props = defineProps<{
+  data: CompanionPayload;
+  rail: boolean;
+  /** Only these components, flat, in payload order: the components a
+   * selected query ran inside (the Queries tab). Unset: every component. */
+  focus?: string[];
+  /** A line under the header, relating the selection to these rows. */
+  focusNote?: string;
+}>();
 
 const ui = useUiStore();
 const { width, bind } = useContainerWidth();
@@ -36,14 +44,21 @@ const { width, bind } = useContainerWidth();
 const small = computed(() => !props.rail && width.value < NARROW_WIDTH);
 const grid = computed(() =>
   small.value
-    ? 'grid-cols-[minmax(0,1fr)_110px_64px_74px]'
+    ? // Very narrow: the name keeps a floor, the phase bar gives way first.
+      'grid-cols-[minmax(72px,1fr)_minmax(40px,110px)_56px_68px]'
     : props.rail
       ? 'grid-cols-[minmax(0,1fr)_92px_100px_104px]'
       : 'grid-cols-[minmax(0,1fr)_260px_110px_130px]',
 );
 
 const collapsed = computed(() => new Set(ui.collapsedServerComponents));
-const rows = computed(() => performanceRows(props.data, ui.serverPerfSort, collapsed.value));
+const rows = computed((): PerformanceRow[] => {
+  if (props.focus === undefined) return performanceRows(props.data, ui.serverPerfSort, collapsed.value);
+  const ids = new Set(props.focus);
+  return performanceRows(props.data, 'order')
+    .filter((row) => ids.has(row.component.id))
+    .map((row) => ({ ...row, depth: 0, children: 0 }));
+});
 const notes = computed(() => performanceNotes(props.data));
 const count = computed(() => props.data.components?.length ?? 0);
 const capped = computed(() => notes.value.some((note) => note.code === 'components_capped'));
@@ -71,17 +86,24 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
 </script>
 
 <template>
-  <section :ref="(el) => bind(el as Element | null)" class="min-w-0" data-wp-performance>
+  <section :ref="(el) => bind(el as Element | null)" class="min-w-0"
+    :data-wp-performance="focus ? undefined : ''"
+    :data-wp-performance-focus="focus ? '' : undefined"
+  >
     <div
       class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap"
     >
       <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted"
         >Performance</span
       >
-      <span class="wp-truncate text-micro tabular-nums text-text-muted"
+      <span v-if="focus" class="wp-truncate text-micro tabular-nums text-text-muted"
+        >{{ rows.length }} of {{ count }} {{ count === 1 ? 'component' : 'components' }} · ran this
+        query</span
+      >
+      <span v-else class="wp-truncate text-micro tabular-nums text-text-muted"
         >{{ count }} {{ count === 1 ? 'component' : 'components' }}{{ capped ? ' listed' : '' }}</span
       >
-      <span class="ml-auto flex shrink-0 items-center gap-2">
+      <span v-if="!focus" class="ml-auto flex shrink-0 items-center gap-2">
         <span v-if="!small" class="text-small text-text-muted">Sort</span>
         <SegmentedControl
           label="Sort components"
@@ -94,6 +116,14 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
         />
       </span>
     </div>
+
+    <p
+      v-if="focusNote"
+      class="border-b border-border-subtle px-3 py-1.5 text-small leading-4 text-text-secondary"
+      data-wp-focus-note
+    >
+      {{ focusNote }}
+    </p>
 
     <div
       class="flex flex-col gap-[3px] border-b border-border-subtle px-3 pt-[5px] pb-1.5"
@@ -130,7 +160,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
         :class="[grid, small || rail ? 'min-h-5.5 py-1 leading-3' : 'h-5.5 whitespace-nowrap']"
       >
         <span>Component</span><span>Phases</span>
-        <span class="text-right">Total (ms){{ ui.serverPerfSort === 'total' && !small ? ' ↓' : '' }}</span>
+        <span class="text-right">Total (ms){{ !focus && ui.serverPerfSort === 'total' && !small ? ' ↓' : '' }}</span>
         <span class="text-right">Net memory change</span>
       </div>
 

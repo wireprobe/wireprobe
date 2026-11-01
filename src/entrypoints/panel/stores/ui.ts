@@ -34,6 +34,7 @@ import type { PerformanceSort } from '../viewmodel/server';
 /** The Server tab's query order: slowest first, most executed first, or
  * execution order (`first_seq`), which puts a loop back among its neighbours. */
 export type QuerySort = 'time' | 'count' | 'order';
+export type ServerDetailTab = 'queries' | 'performance';
 
 export type PanelTab = 'components' | 'events' | 'timeline' | 'requests' | 'server' | 'diagnostics';
 
@@ -68,6 +69,10 @@ export const useUiStore = defineStore('ui', {
     /** Hidden Queries sections (across, components, outside) — this session
      * only, shared by the Server tab and the Requests detail. */
     collapsedQuerySections: [] as string[],
+    /** The Server detail's tab — this session only, never a pref. */
+    serverDetailTab: 'queries' as ServerDetailTab,
+    /** The query picked on the Queries tab, for the payload it was picked in. */
+    selectedServerQuery: null as { payload: string; key: string } | null,
     /** Expanded state-tree paths per component id. Null prototype: ids are
      * page-controlled, and a `wire:id="__proto__"` must not reach the
      * Object.prototype setter through the reactive proxy. */
@@ -165,6 +170,12 @@ export const useUiStore = defineStore('ui', {
       this.collapsedServerComponents = this.collapsedServerComponents.includes(componentId)
         ? this.collapsedServerComponents.filter((id) => id !== componentId)
         : [...this.collapsedServerComponents, componentId];
+    },
+    setServerDetailTab(tab: ServerDetailTab) {
+      this.serverDetailTab = tab;
+    },
+    selectServerQuery(payload: string, key: string | null) {
+      this.selectedServerQuery = key === null ? null : { payload, key };
     },
     toggleQuerySection(section: string) {
       this.collapsedQuerySections = this.collapsedQuerySections.includes(section)

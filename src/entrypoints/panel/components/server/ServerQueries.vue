@@ -14,20 +14,12 @@
  *
  * Shared by the Server tab and the Requests detail (`context`).
  */
-import { computed, nextTick, ref } from 'vue';
-import type {
-  CompanionAcrossEntry,
-  CompanionBinding,
-  CompanionPayload,
-  CompanionQueryRow,
-} from '../../../../protocol';
+import { computed, nextTick, ref, watch } from 'vue';
+import type { CompanionAcrossEntry, CompanionPayload, CompanionQueryRow } from '../../../../protocol';
 import { useUiStore } from '../../stores/ui';
+import { isRefusedPayload, withheldView } from '../../viewmodel/companion';
 import {
-  bindingsWithheldText,
-  isRefusedPayload,
-  withheldView,
-} from '../../viewmodel/companion';
-import {
+  acrossKey,
   acrossLabel,
   acrossMatches,
   ms2,
@@ -41,15 +33,21 @@ import {
   type RowLabel,
 } from '../../viewmodel/server';
 import { shortId } from '../../viewmodel/format';
-import MaskGlyph from '../ui/MaskGlyph.vue';
 import MaskTag from '../ui/MaskTag.vue';
 import SegmentedControl from '../ui/SegmentedControl.vue';
 import WpIcon from '../ui/WpIcon.vue';
 import { useContainerWidth } from '../ui/use-container-width';
+import QueryVariants from './QueryVariants.vue';
 
 const props = withDefaults(
-  defineProps<{ data: CompanionPayload; context?: 'server' | 'request' }>(),
-  { context: 'server' },
+  defineProps<{
+    data: CompanionPayload;
+    context?: 'server' | 'request';
+    /** The Server tab: a click selects the row for the Details beside the
+     * list; otherwise (the Requests detail) a row expands in place. */
+    selectable?: boolean;
+  }>(),
+  { context: 'server', selectable: false },
 );
 
 const ui = useUiStore();
@@ -110,7 +108,13 @@ const headerMeta = computed(() => {
 const openRows = ref(new Set<string>());
 const openAcross = ref(new Set<number>());
 const collapsedGroups = ref(new Set<string>());
-const showAllVariants = ref(new Set<string>());
+
+/** The selection belongs to the payload it was made in. */
+const selectedKey = computed(() =>
+  props.selectable && ui.selectedServerQuery?.payload === props.data.id ? ui.selectedServerQuery.key : null,
+);
+const select = (key: string): void => ui.selectServerQuery(props.data.id, key);
+const isOpen = (key: string): boolean => (props.selectable ? selectedKey.value === key : openRows.value.has(key));
 
 const flip = (set: Set<string | number>, key: string | number): Set<never> => {
   const next = new Set(set);
@@ -136,6 +140,20 @@ async function jumpTo(groupKey: string, rowKey: string): Promise<void> {
   target?.focus();
 }
 
+/** A selection made elsewhere (a jump from Details) opens its group and
+ * scrolls the row into view. */
+watch(selectedKey, async (key) => {
+  if (key === null) return;
+  const group = key.includes(':') ? key.slice(0, key.indexOf(':')) : null;
+  if (group !== null && collapsedGroups.value.has(group)) {
+    const next = new Set(collapsedGroups.value);
+    next.delete(group);
+    collapsedGroups.value = next;
+  }
+  await nextTick();
+  root.value?.querySelector<HTMLElement>(`[data-wp-row-key="${key}"]`)?.scrollIntoView?.({ block: 'nearest' });
+});
+
 function mountRoot(element: Element | null): void {
   root.value = element as HTMLElement | null;
   bind(element);
@@ -155,35 +173,10 @@ function acrossWithheldText(entry: CompanionAcrossEntry): string | null {
   return `withheld — table ${entry.table}`;
 }
 
-const bindingClass = (value: CompanionBinding): string => {
-  if (value === null) return 'italic text-value-null';
-  switch (typeof value) {
-    case 'number':
-      return 'text-value-number';
-    case 'boolean':
-      return 'text-value-boolean';
-    default:
-      return 'text-value-string';
-  }
-};
-const bindingText = (value: CompanionBinding): string =>
-  typeof value === 'string' ? JSON.stringify(value) : String(value);
-
 const chipClass = (label: RowLabel): string =>
   label.kind === 'n+1'
     ? 'border-status-warning-border bg-status-warning-bg text-status-warning-text'
     : 'border-status-neutral-border bg-status-neutral-bg text-status-neutral-text';
-
-/** Listed variants before the rest fold into one line. */
-const VARIANTS_SHOWN = 6;
-
-function variantFold(rowKey: string, row: CompanionQueryRow): { from: number; to: number; once: boolean } | null {
-  if (row.withheld !== undefined || showAllVariants.value.has(rowKey)) return null;
-  const variants = row.variants;
-  if (variants.length <= VARIANTS_SHOWN + 1) return null;
-  const rest = variants.slice(VARIANTS_SHOWN);
-  return { from: VARIANTS_SHOWN + 1, to: variants.length, once: rest.every((v) => v.count === 1) };
-}
 
 /** Why a row has no component: the companion's attribution rule, with
  * examples offered as examples. */
@@ -306,14 +299,19 @@ function sortLabel(value: string): void {
                   narrow
                     ? 'grid-cols-[16px_minmax(0,1fr)]'
                     : 'grid-cols-[16px_minmax(0,1fr)_92px_40px_48px_56px]',
-                  openAcross.has(index) ? 'bg-surface-selected' : 'hover:bg-surface-hover',
+                  (selectable ? selectedKey === acrossKey(index) : openAcross.has(index))
+                    ? 'bg-surface-selected'
+                    : 'hover:bg-surface-hover',
+                  selectable && selectedKey === acrossKey(index) ? 'shadow-[inset_2px_0_0_var(--color-accent)]' : '',
                 ]"
-                :aria-expanded="openAcross.has(index)"
+                :aria-expanded="selectable ? undefined : openAcross.has(index)"
+                :aria-current="selectable && selectedKey === acrossKey(index) ? 'true' : undefined"
+                :data-wp-row-key="acrossKey(index)"
                 data-wp-across-entry
-                @click="openAcross = flip(openAcross, index)"
+                @click="selectable ? select(acrossKey(index)) : (openAcross = flip(openAcross, index))"
               >
                 <WpIcon
-                  :name="entry.sql === undefined ? 'lock' : openAcross.has(index) ? 'cd' : 'cr'"
+                  :name="entry.sql === undefined ? 'lock' : !selectable && openAcross.has(index) ? 'cd' : 'cr'"
                   :size="12"
                   class="text-text-muted"
                 />
@@ -368,7 +366,7 @@ function sortLabel(value: string): void {
               <!-- Opened: the components it ran in, matched by its key against
                    the rows already here — never recounted. -->
               <div
-                v-if="openAcross.has(index)"
+                v-if="!selectable && openAcross.has(index)"
                 class="mr-3 mb-1 ml-10 border-l border-border-subtle pl-2"
                 data-wp-across-matches
               >
@@ -514,15 +512,17 @@ function sortLabel(value: string): void {
                     class="wp-focus grid w-full cursor-default items-center gap-x-2 px-3 text-left font-mono text-small whitespace-nowrap"
                     :class="[
                       narrow ? 'grid-cols-[16px_minmax(0,1fr)] gap-y-px pt-1' : `${gridCols} h-6`,
-                      openRows.has(item.key) ? 'bg-surface-selected' : 'hover:bg-surface-hover',
+                      isOpen(item.key) ? 'bg-surface-selected' : 'hover:bg-surface-hover',
+                      selectable && isOpen(item.key) ? 'shadow-[inset_2px_0_0_var(--color-accent)]' : '',
                     ]"
-                    :aria-expanded="openRows.has(item.key)"
+                    :aria-expanded="selectable ? undefined : openRows.has(item.key)"
+                    :aria-current="selectable && isOpen(item.key) ? 'true' : undefined"
                     :data-wp-row-key="item.key"
                     data-wp-query-row
-                    @click="openRows = flip(openRows, item.key)"
+                    @click="selectable ? select(item.key) : (openRows = flip(openRows, item.key))"
                   >
                     <WpIcon
-                      :name="item.row.withheld !== undefined ? 'lock' : openRows.has(item.key) ? 'cd' : 'cr'"
+                      :name="item.row.withheld !== undefined ? 'lock' : !selectable && openRows.has(item.key) ? 'cd' : 'cr'"
                       :size="12"
                       class="text-text-muted"
                     />
@@ -607,105 +607,13 @@ function sortLabel(value: string): void {
                   </p>
 
                   <!-- Opened: the variants, each with its own count and time. -->
-                  <div
-                    v-if="openRows.has(item.key)"
+                  <QueryVariants
+                    v-if="!selectable && openRows.has(item.key)"
                     class="mr-3 mb-1.5 border-l border-border-subtle pl-2"
                     :class="narrow ? 'ml-[34px]' : 'ml-10'"
-                    data-wp-variants
-                  >
-                    <div
-                      class="grid h-5 grid-cols-[minmax(0,1fr)_44px_64px] items-center gap-x-2.5 text-micro font-semibold tracking-[0.06em] text-text-muted uppercase"
-                    >
-                      <span>Variants · bindings</span><span class="text-right">Count</span
-                      ><span class="text-right">Time</span>
-                    </div>
-
-                    <div
-                      v-if="item.row.withheld !== undefined"
-                      class="grid h-5.5 grid-cols-[minmax(0,1fr)_44px_64px] items-center gap-x-2.5 font-mono text-small"
-                    >
-                      <span class="wp-truncate font-ui italic text-value-stub">{{
-                        bindingsWithheldText(item.row)
-                      }}</span>
-                      <span class="text-right">{{ item.row.count }}</span>
-                      <span class="text-right text-text-secondary">{{ ms2(item.row.time_ms) }} ms</span>
-                    </div>
-
-                    <template v-else>
-                      <template
-                        v-for="(variant, v) in variantFold(item.key, item.row)
-                          ? item.row.variants.slice(0, 6)
-                          : item.row.variants"
-                        :key="v"
-                      >
-                        <div
-                          class="grid h-5.5 grid-cols-[minmax(0,1fr)_44px_64px] items-center gap-x-2.5 font-mono text-small"
-                          data-wp-variant
-                        >
-                          <span class="flex min-w-0 items-center gap-1.5">
-                            <MaskGlyph v-if="masked" />
-                            <span v-else class="wp-truncate"
-                              ><template v-for="(binding, b) in variant.bindings" :key="b"
-                                ><span v-if="b > 0" class="text-text-muted">, </span
-                                ><span :class="bindingClass(binding)">{{ bindingText(binding) }}</span></template
-                              ><span v-if="variant.bindings.length === 0" class="text-text-muted"
-                                >no bindings</span
-                              ><span v-if="variant.truncated" class="italic text-value-stub">
-                                [bindings cut by the companion]</span
-                              ></span
-                            >
-                            <span
-                              v-if="variant.count >= 2"
-                              class="inline-flex h-4 shrink-0 items-center gap-[3px] rounded-control border border-status-neutral-border bg-status-neutral-bg px-[5px] font-ui text-micro text-status-neutral-text"
-                              ><WpIcon name="repeat" :size="9" />identical query ran {{ variant.count }}×</span
-                            >
-                          </span>
-                          <span class="text-right">{{ variant.count }}</span>
-                          <span class="text-right text-text-secondary">{{ ms2(variant.time_ms) }} ms</span>
-                        </div>
-                        <p
-                          v-if="variant.sample !== undefined"
-                          class="pt-0.5 pb-1 font-mono text-micro leading-[14px] [overflow-wrap:anywhere] text-text-secondary"
-                        >
-                          <span class="font-ui text-text-muted">sample · the statement as it ran · </span
-                          ><MaskGlyph v-if="masked" /><template v-else>{{ variant.sample }}</template>
-                        </p>
-                      </template>
-                      <button
-                        v-if="variantFold(item.key, item.row)"
-                        type="button"
-                        class="wp-focus flex h-5.5 cursor-default items-center text-small text-text-muted hover:text-text-primary"
-                        @click="showAllVariants = flip(showAllVariants, item.key)"
-                      >
-                        … {{ item.row.variants.length - 6 }} more variants listed
-                        ({{ variantFold(item.key, item.row)!.from }} –
-                        {{ variantFold(item.key, item.row)!.to }}){{
-                          variantFold(item.key, item.row)!.once ? ', each ran once' : ''
-                        }}
-                      </button>
-                      <p
-                        v-if="item.row.variants_truncated"
-                        class="my-1 flex gap-1.5 rounded-control bg-surface-inset px-2 py-[3px] text-micro leading-[14px] text-text-muted"
-                      >
-                        <WpIcon name="info" :size="11" class="mt-px" />
-                        <span
-                          >{{ item.row.variants.length }} of {{ item.row.distinct }} variants listed —
-                          list capped at {{ item.row.variants.length }}, the most executed kept. Counts
-                          and times above stay exact ({{ item.row.count }} runs,
-                          {{ item.row.distinct }} different values).</span
-                        >
-                      </p>
-                    </template>
-
-                    <p class="flex min-h-5 items-center text-micro text-text-muted [overflow-wrap:anywhere]">
-                      <template v-if="item.row.origin"
-                        >first seen at {{ item.row.origin.file
-                        }}{{ item.row.origin.line !== undefined ? `:${item.row.origin.line}` : ' · no line recorded' }}</template
-                      ><template v-else>no origin recorded</template
-                      ><template v-if="item.row.phase"> · in {{ item.row.phase }}</template
-                      ><template v-if="item.row.connection"> · connection {{ item.row.connection }}</template>
-                    </p>
-                  </div>
+                    :row="item.row"
+                    :masked="masked"
+                  />
                 </template>
               </template>
             </template>
