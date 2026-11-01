@@ -258,3 +258,131 @@ test('with no companion anywhere, the panel shows no server data and says so', a
     await context.close();
   }
 });
+
+// ---------------------------------------------------------------------------
+// The Server tab (M6.3), both majors, against the injected fixtures.
+
+const serverTab = (panel: Page) => panel.locator('[data-wp-tab="server"]');
+
+test('the Server tab is locked without a payload and unlocks on the first one', async () => {
+  const fixtures: CompanionFixtures = {};
+  const { context, page } = await launch(fixtures);
+  try {
+    await page.goto(`${DEMO_URL}/harbor`);
+    const panel = await openPanel(context);
+    await expect(serverTab(panel).locator('[data-wp-tab-locked]')).toBeVisible();
+    await serverTab(panel).click();
+    const locked = panel.locator('[data-wp-server-locked]');
+    await expect(locked).toContainText('No companion response observed on this page');
+    await expect(locked).toContainText('php artisan wireprobe:status');
+    await expect(locked).not.toContainText('not installed');
+
+    // The first update that carries a payload unlocks it, in place.
+    fixtures.update = fixture(`valid/${MAJOR}-update.json`);
+    await page.getByRole('button', { name: 'count cargo' }).click();
+    await expect(panel.locator('[data-wp-server-locked]')).toHaveCount(0);
+    await expect(serverTab(panel).locator('[data-wp-tab-locked]')).toHaveCount(0);
+    await expect(panel.locator('[data-wp-server-list] [data-wp-row]')).toHaveCount(1);
+    await expect(panel.locator('[data-wp-queries]')).toContainText('N+1 suspected');
+  } finally {
+    await context.close();
+  }
+});
+
+test('the Server tab renders every block, and labels only past the threshold', async () => {
+  // Eighty rows on the page load, none at the N+1 threshold: no label at all.
+  // (Past it, the label appears — the unlock test above asserts that.)
+  const fixtures: CompanionFixtures = {
+    boot: fixture('valid/state-rows.json'),
+    update: fixture('valid/v3-update-provision.json'),
+  };
+  const { context, page } = await launch(fixtures);
+  try {
+    await page.goto(`${DEMO_URL}/harbor`);
+    await expect.poll(() => ofType(page, 'pro:data')).toHaveLength(1);
+    const panel = await openPanel(context);
+    await serverTab(panel).click();
+    const detail = panel.locator('[data-wp-server-detail]');
+    await expect(detail.locator('[data-wp-server-summary]')).toBeVisible();
+    await expect(detail.locator('[data-wp-query-row]').first()).toBeVisible();
+    await expect(detail.locator('[data-wp-label]')).toHaveCount(0);
+    await expect(detail.locator('[data-wp-queries]')).toContainText('80 rows listed');
+    await expect(detail.locator('[data-wp-perf-row]').first()).toBeVisible();
+    await expect(detail.locator('[data-wp-performance]')).toContainText('Net memory change');
+    await expect(detail.locator('[data-wp-effects]')).toBeVisible();
+
+    await page.getByRole('button', { name: 'count cargo' }).click();
+    await expect(panel.locator('[data-wp-server-list] [data-wp-row]')).toHaveCount(2);
+    // Following the newest: the update's job effect and its withheld insert.
+    await expect(detail.locator('[data-wp-effect]').first()).toBeVisible();
+    await expect(detail.locator('[data-wp-queries]')).toContainText('framework credential table jobs');
+  } finally {
+    await context.close();
+  }
+});
+
+test('the Server tab states: withheld, non-local, a disabled collector', async () => {
+  const fixtures: CompanionFixtures = { boot: fixture('valid/state-withheld.json') };
+  const { context, page } = await launch(fixtures);
+  try {
+    await page.goto(`${DEMO_URL}/harbor`);
+    const panel = await openPanel(context);
+    await serverTab(panel).click();
+    const queries = panel.locator('[data-wp-queries]');
+    await expect(queries).toContainText('withheld by application rule — table state_secrets');
+    await expect(queries).toContainText('withheld by the companion — framework credential column users.password');
+    await expect(queries).toContainText('withheld_tables entry ignored, not a table name');
+
+    // A full load resets the list; each fixture is a page of its own.
+    fixtures.boot = fixture('valid/state-staging-variants.json');
+    await page.reload();
+    await expect(panel.locator('[data-wp-env-banner]').first()).toContainText(
+      'staging — the server reports a non-local environment',
+    );
+
+    fixtures.boot = fixture('valid/state-fault.json');
+    await page.reload();
+    await expect(panel.locator('[data-wp-queries]')).toContainText(
+      'The companion says: the queries collector disabled itself after an error',
+    );
+  } finally {
+    await context.close();
+  }
+});
+
+test('Mask values hides the bindings, keeps the SQL, and survives a panel reload', async () => {
+  const update = fixture(`valid/${MAJOR}-update.json`);
+  const { context, page } = await launch({ update });
+  try {
+    await page.goto(`${DEMO_URL}/harbor`);
+    await page.getByRole('button', { name: 'count cargo' }).click();
+    await expect.poll(() => ofType(page, 'pro:data')).toHaveLength(1);
+    const panel = await openPanel(context);
+    await serverTab(panel).click();
+
+    const nPlusOne = panel.locator('[data-wp-query-row]', { hasText: '"voyages"."ship_id" = ?' }).first();
+    await nPlusOne.click();
+    const variant = panel.locator('[data-wp-variant]').first();
+    await expect(variant).toBeVisible();
+    await expect(variant).not.toContainText('•••');
+
+    await panel.locator('[data-wp-mask-toggle]').first().click();
+    await expect(variant).toContainText('•••');
+    await expect(panel.locator('[data-wp-queries]')).toContainText('"voyages"."ship_id" = ?');
+    await expect(panel.locator('[data-wp-mask-popover]')).toContainText('It is not a security boundary');
+
+    // The pref is the panel's own; it survives the panel reloading.
+    await panel.reload();
+    await serverTab(panel).click();
+    await expect(panel.locator('[data-wp-mask-toggle]').first()).toHaveAttribute('aria-pressed', 'true');
+    await panel.locator('[data-wp-query-row]', { hasText: '"voyages"."ship_id" = ?' }).first().click();
+    await expect(panel.locator('[data-wp-variant]').first()).toContainText('•••');
+
+    // Off again: the same values, no new capture.
+    await panel.locator('[data-wp-mask-toggle]').first().click();
+    await expect(panel.locator('[data-wp-variant]').first()).not.toContainText('•••');
+    expect(await ofType(page, 'pro:data')).toHaveLength(1);
+  } finally {
+    await context.close();
+  }
+});
