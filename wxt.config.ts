@@ -34,6 +34,10 @@ export default defineConfig({
   ...(wxtPort !== undefined ? { dev: { server: { port: wxtPort } } } : {}),
   vite: () => ({
     plugins: [tailwindcss()],
+    // Vite's modulepreload polyfill re-fetches chunks with fetch(); both
+    // targets' minimum browsers support modulepreload natively, and the
+    // built-bundle scan (scripts/verify-bundle.mjs) allows no fetch() at all.
+    build: { modulePreload: { polyfill: false } },
   }),
   manifest: ({ browser }) => ({
     name: 'Wireprobe — Livewire DevTools',
