@@ -42,7 +42,15 @@ const reason = (data: CompanionPayload, code: string): string => data.notes!.fin
 describe('Server tab — state fixtures', () => {
   it('withheld: names the application rule and each credential column, and quotes the ignored entry', async () => {
     const view = await render('state-withheld.json');
-    const text = view.text();
+    // The list shows the lock only; selecting a row gives the reason in Details.
+    expect(view.target.querySelector('[data-wp-queries]')!.textContent).not.toContain('withheld by');
+    const reasons: string[] = [];
+    for (const row of view.target.querySelectorAll<HTMLButtonElement>('[data-wp-queries] [data-wp-row]')) {
+      row.click();
+      await nextTick();
+      reasons.push(view.target.querySelector('[data-wp-query-details]')!.textContent ?? '');
+    }
+    const text = reasons.join('\n');
     expect(text).toContain('withheld by application rule — table state_secrets');
     expect(text).toContain('withheld by the companion — framework credential column users.password');
     expect(text).toContain('withheld by the companion — framework credential column users.remember_token');

@@ -17,6 +17,7 @@ import { shortId } from '../../viewmodel/format';
 import {
   acrossLabel,
   acrossMatches,
+  acrossWithheldText,
   ms2,
   originText,
   resolveQuerySelection,
@@ -143,7 +144,18 @@ function jump(rowKey: string): void {
           </p>
         </template>
         <p
-          v-else-if="acrossLabel(selection.entry)"
+          v-if="selection.kind === 'across' && acrossWithheldText(selection.entry)"
+          class="flex items-center gap-1.5 px-3 pb-1 text-small text-text-secondary"
+          data-wp-withheld-line
+        >
+          <span
+            class="inline-flex h-4 shrink-0 items-center gap-[3px] rounded-badge border border-status-neutral-border px-[5px] text-micro text-status-neutral-text"
+            ><WpIcon name="lock" :size="9" />withheld</span
+          >
+          <span class="min-w-0">{{ acrossWithheldText(selection.entry) }}</span>
+        </p>
+        <p
+          v-if="selection.kind === 'across' && acrossLabel(selection.entry)"
           class="flex items-center gap-1.5 px-3 pb-1 text-small text-text-secondary"
           data-wp-rule-line
         >

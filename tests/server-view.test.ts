@@ -285,6 +285,34 @@ describe('Server tab — the detail', () => {
     view.unmount();
   });
 
+  it('a withheld row shows only its lock in the list; the reason is in Details', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    const outside = view.target.querySelector('[data-wp-outside]')!;
+    expect(outside.textContent).not.toContain('withheld by the companion');
+    expect(outside.querySelector('[data-wp-rule-line]')).toBeNull();
+    outside.querySelector<HTMLButtonElement>('[data-wp-query-row]')!.click();
+    await nextTick();
+    expect(view.target.querySelector('[data-wp-query-details]')!.textContent).toContain(
+      'withheld by the companion — framework credential table sessions',
+    );
+    view.unmount();
+  });
+
+  it('a withheld cross-component entry gives its reason in Details', async () => {
+    const data = structuredClone(BOOT);
+    const entry = data.request!.queries!.across![0]!;
+    delete entry.sql;
+    Object.assign(entry, { withheld: 'app_rule', table: 'ship_secrets' });
+    const view = await render(ServerView, [companionData(1, data.id, 100, data)]);
+    expect(view.target.querySelector('[data-wp-across]')!.textContent).not.toContain('withheld by');
+    view.target.querySelector<HTMLButtonElement>('[data-wp-across-entry]')!.click();
+    await nextTick();
+    expect(view.target.querySelector('[data-wp-query-details] [data-wp-withheld-line]')!.textContent).toContain(
+      'withheld by application rule — table ship_secrets',
+    );
+    view.unmount();
+  });
+
   it('shows no chevron where a click selects, and keeps the lock on a withheld row', async () => {
     const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
     const rows = [...view.target.querySelectorAll('[data-wp-query-row], [data-wp-across-entry]')];

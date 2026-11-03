@@ -338,9 +338,18 @@ test('the Server tab states: withheld, non-local, a disabled collector', async (
     const panel = await openPanel(context);
     await serverTab(panel).click();
     const queries = panel.locator('[data-wp-queries]');
-    await expect(queries).toContainText('withheld by application rule — table state_secrets');
-    await expect(queries).toContainText('withheld by the companion — framework credential column users.password');
     await expect(queries).toContainText('withheld_tables entry ignored, not a table name');
+    // The list shows the lock; a selected row gives the reason in Details.
+    await expect(queries).not.toContainText('withheld by');
+    const details = panel.locator('[data-wp-query-details]');
+    const rows = queries.locator('[data-wp-row]');
+    const reasons: string[] = [];
+    for (let index = 0; index < (await rows.count()); index++) {
+      await rows.nth(index).click();
+      reasons.push((await details.textContent()) ?? '');
+    }
+    expect(reasons.join('\n')).toContain('withheld by application rule — table state_secrets');
+    expect(reasons.join('\n')).toContain('withheld by the companion — framework credential column users.password');
 
     // A full load resets the list; each fixture is a page of its own.
     fixtures.boot = fixture('valid/state-staging-variants.json');

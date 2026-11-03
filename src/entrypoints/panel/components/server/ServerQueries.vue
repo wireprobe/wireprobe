@@ -22,6 +22,7 @@ import {
   acrossKey,
   acrossLabel,
   acrossMatches,
+  acrossWithheldText,
   ms2,
   originText,
   queriesUnavailable,
@@ -197,14 +198,12 @@ function mountRoot(element: Element | null): void {
 const tableOf = (row: CompanionQueryRow): string => ('table' in row ? (row.table ?? '') : '');
 const mean = (row: CompanionQueryRow): string => ms2(row.time_ms / row.count);
 
-function acrossWithheldText(entry: CompanionAcrossEntry): string | null {
-  if (entry.withheld === undefined || entry.table === undefined) return null;
-  if (entry.withheld === 'credentials') {
-    return `withheld by the companion — framework credential table ${entry.table}`;
-  }
-  if (entry.withheld === 'app_rule') return `withheld by application rule — table ${entry.table}`;
-  return `withheld — table ${entry.table}`;
-}
+/** Why a row was withheld, under it — only where a click expands. Where a
+ * click selects, the lock says it and the Details give the reason. */
+const withheldLine = (entry: CompanionAcrossEntry): string | null =>
+  props.selectable ? null : acrossWithheldText(entry);
+const rowWithheldLine = (row: CompanionQueryRow): string | null =>
+  props.selectable ? null : (withheldView(row)?.text ?? null);
 
 const chipClass = (label: RowLabel): string =>
   label.kind === 'n+1'
@@ -383,7 +382,7 @@ function sortLabel(value: string): void {
                 >
               </p>
               <p
-                v-if="acrossLabel(entry) || acrossWithheldText(entry)"
+                v-if="acrossLabel(entry) || withheldLine(entry)"
                 class="-mt-[3px] flex h-5.5 items-center gap-1.5 pr-3 pl-9 text-small text-text-secondary whitespace-nowrap"
                 data-wp-rule-line
               >
@@ -397,12 +396,12 @@ function sortLabel(value: string): void {
                   >
                   <span class="wp-truncate">— {{ acrossLabel(entry)!.why }}</span>
                 </template>
-                <template v-if="acrossWithheldText(entry)">
+                <template v-if="withheldLine(entry)">
                   <span
                     class="inline-flex h-4 shrink-0 items-center gap-[3px] rounded-badge border border-status-neutral-border px-[5px] text-micro text-status-neutral-text"
                     ><WpIcon name="lock" :size="9" />withheld</span
                   >
-                  <span class="wp-truncate">{{ acrossWithheldText(entry) }}</span>
+                  <span class="wp-truncate">{{ withheldLine(entry) }}</span>
                 </template>
               </p>
 
@@ -633,7 +632,7 @@ function sortLabel(value: string): void {
                   </button>
 
                   <p
-                    v-if="item.label || item.row.withheld !== undefined"
+                    v-if="item.label || rowWithheldLine(item.row)"
                     class="-mt-[3px] flex h-5.5 items-center gap-1.5 pr-3 text-small text-text-secondary whitespace-nowrap"
                     :class="narrow ? 'pl-[34px]' : 'pl-9'"
                     data-wp-rule-line
@@ -649,12 +648,12 @@ function sortLabel(value: string): void {
                       >
                       <span class="wp-truncate">— {{ item.label.why }}</span>
                     </template>
-                    <template v-if="withheldView(item.row)">
+                    <template v-if="rowWithheldLine(item.row)">
                       <span
                         class="inline-flex h-4 shrink-0 items-center gap-[3px] rounded-badge border border-status-neutral-border px-[5px] text-micro text-status-neutral-text"
                         ><WpIcon name="lock" :size="9" />withheld</span
                       >
-                      <span class="wp-truncate">{{ withheldView(item.row)!.text }}</span>
+                      <span class="wp-truncate">{{ rowWithheldLine(item.row) }}</span>
                     </template>
                   </p>
 

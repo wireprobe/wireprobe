@@ -449,6 +449,16 @@ export function acrossMatches(data: CompanionPayload, entry: CompanionAcrossEntr
   return out;
 }
 
+/** Why the companion withheld a cross-component statement, in its words. */
+export function acrossWithheldText(entry: CompanionAcrossEntry): string | null {
+  if (entry.withheld === undefined || entry.table === undefined) return null;
+  if (entry.withheld === 'credentials') {
+    return `withheld by the companion — framework credential table ${entry.table}`;
+  }
+  if (entry.withheld === 'app_rule') return `withheld by application rule — table ${entry.table}`;
+  return `withheld — table ${entry.table}`;
+}
+
 /** `…/ShipLog.php:29` is drawn by CSS; this is the full text it cuts. */
 export function originText(origin: CompanionOrigin | undefined): string | null {
   if (origin === undefined) return null;
