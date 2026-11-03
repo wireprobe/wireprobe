@@ -36,15 +36,9 @@ import { useUiStore } from '../stores/ui';
 import { absoluteTimeMs, bytes, duration, shortId } from '../viewmodel/format';
 import StateNode from '../components/StateNode.vue';
 import EnvBanner from '../components/server/EnvBanner.vue';
-import PhaseBar from '../components/server/PhaseBar.vue';
+import PhaseTable from '../components/server/PhaseTable.vue';
 import ServerQueries from '../components/server/ServerQueries.vue';
-import {
-  isNonLocalEnv,
-  ms2,
-  PHASE_LABEL,
-  phaseSegments,
-  signedBytes,
-} from '../viewmodel/server';
+import { isNonLocalEnv, signedBytes } from '../viewmodel/server';
 import { companionByRequest } from '../viewmodel/companion';
 import { RAIL_BESIDE_WIDTH, useContainerWidth } from '../components/ui/use-container-width';
 import { useListNav } from '../components/ui/use-list-nav';
@@ -107,10 +101,11 @@ function serverComponent(componentId: string | undefined) {
   return companionData.value?.data.components?.find((c) => c.id === componentId) ?? null;
 }
 
-/** The strip's scale: the largest total in this payload, so strips compare. */
-const serverScale = computed(() =>
-  Math.max(0, ...(companionData.value?.data.components ?? []).map((c) => c.timings?.total_ms ?? 0)),
-);
+/** Children in this payload: the component's Render and total contain theirs. */
+function serverHasChildren(componentId: string | undefined): boolean {
+  if (componentId === undefined) return false;
+  return (companionData.value?.data.components ?? []).some((c) => c.parent === componentId);
+}
 
 const requestEnv = computed(() => companionData.value?.data.app?.env);
 
@@ -544,45 +539,21 @@ const DIFF_CLASS = {
                       >as the companion measured it</span
                     >
                   </p>
-                  <div
-                    class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-micro text-text-muted"
-                    data-wp-timing-strip
-                  >
-                    <span
-                      v-if="serverComponent(entry.componentId)!.timings"
-                      class="w-[260px] max-w-full"
-                      ><PhaseBar
-                        :segments="phaseSegments(serverComponent(entry.componentId)!.timings, serverScale)"
-                    /></span>
-                    <span v-else>timings unavailable — not reported by the companion for this component</span>
-                    <span class="wp-truncate">
-                      <template
-                        v-for="(segment, i) in phaseSegments(serverComponent(entry.componentId)!.timings, serverScale)"
-                        :key="segment.phase"
-                        ><template v-if="i > 0"> · </template>{{ PHASE_LABEL[segment.phase] }}
-                        <b class="font-mono font-normal text-text-secondary">{{ ms2(segment.ms) }}</b
-                        ><template
-                          v-if="segment.phase === 'render' && serverComponent(entry.componentId)!.timings?.view_ms !== undefined"
-                        >
-                          (View
-                          <b class="font-mono font-normal text-text-secondary">{{
-                            ms2(serverComponent(entry.componentId)!.timings!.view_ms!)
-                          }}</b>
-                          inside)</template
-                        ></template
-                      >
-                    </span>
-                    <span
-                      v-if="serverComponent(entry.componentId)!.timings?.total_ms !== undefined"
-                      class="font-mono text-small text-text-primary"
-                      >{{ ms2(serverComponent(entry.componentId)!.timings!.total_ms!) }} ms</span
+                  <!-- Stacked as in the Performance tab's Details. -->
+                  <div class="mt-1 max-w-[440px]" data-wp-timing-strip>
+                    <PhaseTable
+                      :timings="serverComponent(entry.componentId)!.timings"
+                      :includes-children="serverHasChildren(entry.componentId)"
+                    />
+                    <p
+                      v-if="serverComponent(entry.componentId)!.memory?.net_bytes !== undefined"
+                      class="text-small text-text-muted"
                     >
-                    <span v-if="serverComponent(entry.componentId)!.memory?.net_bytes !== undefined"
-                      >net memory change
+                      Net memory change
                       <b class="font-mono font-normal text-text-secondary">{{
                         signedBytes(serverComponent(entry.componentId)!.memory!.net_bytes!)
-                      }}</b></span
-                    >
+                      }}</b>
+                    </p>
                   </div>
                   <p
                     class="mt-2 text-micro font-semibold uppercase tracking-[0.08em] text-text-muted"

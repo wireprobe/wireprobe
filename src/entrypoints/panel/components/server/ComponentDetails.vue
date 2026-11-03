@@ -12,15 +12,9 @@ import { computed } from 'vue';
 import type { CompanionPayload } from '../../../../protocol';
 import { useUiStore } from '../../stores/ui';
 import { shortId } from '../../viewmodel/format';
-import {
-  componentQueryItems,
-  ms2,
-  PHASE_LABEL,
-  phaseSegments,
-  signedBytes,
-} from '../../viewmodel/server';
+import { componentQueryItems, ms2, signedBytes } from '../../viewmodel/server';
 import WpIcon from '../ui/WpIcon.vue';
-import PhaseBar from './PhaseBar.vue';
+import PhaseTable from './PhaseTable.vue';
 
 const props = defineProps<{ data: CompanionPayload }>();
 
@@ -38,9 +32,6 @@ const component = computed(() => {
 const nameOf = (id: string): string => props.data.components?.find((c) => c.id === id)?.name ?? 'component';
 
 const timings = computed(() => component.value?.timings);
-const total = computed(() => timings.value?.total_ms);
-/** The bar on this component's own scale: it fills the width. */
-const segments = computed(() => phaseSegments(timings.value, total.value ?? 0));
 
 const lifecycle = computed((): string | null => {
   const t = timings.value;
@@ -66,8 +57,6 @@ const queryTotals = computed(() =>
     ms: 0,
   }),
 );
-
-const share = (ms: number): string => (total.value ? `${Math.round((ms / total.value) * 100)}%` : '');
 
 function selectComponent(id: string): void {
   ui.selectServerComponent(props.data.id, id);
@@ -149,47 +138,7 @@ function openQueries(): void {
         <div class="flex h-6.5 items-center border-b border-border-subtle px-3">
           <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Phases</span>
         </div>
-        <p
-          v-if="segments.length === 0"
-          class="px-3 py-2 text-small text-text-muted"
-          data-wp-timings-unavailable
-        >
-          Timings unavailable — not reported by the companion for this component.
-        </p>
-        <template v-else>
-          <div class="px-3 pt-2 pb-1"><PhaseBar :segments="segments" /></div>
-          <div class="grid grid-cols-[minmax(0,1fr)_72px_44px] gap-x-2 px-3 pb-2 text-small">
-            <template v-for="segment in segments" :key="segment.phase">
-              <span class="inline-flex items-center gap-1.5"
-                ><i class="inline-block h-2 w-2.5" :class="`wp-phase-${segment.phase}`" />{{
-                  PHASE_LABEL[segment.phase]
-                }}</span
-              >
-              <span class="text-right font-mono">{{ ms2(segment.ms) }}</span>
-              <span class="text-right font-mono text-text-muted">{{ share(segment.ms) }}</span>
-              <template v-if="segment.phase === 'render' && timings?.view_ms !== undefined">
-                <span class="inline-flex items-center gap-1.5 pl-4 text-text-secondary" data-wp-view-line
-                  ><i class="wp-view-swatch inline-block h-2 w-2.5" />View
-                  <span class="text-micro text-text-muted">inside Render</span></span
-                >
-                <span class="text-right font-mono text-text-secondary">{{ ms2(timings.view_ms) }}</span>
-                <span />
-              </template>
-            </template>
-            <span class="mt-0.5 border-t border-border-subtle pt-0.5 font-semibold">Total</span>
-            <span class="mt-0.5 border-t border-border-subtle pt-0.5 text-right font-mono font-semibold">{{
-              total === undefined ? '—' : ms2(total)
-            }}</span>
-            <span class="mt-0.5 border-t border-border-subtle pt-0.5 text-right font-mono text-text-muted">ms</span>
-          </div>
-          <p class="px-3 pb-2 text-micro leading-[14px] text-text-muted">
-            The phases add up to the total; View is measured inside Render and is not added.<template
-              v-if="children.length > 0"
-            >
-              Render and the total include the children's lifecycles.</template
-            >
-          </p>
-        </template>
+        <PhaseTable class="px-3 pt-1" :timings="timings" :includes-children="children.length > 0" />
       </section>
 
       <!-- Its children, each with its own total: contained, never added. -->

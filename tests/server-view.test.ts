@@ -406,7 +406,16 @@ describe('Requests detail — server blocks', () => {
 
   it('shows the timing strip and the effects inside the entry', async () => {
     const view = await render(RequestsView, [...exchange('r1'), companionData(2, UPDATE.id, 100, UPDATE, 'r1')]);
-    expect(view.target.querySelector('[data-wp-timing-strip]')).not.toBeNull();
+    const strip = view.target.querySelector('[data-wp-timing-strip]')!;
+    // Stacked as in the Performance tab's Details: one line per phase, View inside Render, the total.
+    const timings = UPDATE.components![0]!.timings!;
+    const phases = [...strip.querySelectorAll('[data-wp-phase-line]')].map((line) => line.textContent!.trim());
+    expect(phases).toEqual(['Hydrate', 'Updates', 'Actions', 'Render', 'Dehydrate'].filter((label) =>
+      ({ Hydrate: timings.hydrate_ms, Updates: timings.update_ms, Actions: timings.call_ms, Render: timings.render_ms, Dehydrate: timings.dehydrate_ms })[label] !== undefined,
+    ));
+    expect(strip.querySelector('[data-wp-view-line]')!.textContent).toContain('inside Render');
+    expect(strip.textContent).toContain(`Total${timings.total_ms!.toFixed(2)}`);
+    expect(strip.textContent).toContain('Net memory change');
     expect(view.text()).toContain('Server timing');
     expect(view.text()).toContain('Server effects');
     view.unmount();
