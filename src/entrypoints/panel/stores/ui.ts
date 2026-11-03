@@ -73,6 +73,8 @@ export const useUiStore = defineStore('ui', {
     serverDetailTab: 'queries' as ServerDetailTab,
     /** The query picked on the Queries tab, for the payload it was picked in. */
     selectedServerQuery: null as { payload: string; key: string } | null,
+    /** The component picked on the Performance tab, for the payload it was picked in. */
+    selectedServerComponent: null as { payload: string; id: string } | null,
     /** Expanded state-tree paths per component id. Null prototype: ids are
      * page-controlled, and a `wire:id="__proto__"` must not reach the
      * Object.prototype setter through the reactive proxy. */
@@ -176,6 +178,9 @@ export const useUiStore = defineStore('ui', {
     },
     selectServerQuery(payload: string, key: string | null) {
       this.selectedServerQuery = key === null ? null : { payload, key };
+    },
+    selectServerComponent(payload: string, id: string | null) {
+      this.selectedServerComponent = id === null ? null : { payload, id };
     },
     toggleQuerySection(section: string) {
       this.collapsedQuerySections = this.collapsedQuerySections.includes(section)

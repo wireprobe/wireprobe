@@ -139,6 +139,67 @@ describe('Server tab — the detail', () => {
     view.unmount();
   });
 
+  it('a selected component shows its Details: phases that add up, View inside Render, children, queries', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    (view.target.querySelector('[data-wp-detail-tab="performance"]') as HTMLButtonElement).click();
+    await nextTick();
+    expect(view.target.querySelector('[data-wp-component-details] [data-wp-details-empty]')).not.toBeNull();
+
+    const roster = [...view.target.querySelectorAll<HTMLElement>('[data-wp-perf-row]')].find((r) =>
+      r.textContent?.includes('crew-roster'),
+    )!;
+    roster.click();
+    await nextTick();
+    expect(roster.querySelector('[data-wp-perf-select]')!.getAttribute('aria-current')).toBe('true');
+    // Never expanded inline in the Performance tab.
+    expect(view.target.querySelector('[data-wp-performance] [data-wp-breakdown]')).toBeNull();
+
+    const details = view.target.querySelector('[data-wp-component-details]')!;
+    expect(details.querySelector('[data-wp-component-facts]')!.textContent).toContain('mounted in this request');
+    const phases = details.querySelector('[data-wp-component-phases]')!.textContent!;
+    for (const part of ['Mount', '0.20', 'Render', '9.20', 'Dehydrate', '0.40', 'Total', '9.80']) expect(phases).toContain(part);
+    expect(details.querySelector('[data-wp-view-line]')!.textContent).toContain('inside Render');
+    expect(phases).toContain("Render and the total include the children's lifecycles");
+    expect(details.querySelectorAll('[data-wp-component-children] [data-wp-component-jump]')).toHaveLength(6);
+    expect(details.querySelectorAll('[data-wp-component-query]')).toHaveLength(1);
+
+    // A child is a jump: it becomes the selection, and its parent is a jump back.
+    details.querySelector<HTMLButtonElement>('[data-wp-component-children] [data-wp-component-jump]')!.click();
+    await nextTick();
+    const facts = view.target.querySelector('[data-wp-component-facts]')!;
+    expect(view.target.querySelector('[data-wp-component-details]')!.textContent).toContain('component · crew-badge');
+    expect(facts.querySelector('[data-wp-component-jump]')!.textContent).toContain('crew-roster');
+    view.unmount();
+  });
+
+  it('a query line in component Details selects its row in the Queries tab', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    view.ui.setServerDetailTab('performance');
+    view.ui.selectServerComponent(BOOT.id, 'Lg7Qm2Xs9Vt4Kp1Rw8Zc');
+    await nextTick();
+    view.target.querySelector<HTMLButtonElement>('[data-wp-component-query]')!.click();
+    await nextTick();
+    expect(view.ui.serverDetailTab).toBe('queries');
+    const selected = view.target.querySelector('[data-wp-query-row][aria-current="true"]')!;
+    expect(selected.getAttribute('data-wp-row-key')).toBe('c0:0');
+    expect(view.target.querySelector('[data-wp-query-details] [data-wp-details-sql]')).not.toBeNull();
+    view.unmount();
+  });
+
+  it("a focused component in a query's Details opens it in the Performance tab", async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    view.ui.selectServerQuery(BOOT.id, 'c0:0');
+    await nextTick();
+    const focus = view.target.querySelector('[data-wp-performance-focus]')!;
+    // Focused rows show their numbers without a click.
+    expect(focus.querySelector('[data-wp-breakdown]')).not.toBeNull();
+    focus.querySelector<HTMLButtonElement>('[data-wp-perf-select]')!.click();
+    await nextTick();
+    expect(view.ui.serverDetailTab).toBe('performance');
+    expect(view.target.querySelector('[data-wp-component-details]')!.textContent).toContain('component · ship-log');
+    view.unmount();
+  });
+
   it('shows no chevron where a click selects, and keeps the lock on a withheld row', async () => {
     const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
     const rows = [...view.target.querySelectorAll('[data-wp-query-row], [data-wp-across-entry]')];

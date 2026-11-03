@@ -6,7 +6,8 @@
  * - Queries: the list; the selected query's Details and the Performance of
  *   the component(s) it ran inside sit beside it when the detail is wide,
  *   below it when it is not.
- * - Performance: every component, then Effects.
+ * - Performance: every component, then Effects; the selected component's
+ *   Details beside the list when the detail is wide, below it when not.
  *
  * Also rendered, inert, as the locked tab's illustration.
  */
@@ -28,6 +29,7 @@ import ServerEffects from './ServerEffects.vue';
 import ServerPerformance from './ServerPerformance.vue';
 import QueryDetails from './QueryDetails.vue';
 import ServerQueries from './ServerQueries.vue';
+import ComponentDetails from './ComponentDetails.vue';
 import type { ServerDetailTab } from '../../stores/ui';
 
 const props = withDefaults(
@@ -160,7 +162,7 @@ const payloadJson = computed(() =>
     <div
       :ref="(el) => bind(el as Element | null)"
       class="flex min-h-0 flex-1"
-      :class="railBeside && tab === 'queries' ? '' : 'flex-col overflow-auto'"
+      :class="railBeside ? '' : 'flex-col overflow-auto'"
       role="tabpanel"
     >
       <template v-if="tab === 'queries'">
@@ -178,8 +180,19 @@ const payloadJson = computed(() =>
           <QueryDetails :data="data" :rail="false" />
         </template>
       </template>
+      <template v-else-if="railBeside">
+        <div class="min-h-0 min-w-0 flex-1 overflow-auto">
+          <ServerPerformance :data="data" :rail="false" selectable />
+          <ServerEffects :data="data" />
+        </div>
+        <aside class="flex min-h-0 w-[470px] shrink-0 flex-col overflow-auto border-l border-border-subtle">
+          <ComponentDetails :data="data" />
+        </aside>
+      </template>
       <template v-else>
-        <ServerPerformance :data="data" :rail="false" />
+        <ServerPerformance :data="data" :rail="false" selectable />
+        <div class="border-t border-border-subtle" />
+        <ComponentDetails :data="data" />
         <ServerEffects :data="data" />
       </template>
     </div>

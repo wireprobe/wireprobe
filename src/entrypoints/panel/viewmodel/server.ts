@@ -363,6 +363,17 @@ export function outsideQueryItems(data: CompanionPayload, sort: QuerySortKey): Q
   };
 }
 
+/**
+ * One component's query rows, slowest first, keyed as the Queries tab keys
+ * them — so a line here can select its row there.
+ */
+export function componentQueryItems(data: CompanionPayload, componentId: string): QueryRowItem[] {
+  const components = data.components ?? [];
+  const index = components.findIndex((c) => c.id === componentId);
+  const component = components[index];
+  return component === undefined ? [] : buildRows(component.queries ?? [], `c${index}`, 'time');
+}
+
 // ---------------------------------------------------------------------------
 // The selected query (the Queries tab's Details and focused Performance)
 

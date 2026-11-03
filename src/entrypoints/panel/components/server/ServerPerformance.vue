@@ -1,14 +1,18 @@
 <script setup lang="ts">
 /**
  * Performance (M6.3 §1, outcome A): a table, one row per component — it is
- * bounded, and it answers "which component is slow?" first. In the rail when
- * the detail is wide; the first section of the column when it is not.
+ * bounded, and it answers "which component is slow?" first.
+ *
+ * - `selectable` (the Performance tab): a click selects the row; its numbers
+ *   are in the Details beside or below the list, never expanded inline.
+ * - `focus` (a query's Details): only the components the query ran inside,
+ *   each with its numbers shown, and a jump to it in the Performance tab.
  *
  * A parent's total CONTAINS its children's and says so; the panel never adds
  * a column up, and the request's own duration (in the summary) is the only
  * figure presented as a total.
  */
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import type { CompanionPayload } from '../../../../protocol';
 import { useUiStore } from '../../stores/ui';
 import {
@@ -35,6 +39,8 @@ const props = defineProps<{
   focus?: string[];
   /** A line under the header, relating the selection to these rows. */
   focusNote?: string;
+  /** A click selects the row for the Details (the Performance tab). */
+  selectable?: boolean;
 }>();
 
 const ui = useUiStore();
@@ -63,13 +69,43 @@ const notes = computed(() => performanceNotes(props.data));
 const count = computed(() => props.data.components?.length ?? 0);
 const capped = computed(() => notes.value.some((note) => note.code === 'components_capped'));
 
-const open = ref(new Set<string>());
-function toggleOpen(key: string): void {
-  const next = new Set(open.value);
-  if (next.has(key)) next.delete(key);
-  else next.add(key);
-  open.value = next;
+/** The selection belongs to the payload it was made in. */
+const selectedId = computed(() =>
+  props.selectable && ui.selectedServerComponent?.payload === props.data.id ? ui.selectedServerComponent.id : null,
+);
+const isSelected = (row: PerformanceRow): boolean => selectedId.value === row.key;
+
+/** Selecting here, or from a focused row, opening it in the Performance tab. */
+function choose(row: PerformanceRow): void {
+  ui.selectServerComponent(props.data.id, row.key);
+  if (props.focus !== undefined) ui.setServerDetailTab('performance');
 }
+
+const root = ref<HTMLElement | null>(null);
+function mountRoot(element: Element | null): void {
+  root.value = element as HTMLElement | null;
+  bind(element);
+}
+
+/** A selection made elsewhere (a jump from Details) unfolds its ancestors
+ * and scrolls the row into view. */
+watch(
+  selectedId,
+  async (id) => {
+    if (id === null) return;
+    const byId = new Map((props.data.components ?? []).map((c) => [c.id, c]));
+    const seen = new Set<string>();
+    for (let parent = byId.get(id)?.parent; parent !== undefined && !seen.has(parent); parent = byId.get(parent)?.parent) {
+      seen.add(parent);
+      if (collapsed.value.has(parent)) ui.toggleServerComponent(parent);
+    }
+    await nextTick();
+    root.value
+      ?.querySelector<HTMLElement>(`[data-wp-perf-key="${CSS.escape(id)}"]`)
+      ?.scrollIntoView?.({ block: 'nearest' });
+  },
+  { immediate: true },
+);
 
 const LEGEND: { label: string; swatch: string }[] = [
   { label: 'Mount / Hydrate', swatch: 'wp-phase-mount' },
@@ -86,7 +122,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
 </script>
 
 <template>
-  <section :ref="(el) => bind(el as Element | null)" class="min-w-0"
+  <section :ref="(el) => mountRoot(el as Element | null)" class="min-w-0"
     :data-wp-performance="focus ? undefined : ''"
     :data-wp-performance-focus="focus ? '' : undefined"
   >
@@ -167,8 +203,17 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
       <template v-for="row in rows" :key="row.key">
         <div
           class="grid min-h-6 items-center gap-x-2 px-3 text-small whitespace-nowrap"
-          :class="[grid, open.has(row.key) ? 'bg-surface-selected' : 'hover:bg-surface-hover']"
+          :class="[
+            grid,
+            isSelected(row)
+              ? 'bg-surface-selected shadow-[inset_2px_0_0_var(--color-accent)]'
+              : selectable
+                ? 'hover:bg-surface-hover'
+                : '',
+          ]"
+          :data-wp-perf-key="row.key"
           data-wp-perf-row
+          @click="selectable && choose(row)"
         >
           <span class="flex h-6 min-w-0 items-center gap-1.5 font-mono">
             <span
@@ -182,18 +227,26 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
               class="wp-focus flex w-3 shrink-0 cursor-default items-center justify-center rounded-badge text-text-muted hover:text-text-primary"
               :aria-expanded="!collapsed.has(row.key)"
               :aria-label="`${collapsed.has(row.key) ? 'Show' : 'Hide'} the children of ${row.component.name ?? 'component'}`"
-              @click="ui.toggleServerComponent(row.key)"
+              @click.stop="ui.toggleServerComponent(row.key)"
             >
               <WpIcon :name="collapsed.has(row.key) ? 'cr' : 'cd'" :size="12" />
             </button>
             <span v-else-if="row.depth === 0" class="w-3 shrink-0" />
             <button
+              v-if="selectable || focus"
               type="button"
               class="wp-focus flex min-w-0 cursor-default items-center gap-1.5 text-left"
-              :aria-expanded="open.has(row.key)"
-              :title="`${row.component.name ?? 'component'} — show its phase numbers`"
-              @click="toggleOpen(row.key)"
+              :class="focus ? 'text-text-link hover:underline' : ''"
+              :aria-current="isSelected(row) ? 'true' : undefined"
+              :title="
+                focus
+                  ? `Open ${row.component.name ?? 'component'} in the Performance tab`
+                  : `${row.component.name ?? 'component'} — show its details`
+              "
+              data-wp-perf-select
+              @click.stop="choose(row)"
             >
+              <WpIcon v-if="focus" name="arrow" :size="11" class="shrink-0" />
               <span class="wp-truncate">{{ row.component.name ?? 'component' }}</span>
               <!-- The id gives way before the name does. -->
               <span
@@ -205,6 +258,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
                 shortId(row.component.id)
               }}</span>
             </button>
+            <span v-else class="wp-truncate">{{ row.component.name ?? 'component' }}</span>
           </span>
 
           <PhaseBar v-if="row.segments.length > 0" :segments="row.segments" />
@@ -225,9 +279,10 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
             row.netBytes === null ? '—' : signedBytes(row.netBytes)
           }}</span>
 
-          <!-- Opened: every number the bar draws, named. -->
+          <!-- Focused: every number the bar draws, named. The Performance tab
+               shows them in the Details instead. -->
           <p
-            v-if="open.has(row.key)"
+            v-if="focus"
             class="col-span-full flex flex-wrap gap-x-3 gap-y-0.5 py-0.5 pb-1 pl-5 text-micro whitespace-normal text-text-muted"
             data-wp-breakdown
           >

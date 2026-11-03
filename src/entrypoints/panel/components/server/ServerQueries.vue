@@ -140,8 +140,9 @@ async function jumpTo(groupKey: string, rowKey: string): Promise<void> {
   target?.focus();
 }
 
-/** A selection made elsewhere (a jump from Details) opens its group and
- * scrolls the row into view. */
+/** A selection made elsewhere (a jump from Details, or from the Performance
+ * tab, which mounts this list fresh) opens its group and scrolls the row
+ * into view. */
 watch(selectedKey, async (key) => {
   if (key === null) return;
   const group = key.includes(':') ? key.slice(0, key.indexOf(':')) : null;
@@ -152,7 +153,7 @@ watch(selectedKey, async (key) => {
   }
   await nextTick();
   root.value?.querySelector<HTMLElement>(`[data-wp-row-key="${key}"]`)?.scrollIntoView?.({ block: 'nearest' });
-});
+}, { immediate: true });
 
 function mountRoot(element: Element | null): void {
   root.value = element as HTMLElement | null;
