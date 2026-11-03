@@ -57,13 +57,20 @@ const masked = computed(() => ui.prefs.maskValues);
 const REFLOW_WIDTH = 640;
 const { width, bind } = useContainerWidth();
 const narrow = computed(() => width.value < REFLOW_WIDTH);
-const gridCols = computed(() =>
-  props.context === 'request'
-    ? 'grid-cols-[16px_minmax(0,1fr)_40px_48px_52px_56px_170px]'
-    : 'grid-cols-[16px_minmax(0,1fr)_40px_48px_52px_56px_190px]',
-);
-
 const sort = computed(() => ui.serverQuerySort);
+/** The last column holds phase and origin; under Order it also holds the
+ * execution number, in a cell of its own, so it is wider. */
+const gridCols = computed(() => {
+  const ordered = sort.value === 'order';
+  if (props.context === 'request') {
+    return ordered
+      ? 'grid-cols-[16px_minmax(0,1fr)_40px_48px_52px_56px_210px]'
+      : 'grid-cols-[16px_minmax(0,1fr)_40px_48px_52px_56px_170px]';
+  }
+  return ordered
+    ? 'grid-cols-[16px_minmax(0,1fr)_40px_48px_52px_56px_230px]'
+    : 'grid-cols-[16px_minmax(0,1fr)_40px_48px_52px_56px_190px]';
+});
 const groups = computed(() => queryGroupItems(props.data, sort.value));
 /** Rows no component owned: a section of their own, after the components. */
 const outside = computed(() => outsideQueryItems(props.data, sort.value));
@@ -547,9 +554,14 @@ function sortLabel(value: string): void {
                       <span class="text-right text-text-secondary">{{ mean(item.row) }}</span>
                       <span class="text-right text-text-secondary">{{ ms2(item.row.max_ms) }}</span>
                       <span class="flex min-w-0 items-center gap-1.5 text-text-secondary">
-                        <span class="w-[58px] shrink-0 text-text-muted"
-                          >{{ sort === 'order' ? `#${item.row.first_seq} ` : ''
-                          }}{{ item.row.phase ?? (sort === 'order' ? 'no phase' : '—') }}</span
+                        <span
+                          v-if="sort === 'order'"
+                          class="w-[30px] shrink-0 overflow-hidden text-right text-text-muted"
+                          data-wp-first-seq
+                          >#{{ item.row.first_seq }}</span
+                        >
+                        <span class="w-[62px] shrink-0 overflow-hidden text-ellipsis text-text-muted" data-wp-phase
+                          >{{ item.row.phase ?? (sort === 'order' ? 'no phase' : '—') }}</span
                         >
                         <span
                           v-if="originText(item.row.origin)"

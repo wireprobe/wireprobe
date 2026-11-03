@@ -200,6 +200,17 @@ describe('Server tab — the detail', () => {
     view.unmount();
   });
 
+  it('under Order, the execution number and the phase each have a cell of their own', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    expect(view.target.querySelector('[data-wp-first-seq]')).toBeNull();
+    view.ui.setServerQuerySort('order');
+    await nextTick();
+    const outside = view.target.querySelector('[data-wp-outside] [data-wp-query-row]')!;
+    expect(outside.querySelector('[data-wp-first-seq]')!.textContent).toMatch(/^#\d+$/);
+    expect(outside.querySelector('[data-wp-phase]')!.textContent).toBe('no phase');
+    view.unmount();
+  });
+
   it('shows no chevron where a click selects, and keeps the lock on a withheld row', async () => {
     const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
     const rows = [...view.target.querySelectorAll('[data-wp-query-row], [data-wp-across-entry]')];
