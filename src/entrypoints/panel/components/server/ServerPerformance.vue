@@ -29,6 +29,7 @@ import { shortId } from '../../viewmodel/format';
 import SegmentedControl from '../ui/SegmentedControl.vue';
 import WpIcon from '../ui/WpIcon.vue';
 import { NARROW_WIDTH, useContainerWidth } from '../ui/use-container-width';
+import { useListNav } from '../ui/use-list-nav';
 import PhaseBar from './PhaseBar.vue';
 
 const props = defineProps<{
@@ -81,6 +82,17 @@ function choose(row: PerformanceRow): void {
   if (props.focus !== undefined) ui.setServerDetailTab('performance');
 }
 
+/** Keyboard (selectable mode): the rows as drawn, folded children left out;
+ * the name button is each row's stop. */
+const nav = useListNav({
+  keys: () => (props.selectable ? rows.value.map((row) => row.key) : []),
+  active: () => selectedId.value,
+  activate: (key) => ui.selectServerComponent(props.data.id, key),
+});
+function onKeydown(event: KeyboardEvent): void {
+  if (props.selectable) nav.onKeydown(event);
+}
+
 const root = ref<HTMLElement | null>(null);
 function mountRoot(element: Element | null): void {
   root.value = element as HTMLElement | null;
@@ -125,6 +137,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
   <section :ref="(el) => mountRoot(el as Element | null)" class="min-w-0"
     :data-wp-performance="focus ? undefined : ''"
     :data-wp-performance-focus="focus ? '' : undefined"
+    @keydown="onKeydown"
   >
     <div
       class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap"
@@ -238,6 +251,8 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
               class="wp-focus flex min-w-0 cursor-default items-center gap-1.5 text-left"
               :class="focus ? 'text-text-link hover:underline' : ''"
               :aria-current="isSelected(row) ? 'true' : undefined"
+              :data-wp-row="selectable ? '' : undefined"
+              :tabindex="selectable ? nav.tabIndex(row.key) : undefined"
               :title="
                 focus
                   ? `Open ${row.component.name ?? 'component'} in the Performance tab`

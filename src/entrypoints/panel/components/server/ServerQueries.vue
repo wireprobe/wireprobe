@@ -37,6 +37,7 @@ import MaskTag from '../ui/MaskTag.vue';
 import SegmentedControl from '../ui/SegmentedControl.vue';
 import WpIcon from '../ui/WpIcon.vue';
 import { useContainerWidth } from '../ui/use-container-width';
+import { useListNav } from '../ui/use-list-nav';
 import QueryVariants from './QueryVariants.vue';
 
 const props = withDefaults(
@@ -162,6 +163,30 @@ watch(selectedKey, async (key) => {
   root.value?.querySelector<HTMLElement>(`[data-wp-row-key="${key}"]`)?.scrollIntoView?.({ block: 'nearest' });
 }, { immediate: true });
 
+/**
+ * Keyboard (selectable mode): one tab stop, Up/Down/PageUp/PageDown/Home/End
+ * move the selection, and the Details follow. The keys are the rows the
+ * template renders, in its order: across entries, then each shown section's
+ * open groups — the Nth `[data-wp-row]` is the Nth key.
+ */
+const navKeys = computed((): string[] => {
+  if (!props.selectable) return [];
+  const keys: string[] = [];
+  if (!hidden('across')) across.value.forEach((_, index) => keys.push(acrossKey(index)));
+  for (const section of sections.value) {
+    if (hidden(section.kind)) continue;
+    for (const group of section.groups) {
+      if (!collapsedGroups.value.has(group.key)) for (const item of group.rows) keys.push(item.key);
+    }
+  }
+  return keys;
+});
+const nav = useListNav({ keys: () => navKeys.value, active: () => selectedKey.value, activate: select });
+const rowTab = (key: string): number | undefined => (props.selectable ? nav.tabIndex(key) : undefined);
+function onKeydown(event: KeyboardEvent): void {
+  if (props.selectable) nav.onKeydown(event);
+}
+
 function mountRoot(element: Element | null): void {
   root.value = element as HTMLElement | null;
   bind(element);
@@ -197,7 +222,12 @@ function sortLabel(value: string): void {
 </script>
 
 <template>
-  <section :ref="(el) => mountRoot(el as Element | null)" class="min-w-0" data-wp-queries>
+  <section
+    :ref="(el) => mountRoot(el as Element | null)"
+    class="min-w-0"
+    data-wp-queries
+    @keydown="onKeydown"
+  >
     <!-- Header: what the block is, its totals, and its one grouping rule. -->
     <div
       class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap"
@@ -315,6 +345,8 @@ function sortLabel(value: string): void {
                 :aria-expanded="selectable ? undefined : openAcross.has(index)"
                 :aria-current="selectable && selectedKey === acrossKey(index) ? 'true' : undefined"
                 :data-wp-row-key="acrossKey(index)"
+                :data-wp-row="selectable ? '' : undefined"
+                :tabindex="rowTab(acrossKey(index))"
                 data-wp-across-entry
                 @click="selectable ? select(acrossKey(index)) : (openAcross = flip(openAcross, index))"
               >
@@ -529,6 +561,8 @@ function sortLabel(value: string): void {
                     :aria-expanded="selectable ? undefined : openRows.has(item.key)"
                     :aria-current="selectable && isOpen(item.key) ? 'true' : undefined"
                     :data-wp-row-key="item.key"
+                    :data-wp-row="selectable ? '' : undefined"
+                    :tabindex="rowTab(item.key)"
                     data-wp-query-row
                     @click="selectable ? select(item.key) : (openRows = flip(openRows, item.key))"
                   >

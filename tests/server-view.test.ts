@@ -73,7 +73,7 @@ describe('Server tab — the payload list', () => {
       companionData(1, BOOT.id, 100, BOOT),
       companionData(2, UPDATE.id, 100, UPDATE, 'r1'),
     ]);
-    const rows = [...view.target.querySelectorAll('[data-wp-row]')];
+    const rows = [...view.target.querySelectorAll('[data-wp-server-list] [data-wp-row]')];
     expect(rows).toHaveLength(2);
     expect(rows[1]!.textContent).toContain('page load');
     expect(view.target.querySelector('[data-wp-following]')).not.toBeNull();
@@ -208,6 +208,62 @@ describe('Server tab — the detail', () => {
     const outside = view.target.querySelector('[data-wp-outside] [data-wp-query-row]')!;
     expect(outside.querySelector('[data-wp-first-seq]')!.textContent).toMatch(/^#\d+$/);
     expect(outside.querySelector('[data-wp-phase]')!.textContent).toBe('no phase');
+    view.unmount();
+  });
+
+  it('arrow keys walk the Queries list across sections, and the Details follow', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    const rows = () => [...view.target.querySelectorAll<HTMLElement>('[data-wp-queries] [data-wp-row]')];
+    const press = (row: HTMLElement, key: string) =>
+      row.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    // One tab stop.
+    expect(rows().filter((row) => row.tabIndex === 0)).toHaveLength(1);
+
+    rows()[0]!.click();
+    await nextTick();
+    const total = rows().length;
+    expect(total).toBeGreaterThan(20);
+    // Every step selects the next row as drawn: across, by component, outside.
+    for (let index = 1; index < total; index++) {
+      press(rows()[index - 1]!, 'ArrowDown');
+      await nextTick();
+      expect(rows()[index]!.getAttribute('aria-current')).toBe('true');
+      expect(document.activeElement === rows()[index] || !rows()[index]!.isConnected).toBe(true);
+    }
+    expect(rows()[total - 1]!.closest('[data-wp-outside]')).not.toBeNull();
+    expect(view.target.querySelector('[data-wp-query-details] [data-wp-details-sql]')!.textContent).toContain('sessions');
+
+    press(rows()[total - 1]!, 'Home');
+    await nextTick();
+    expect(rows()[0]!.getAttribute('aria-current')).toBe('true');
+    expect(rows()[0]!.hasAttribute('data-wp-across-entry')).toBe(true);
+
+    // A folded group's rows are skipped.
+    view.target.querySelector<HTMLButtonElement>('[data-wp-query-group]')!.click();
+    await nextTick();
+    expect(rows().length).toBeLessThan(total);
+    view.unmount();
+  });
+
+  it('arrow keys walk the Performance list, and the Details follow', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    view.ui.setServerDetailTab('performance');
+    await nextTick();
+    const rows = () => [...view.target.querySelectorAll<HTMLElement>('[data-wp-performance] [data-wp-row]')];
+    const press = (row: HTMLElement, key: string) =>
+      row.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    expect(rows()).toHaveLength(BOOT.components!.length);
+    rows()[0]!.click();
+    await nextTick();
+    press(rows()[0]!, 'ArrowDown');
+    await nextTick();
+    expect(rows()[1]!.getAttribute('aria-current')).toBe('true');
+    const id = rows()[1]!.closest('[data-wp-perf-key]')!.getAttribute('data-wp-perf-key')!;
+    expect(view.ui.selectedServerComponent?.id).toBe(id);
+    expect(view.target.querySelector('[data-wp-component-facts]')!.textContent).toContain(id);
+    press(rows()[1]!, 'End');
+    await nextTick();
+    expect(rows().at(-1)!.getAttribute('aria-current')).toBe('true');
     view.unmount();
   });
 
