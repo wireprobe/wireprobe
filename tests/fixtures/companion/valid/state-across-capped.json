@@ -172,7 +172,7 @@
         "mount_ms": 0.091,
         "render_ms": 2.615,
         "view_ms": 2.546,
-        "dehydrate_ms": 0.068,
+        "dehydrate_ms": 0.101,
         "total_ms": 2.807
       },
       "memory": {
@@ -187,7 +187,7 @@
         "mount_ms": 0.939,
         "render_ms": 0.322,
         "view_ms": 0.158,
-        "dehydrate_ms": 0.091,
+        "dehydrate_ms": 0.134,
         "total_ms": 1.395
       },
       "memory": {
@@ -666,7 +666,7 @@
         "mount_ms": 0.431,
         "render_ms": 0.096,
         "view_ms": 0.053,
-        "dehydrate_ms": 0.069,
+        "dehydrate_ms": 0.1,
         "total_ms": 0.627
       },
       "memory": {

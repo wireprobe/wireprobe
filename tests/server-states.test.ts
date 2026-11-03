@@ -7,7 +7,7 @@
  * collector. Every absence or cut says so, in the companion's own words.
  */
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createPinia, setActivePinia } from 'pinia';
 import { createApp, nextTick } from 'vue';
@@ -195,5 +195,21 @@ describe('Server tab — state fixtures', () => {
     );
     expect(view.target.querySelectorAll('[data-wp-query-row]')).toHaveLength(0);
     view.unmount();
+  });
+});
+
+describe('fixture timings', () => {
+  const PHASES = ['mount_ms', 'hydrate_ms', 'update_ms', 'call_ms', 'render_ms', 'dehydrate_ms'] as const;
+  const files = readdirSync(resolve(__dirname, 'fixtures/companion/valid')).filter((f) => f.endsWith('.json'));
+
+  // The Performance legend says the phases add up to the total; the
+  // fixtures, like the companion, have to agree.
+  it.each(files)('%s: each component\'s phases add up to its total', (file) => {
+    for (const component of fixture(file).components ?? []) {
+      const t = component.timings;
+      if (t?.total_ms === undefined) continue;
+      const sum = PHASES.reduce((total, key) => total + (t[key] ?? 0), 0);
+      expect(Math.abs(t.total_ms - sum), `${file} ${component.name ?? component.id}`).toBeLessThan(0.005);
+    }
   });
 });

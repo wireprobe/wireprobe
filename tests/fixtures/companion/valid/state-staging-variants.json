@@ -29,7 +29,7 @@
         "mount_ms": 4.697,
         "render_ms": 0.891,
         "view_ms": 0.223,
-        "dehydrate_ms": 0.345,
+        "dehydrate_ms": 0.469,
         "total_ms": 6.057
       },
       "memory": {
