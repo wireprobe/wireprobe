@@ -267,6 +267,24 @@ describe('Server tab — the detail', () => {
     view.unmount();
   });
 
+  it("shows a variant's sample under its row, unlabelled, and masks it", async () => {
+    const data = structuredClone(BOOT);
+    const row = data.components![0]!.queries![0]!;
+    if (!('variants' in row) || row.variants === undefined) throw new Error('fixture row has no variants');
+    row.variants[0]!.sample = "select 'as-ran' from harbor_settings";
+    const view = await render(ServerView, [companionData(1, data.id, 100, data)]);
+    view.ui.selectServerQuery(data.id, 'c0:0');
+    await nextTick();
+    const sample = view.target.querySelector('[data-wp-query-details] [data-wp-sample]')!;
+    expect(sample.textContent!.trim()).toBe("select 'as-ran' from harbor_settings");
+    expect(sample.previousElementSibling!.hasAttribute('data-wp-variant')).toBe(true);
+    expect(view.text()).not.toContain('as it ran ·');
+    view.ui.setPref('maskValues', true);
+    await nextTick();
+    expect(view.target.querySelector('[data-wp-sample]')!.textContent).not.toContain('as-ran');
+    view.unmount();
+  });
+
   it('shows no chevron where a click selects, and keeps the lock on a withheld row', async () => {
     const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
     const rows = [...view.target.querySelectorAll('[data-wp-query-row], [data-wp-across-entry]')];

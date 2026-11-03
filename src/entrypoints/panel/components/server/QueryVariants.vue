@@ -102,12 +102,15 @@ const bindingText = (value: CompanionBinding): string =>
           <span class="text-right">{{ variant.count }}</span>
           <span class="text-right text-text-secondary">{{ ms2(variant.time_ms) }} ms</span>
         </div>
+        <!-- The sample: this variant's statement as it ran, quoted strings
+             intact. Indented under its row, it needs no label. -->
         <p
           v-if="variant.sample !== undefined"
-          class="pt-0.5 pb-1 font-mono text-micro leading-[14px] [overflow-wrap:anywhere] text-text-secondary"
+          class="pt-0.5 pb-1 pl-3 font-mono text-micro leading-[14px] [overflow-wrap:anywhere] text-text-secondary"
+          title="The statement as it ran, quoted strings intact"
+          data-wp-sample
         >
-          <span class="font-ui text-text-muted">sample · the statement as it ran · </span
-          ><MaskGlyph v-if="masked" /><template v-else>{{ variant.sample }}</template>
+          <MaskGlyph v-if="masked" /><template v-else>{{ variant.sample }}</template>
         </p>
       </template>
       <button
