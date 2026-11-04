@@ -18,6 +18,7 @@ import {
   acrossLabel,
   acrossMatches,
   acrossWithheldText,
+  lifecyclePhaseLabel,
   ms2,
   originText,
   resolveQuerySelection,
@@ -192,7 +193,7 @@ function jump(rowKey: string): void {
             </dd>
             <dt class="text-text-muted">First seen</dt>
             <dd class="min-w-0 font-mono [overflow-wrap:anywhere]">
-              #{{ selection.row.first_seq }} · {{ selection.row.phase ?? 'no phase' }} ·
+              #{{ selection.row.first_seq }} · {{ selection.row.phase ? lifecyclePhaseLabel(selection.row.phase) : 'no phase' }} ·
               {{ originText(selection.row.origin) ?? 'no origin recorded' }}
             </dd>
             <template v-if="selection.row.connection">

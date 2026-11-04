@@ -9,7 +9,7 @@
 import { computed, ref } from 'vue';
 import type { CompanionBinding, CompanionQueryRow } from '../../../../protocol';
 import { bindingsWithheldText } from '../../viewmodel/companion';
-import { ms2 } from '../../viewmodel/server';
+import { lifecyclePhaseLabel, ms2 } from '../../viewmodel/server';
 import MaskGlyph from '../ui/MaskGlyph.vue';
 import WpIcon from '../ui/WpIcon.vue';
 
@@ -144,7 +144,7 @@ const bindingText = (value: CompanionBinding): string =>
         >first seen at {{ row.origin.file
         }}{{ row.origin.line !== undefined ? `:${row.origin.line}` : ' · no line recorded' }}</template
       ><template v-else>no origin recorded</template
-      ><template v-if="row.phase"> · in {{ row.phase }}</template
+      ><template v-if="row.phase"> · in {{ lifecyclePhaseLabel(row.phase) }}</template
       ><template v-if="row.connection"> · connection {{ row.connection }}</template>
     </p>
   </div>

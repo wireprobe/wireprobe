@@ -23,6 +23,7 @@ import {
   acrossLabel,
   acrossMatches,
   acrossWithheldText,
+  lifecyclePhaseLabel,
   ms2,
   originText,
   queriesUnavailable,
@@ -442,7 +443,7 @@ function sortLabel(value: string): void {
                   <span class="text-right">{{ match.row.count }}</span>
                   <span class="text-right">{{ match.row.distinct }}</span>
                   <span v-if="!narrow" class="flex min-w-0 gap-1 text-text-secondary">
-                    <span class="shrink-0 text-text-muted">{{ match.row.phase ?? '—' }}</span>
+                    <span class="shrink-0 text-text-muted">{{ match.row.phase ? lifecyclePhaseLabel(match.row.phase) : '—' }}</span>
                     <span
                       v-if="originText(match.row.origin)"
                       dir="rtl"
@@ -594,7 +595,7 @@ function sortLabel(value: string): void {
                           >#{{ item.row.first_seq }}</span
                         >
                         <span class="w-[62px] shrink-0 overflow-hidden text-ellipsis text-text-muted" data-wp-phase
-                          >{{ item.row.phase ?? (sort === 'order' ? 'no phase' : '—') }}</span
+                          >{{ item.row.phase ? lifecyclePhaseLabel(item.row.phase) : sort === 'order' ? 'no phase' : '—' }}</span
                         >
                         <span
                           v-if="originText(item.row.origin)"
@@ -624,7 +625,7 @@ function sortLabel(value: string): void {
                       <template v-if="originText(item.row.origin) || item.row.phase"
                         >first seen
                         <span class="text-text-secondary"
-                          >{{ item.row.phase ?? 'no phase'
+                          >{{ item.row.phase ? lifecyclePhaseLabel(item.row.phase) : 'no phase'
                           }}{{ originText(item.row.origin) ? ` · ${originText(item.row.origin)}` : '' }}</span
                         ></template
                       ><template v-else>no origin recorded</template></span

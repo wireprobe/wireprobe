@@ -313,6 +313,14 @@ describe('Server tab — the detail', () => {
     view.unmount();
   });
 
+  it("names a query's phase as Performance does: actions, not call", async () => {
+    const view = await render(ServerView, [companionData(1, UPDATE.id, 100, UPDATE)]);
+    const phases = [...view.target.querySelectorAll('[data-wp-phase]')].map((cell) => cell.textContent!.trim());
+    expect(phases).toContain('actions');
+    expect(phases).not.toContain('call');
+    view.unmount();
+  });
+
   it('shows no chevron where a click selects, and keeps the lock on a withheld row', async () => {
     const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
     const rows = [...view.target.querySelectorAll('[data-wp-query-row], [data-wp-across-entry]')];
