@@ -429,6 +429,13 @@ describe('Requests detail — server blocks', () => {
     view.unmount();
   });
 
+  it('warns on a non-local environment in the request detail too', async () => {
+    const staging = withEnv(UPDATE, 'staging');
+    const view = await render(RequestsView, [...exchange('r1'), companionData(2, staging.id, 100, staging, 'r1')]);
+    expect(view.target.querySelector('[data-wp-env-banner]')!.textContent).toContain('staging');
+    view.unmount();
+  });
+
   it('says "no companion data for this request" once the document has carried some', async () => {
     const view = await render(RequestsView, exchange('r1'));
     expect(view.target.querySelector('[data-wp-no-companion-data]')).not.toBeNull();
