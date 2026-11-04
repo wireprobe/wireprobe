@@ -1,6 +1,8 @@
 /**
- * The companion payload contract, `v: 1` — PROVISIONAL until the Server tab
- * is designed against real payloads, then frozen.
+ * The companion payload contract, `v: 1` — FROZEN. A new optional field may
+ * still be added, and older readers drop it; a change to the meaning or shape
+ * of a field that exists is a new `v`, and the extension keeps accepting every
+ * `v` it ever shipped (`COMPANION_CONTRACT_VERSIONS` only grows).
  *
  * The companion is a separate server-side package. When it is installed and
  * enabled it writes this object into two places the extension already reads:
