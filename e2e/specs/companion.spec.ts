@@ -324,7 +324,9 @@ test('the Server tab renders every block, and labels only past the threshold', a
     // Following the newest: the update's job effect, then its withheld insert.
     await expect(detail.locator('[data-wp-effect]').first()).toBeVisible();
     await detail.locator('[data-wp-detail-tab="queries"]').click();
-    await expect(detail.locator('[data-wp-queries]')).toContainText('framework credential table jobs');
+    // The list shows the lock; the selected row's Details give the reason.
+    await detail.locator('[data-wp-queries] [data-wp-query-row]', { hasText: 'jobs' }).first().click();
+    await expect(detail.locator('[data-wp-query-details]')).toContainText('framework credential table jobs');
   } finally {
     await context.close();
   }
