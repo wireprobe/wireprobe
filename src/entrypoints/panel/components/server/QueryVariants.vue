@@ -77,13 +77,15 @@ const bindingText = (value: CompanionBinding): string =>
           : row.variants"
         :key="v"
       >
+        <!-- Bindings wrap rather than truncate: the row is the only place they
+             are shown, so a cut value would be unreadable short of Copy. -->
         <div
-          class="grid h-5.5 grid-cols-[minmax(0,1fr)_44px_64px] items-center gap-x-2.5 font-mono text-small"
+          class="grid min-h-5.5 grid-cols-[minmax(0,1fr)_44px_64px] items-start gap-x-2.5 py-[3px] font-mono text-small leading-4"
           data-wp-variant
         >
-          <span class="flex min-w-0 items-center gap-1.5">
+          <span class="flex min-w-0 items-start gap-1.5">
             <MaskGlyph v-if="masked" />
-            <span v-else class="wp-truncate"
+            <span v-else class="min-w-0 [overflow-wrap:anywhere]" data-wp-bindings
               ><template v-for="(binding, b) in variant.bindings" :key="b"
                 ><span v-if="b > 0" class="text-text-muted">, </span
                 ><span :class="bindingClass(binding)">{{ bindingText(binding) }}</span></template

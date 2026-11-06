@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createPinia, setActivePinia } from 'pinia';
-import { createApp, nextTick, type Component } from 'vue';
+import { createApp, h, nextTick, type Component } from 'vue';
 import { describe, expect, it } from 'vitest';
 import RequestsView from '../src/entrypoints/panel/views/RequestsView.vue';
 import ServerView from '../src/entrypoints/panel/views/ServerView.vue';
@@ -443,5 +443,47 @@ describe('Requests detail — server blocks', () => {
     const never = await render(RequestsView, exchange('r1'), false);
     expect(never.target.querySelector('[data-wp-no-companion-data]')).toBeNull();
     never.unmount();
+  });
+});
+
+describe('Query variants — bindings', () => {
+  const longRow = () => {
+    const row = structuredClone(
+      [...(BOOT.components ?? []).flatMap((c) => c.queries ?? []), ...(BOOT.queries ?? [])].find(
+        (r) => r.withheld === undefined && r.variants.length > 0,
+      )!,
+    );
+    if (row.withheld !== undefined) throw new Error('fixture row is withheld');
+    row.variants = [
+      { ...row.variants[0]!, bindings: ['a'.repeat(120), 'second-binding-value', 42, null, '2026-11-06 10:00:00'] },
+    ];
+    return row;
+  };
+
+  async function mountVariants(masked: boolean) {
+    const { default: QueryVariants } = await import('../src/entrypoints/panel/components/server/QueryVariants.vue');
+    const target = document.createElement('div');
+    const app = createApp({ render: () => h(QueryVariants, { row: longRow(), masked }) });
+    app.mount(target);
+    await nextTick();
+    return { target, unmount: () => app.unmount() };
+  }
+
+  it('shows every binding in full, wrapping instead of truncating', async () => {
+    const view = await mountVariants(false);
+    const bindings = view.target.querySelector('[data-wp-bindings]')!;
+    expect(bindings.textContent).toContain('a'.repeat(120));
+    expect(bindings.textContent).toContain('"second-binding-value"');
+    expect(bindings.textContent).toContain('"2026-11-06 10:00:00"');
+    expect(bindings.classList.contains('wp-truncate')).toBe(false);
+    expect(bindings.className).toContain('[overflow-wrap:anywhere]');
+    view.unmount();
+  });
+
+  it('still hides them all behind the mask', async () => {
+    const view = await mountVariants(true);
+    expect(view.target.querySelector('[data-wp-bindings]')).toBeNull();
+    expect(view.target.textContent).not.toContain('second-binding-value');
+    view.unmount();
   });
 });
