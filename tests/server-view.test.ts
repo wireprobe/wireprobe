@@ -417,7 +417,7 @@ describe('Requests detail — server blocks', () => {
     const strip = view.target.querySelector('[data-wp-timing-strip]')!;
     // Stacked as in the Performance tab's Details: one line per phase, View inside Render, the total.
     const timings = UPDATE.components![0]!.timings!;
-    const phases = [...strip.querySelectorAll('[data-wp-phase-line]')].map((line) => line.textContent!.trim());
+    const phases = [...strip.querySelectorAll('[data-wp-phase-name]')].map((line) => line.textContent!.trim());
     expect(phases).toEqual(['Hydrate', 'Updates', 'Actions', 'Render', 'Dehydrate'].filter((label) =>
       ({ Hydrate: timings.hydrate_ms, Updates: timings.update_ms, Actions: timings.call_ms, Render: timings.render_ms, Dehydrate: timings.dehydrate_ms })[label] !== undefined,
     ));
@@ -485,5 +485,47 @@ describe('Query variants — bindings', () => {
     expect(view.target.querySelector('[data-wp-bindings]')).toBeNull();
     expect(view.target.textContent).not.toContain('second-binding-value');
     view.unmount();
+  });
+});
+
+describe('Phase table — query time per phase', () => {
+  const rowsOf = (p: CompanionPayload) => (p.components ?? []).flatMap((c) => c.queries ?? []);
+
+  it('sums each phase\'s rows by the phase they first ran in, all runs counted', async () => {
+    const { queriesByPhase } = await import('../src/entrypoints/panel/viewmodel/server');
+    const rows = rowsOf(BOOT);
+    const byPhase = queriesByPhase(rows);
+    const placed = rows.filter((r) => r.phase !== undefined);
+    const sum = Object.values(byPhase).reduce((s, e) => s + e!.runs, 0);
+    expect(sum).toBe(placed.reduce((s, r) => s + r.count, 0));
+    for (const [phase, entry] of Object.entries(byPhase)) {
+      const mine = placed.filter((r) => r.phase === phase);
+      expect(entry!.rows).toBe(mine.length);
+      expect(entry!.ms).toBeCloseTo(mine.reduce((s, r) => s + r.time_ms, 0), 6);
+    }
+    expect(queriesByPhase(undefined)).toEqual({});
+  });
+
+  it('shows the query time on its phase\'s line and says how it is placed', async () => {
+    const { default: PhaseTable } = await import('../src/entrypoints/panel/components/server/PhaseTable.vue');
+    const component = (BOOT.components ?? []).find((c) => c.timings !== undefined && (c.queries ?? []).some((q) => q.phase !== undefined))!;
+    const target = document.createElement('div');
+    const app = createApp({ render: () => h(PhaseTable, { timings: component.timings, queries: component.queries }) });
+    app.mount(target);
+    await nextTick();
+    const lines = [...target.querySelectorAll('[data-wp-phase-line]')];
+    const withQueries = lines.filter((l) => l.querySelector('[data-wp-phase-queries]'));
+    expect(withQueries.length).toBeGreaterThan(0);
+    expect(withQueries[0]!.textContent).toMatch(/· \d+ quer(y|ies) [\d.]+ ms/);
+    expect(target.textContent).toContain('Query time sits under the phase each query first ran in');
+    app.unmount();
+
+    const bare = document.createElement('div');
+    const app2 = createApp({ render: () => h(PhaseTable, { timings: component.timings }) });
+    app2.mount(bare);
+    await nextTick();
+    expect(bare.querySelector('[data-wp-phase-queries]')).toBeNull();
+    expect(bare.textContent).not.toContain('Query time sits under');
+    app2.unmount();
   });
 });

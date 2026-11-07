@@ -544,6 +544,7 @@ const DIFF_CLASS = {
                     <PhaseTable
                       :timings="serverComponent(entry.componentId)!.timings"
                       :includes-children="serverHasChildren(entry.componentId)"
+                      :queries="serverComponent(entry.componentId)!.queries"
                     />
                     <p
                       v-if="serverComponent(entry.componentId)!.memory?.net_bytes !== undefined"

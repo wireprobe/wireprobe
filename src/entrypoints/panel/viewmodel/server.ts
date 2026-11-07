@@ -190,6 +190,33 @@ export const lifecyclePhaseLabel = (phase: CompanionLifecyclePhase): string =>
 
 const PHASE_ORDER: PhaseKey[] = ['mount', 'hydrate', 'update', 'call', 'render', 'dehydrate'];
 
+/** A phase's own queries: the rows first run in it, with the time of all their runs. */
+export interface PhaseQueries {
+  rows: number;
+  runs: number;
+  ms: number;
+}
+
+/**
+ * Query time by the phase each row first ran in. The payload carries one phase
+ * per row (its first execution) and the time of all its runs, so a row whose
+ * later runs fall in another phase counts in full under its first — the table
+ * says so. Rows without a phase are not placed.
+ */
+export function queriesByPhase(
+  rows: readonly CompanionQueryRow[] | undefined,
+): Partial<Record<PhaseKey, PhaseQueries>> {
+  const out: Partial<Record<PhaseKey, PhaseQueries>> = {};
+  for (const row of rows ?? []) {
+    if (row.phase === undefined) continue;
+    const entry = (out[row.phase] ??= { rows: 0, runs: 0, ms: 0 });
+    entry.rows += 1;
+    entry.runs += row.count;
+    entry.ms += row.time_ms;
+  }
+  return out;
+}
+
 export interface PhaseSegment {
   phase: PhaseKey;
   ms: number;

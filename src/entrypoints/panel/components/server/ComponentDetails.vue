@@ -138,7 +138,12 @@ function openQueries(): void {
         <div class="flex h-6.5 items-center border-b border-border-subtle px-3">
           <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Phases</span>
         </div>
-        <PhaseTable class="px-3 pt-1" :timings="timings" :includes-children="children.length > 0" />
+        <PhaseTable
+          class="px-3 pt-1"
+          :timings="timings"
+          :includes-children="children.length > 0"
+          :queries="component?.queries"
+        />
       </section>
 
       <!-- Its children, each with its own total: contained, never added. -->
