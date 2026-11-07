@@ -114,12 +114,16 @@ export function allRows(data: CompanionPayload): CompanionQueryRow[] {
  * later runs of rows above. Null for a single run: First seen already says it.
  * A companion that predates `runs` sends none; the later runs are then said to
  * be unnumbered, never guessed (with two repeated rows a gap cannot be
- * assigned to either).
+ * assigned to either). A list the size fit dropped whole keeps its
+ * `runs_truncated` mark, and says so.
  */
 export function runPositions(row: CompanionQueryRow): string | null {
   if (row.count <= 1) return null;
   if (row.runs === undefined || row.runs.length === 0) {
     const later = row.count - 1;
+    if (row.runs_truncated === true) {
+      return `#${row.first_seq} first · the later ${later === 1 ? 'one was' : `${later} were`} not listed, to fit the payload under its size cap`;
+    }
     return `#${row.first_seq} first · the companion did not number the later ${later === 1 ? 'one' : later}`;
   }
   const listed = row.runs.map((seq) => `#${seq}`).join(', ');

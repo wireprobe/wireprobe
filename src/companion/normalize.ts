@@ -134,7 +134,8 @@ function variant(value: CompanionQueryVariant, cuts: Cuts): CompanionQueryVarian
 
 /** Every run's number, capped like any list; a cut list says so. */
 function runs(value: CompanionQueryRow, cuts: Cuts): Pick<CompanionQueryRow, 'runs' | 'runs_truncated'> {
-  if (value.runs === undefined) return {};
+  // The companion's size fit drops the list whole and keeps its mark.
+  if (value.runs === undefined) return opt('runs_truncated', value.runs_truncated);
   const capped = capList(value.runs, COMPANION_RUNS_MAX, cuts);
   if (value.runs_truncated === true) cuts.any = true;
   const truncated = value.runs_truncated === true || capped.cut;

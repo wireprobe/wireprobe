@@ -169,4 +169,10 @@ describe('Server tab — run positions (M6.5 R3)', () => {
     expect(runPositions(row({ count: 5 }))).toBe('#2 first · the companion did not number the later 4');
     expect(runPositions(row({ count: 2 }))).toBe('#2 first · the companion did not number the later one');
   });
+
+  it('says the run numbers were dropped to fit when the size fit removed them', () => {
+    expect(runPositions(row({ count: 5, runs_truncated: true }))).toBe(
+      '#2 first · the later 4 were not listed, to fit the payload under its size cap',
+    );
+  });
 });

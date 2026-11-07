@@ -272,6 +272,15 @@ describe('cap and normalize', () => {
     expect(isCompanionPayload(payload)).toBe(true);
   });
 
+  it('keeps a list\'s truncation mark when the size fit dropped the run numbers whole', () => {
+    const update = clone(fixture('valid/v3-update.json')) as CompanionPayload;
+    const target = update.components![0]!.queries!.find((r) => r.count > 1)!;
+    target.runs_truncated = true;
+    const row = projectPayload(update).payload.components![0]!.queries!.find((r) => r.count > 1)!;
+    expect(row.runs).toBeUndefined();
+    expect(row.runs_truncated).toBe(true);
+  });
+
   it('passes run numbers through, and leaves a row from an older companion without them', () => {
     const edges = projectPayload(clone(fixture('valid/contract-edges.json')) as CompanionPayload).payload;
     const [three, many] = edges.components![0]!.queries!;
