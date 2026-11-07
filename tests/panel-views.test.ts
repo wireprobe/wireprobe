@@ -10,12 +10,15 @@ import ComponentsView from '../src/entrypoints/panel/views/ComponentsView.vue';
 import DiagnosticsView from '../src/entrypoints/panel/views/DiagnosticsView.vue';
 import EventsView from '../src/entrypoints/panel/views/EventsView.vue';
 import RequestsView from '../src/entrypoints/panel/views/RequestsView.vue';
+import TimelineView from '../src/entrypoints/panel/views/TimelineView.vue';
 import { PrefsStore } from '../src/entrypoints/panel/prefs';
 import { useConnectionStore } from '../src/entrypoints/panel/stores/connection';
 import { useMirrorStore } from '../src/entrypoints/panel/stores/mirror';
 import { useUiStore, __setPrefsStoreForTests } from '../src/entrypoints/panel/stores/ui';
 import { filterTree, flattenTree } from '../src/entrypoints/panel/viewmodel/tree';
 import {
+  commitStart,
+  commitSuccess,
   domEvent,
   eventDispatched,
   lifecycleEvent,
@@ -678,5 +681,33 @@ describe('Diagnostics connection log', () => {
     );
     expect(plain?.hasAttribute('title')).toBe(false);
     view.unmount();
+  });
+});
+
+describe('Timeline — a commit with no request link (M6.5 R6)', () => {
+  const commit = [commitStart(1, 'k1', 'c1', 'invoice-form'), commitSuccess(3, 'k1', 'c1', 2)];
+  const request = (commitIds?: string[]) => [
+    requestStart(2, 'r1', '/update', 'POST', 1, [], [{ componentId: 'c1', bytes: 1, ...(commitIds ? { commitIds } : {}) }], false),
+    requestSuccess(3, 'r1', 200, 1, 1, [{ componentId: 'c1', bytes: 1 }], false),
+  ];
+  const mount = (events: NormalizedEvent[]) => render(TimelineView, () => useMirrorStore().appendEvents(events));
+
+  it('says why where the link would be when the page reports no linkage', async () => {
+    const view = await mount([...commit, ...request()]);
+    const marker = view.target.querySelector('[data-wp-no-request-link]')!;
+    expect(marker.textContent).toBe('no request link');
+    expect(marker.getAttribute('title')).toContain('does not report which request carried a commit');
+    expect(view.text()).not.toContain('open request');
+    view.unmount();
+  });
+
+  it('links instead when the runtime reported it, and says nothing before any request completed', async () => {
+    const linked = await mount([...commit, ...request(['k1'])]);
+    expect(linked.text()).toContain('open request');
+    expect(linked.target.querySelector('[data-wp-no-request-link]')).toBeNull();
+    linked.unmount();
+    const early = await mount(commit);
+    expect(early.target.querySelector('[data-wp-no-request-link]')).toBeNull();
+    early.unmount();
   });
 });

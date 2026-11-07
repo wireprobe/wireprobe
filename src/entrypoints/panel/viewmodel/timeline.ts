@@ -115,6 +115,20 @@ export function requestIdsByCommit(
 }
 
 /**
+ * Whether this page's runtime reports which request carried a commit — read
+ * from the events, never from the Livewire version (rule 7). `reported`: some
+ * request entry carried commit ids (Livewire 4 does). `unreported`: requests
+ * have completed and none did (Livewire 3 records none). `unknown`: no request
+ * has completed yet, so there is nothing to say.
+ */
+export type CommitLinkage = 'reported' | 'unreported' | 'unknown';
+
+export function commitLinkage(events: readonly NormalizedEvent[]): CommitLinkage {
+  if (requestIdsByCommit(events).size > 0) return 'reported';
+  return events.some((event) => event.type === 'request:success') ? 'unreported' : 'unknown';
+}
+
+/**
  * `nameOf` resolves a display name from the current registry; commit rows
  * prefer the name denormalized onto `commit:start`, then the lookup, then
  * the raw component id — rows stay renderable after destroy/eviction.

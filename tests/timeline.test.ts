@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildTimeline, type ActionRow, type CommitRow } from '../src/entrypoints/panel/viewmodel/timeline';
+import {
+  buildTimeline,
+  commitLinkage,
+  type ActionRow,
+  type CommitRow,
+} from '../src/entrypoints/panel/viewmodel/timeline';
 import {
   actionCancelled,
   actionStart,
@@ -12,6 +17,8 @@ import {
   domEvent,
   morphDone,
   pageNavigated,
+  requestStart,
+  requestSuccess,
 } from '../src/protocol';
 
 const commitRows = (rows: ReturnType<typeof buildTimeline>): CommitRow[] =>
@@ -151,5 +158,25 @@ describe('timeline derivation (M2 §5)', () => {
       kind: 'dom-event', componentName: 'counter', name: 'saved', detail: { id: 1 },
     });
     expect(rows[0]).not.toHaveProperty('commitId');
+  });
+});
+
+describe('commit linkage on this page (M6.5 R6)', () => {
+  const start = (id: string, commitIds?: string[]) =>
+    requestStart(1, id, '/update', 'POST', 1, [], [{ componentId: 'c', bytes: 1, ...(commitIds ? { commitIds } : {}) }], false);
+  const done = (id: string) => requestSuccess(2, id, 200, 1, 1, [{ componentId: 'c', bytes: 1 }], false);
+
+  it('is unknown until a request has completed — nothing to say yet', () => {
+    expect(commitLinkage([])).toBe('unknown');
+    expect(commitLinkage([start('r1')])).toBe('unknown');
+  });
+
+  it('is unreported when completed requests carried no commit linkage (Livewire 3)', () => {
+    expect(commitLinkage([start('r1'), done('r1')])).toBe('unreported');
+  });
+
+  it('is reported once any request entry carried commit ids (Livewire 4)', () => {
+    expect(commitLinkage([start('r1', ['k1']), done('r1')])).toBe('reported');
+    expect(commitLinkage([start('r1'), done('r1'), start('r2', ['k2'])])).toBe('reported');
   });
 });

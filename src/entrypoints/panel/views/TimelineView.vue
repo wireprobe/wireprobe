@@ -11,7 +11,9 @@
  * terminal stays pending with an honest blank duration, and nothing is
  * synthesized. "Open request" appears ONLY where the runtime itself linked
  * the commit to a request; absent that linkage there is no affordance and no
- * timing inference, ever.
+ * timing inference, ever. On a page whose runtime never reports the linkage
+ * (Livewire 3 records none), a finished commit says so where the link would
+ * be — decided from the events, not the version (M6.5 R6).
  */
 import { computed, ref } from 'vue';
 import EmptyState from '../components/ui/EmptyState.vue';
@@ -32,6 +34,7 @@ import { duration, shortId, timestamp } from '../viewmodel/format';
 import { jsonText } from '../viewmodel/mask';
 import {
   buildTimeline,
+  commitLinkage,
   filterTimelineRows,
   showsDispatches,
   showsNestedActions,
@@ -72,6 +75,10 @@ const KIND_LABELS: Record<(typeof TIMELINE_KINDS)[number], string> = {
 
 /** v3 records no commit→request linkage at all, so this is simply never true
  * there — which is the point: absent linkage, no claim. */
+const linkage = computed(() => commitLinkage(mirror.events));
+const NO_LINK_REASON =
+  "Livewire on this page does not report which request carried a commit, so the panel does not pair them — a guess would be wrong exactly when several commits share a request.";
+
 function openRequest(requestId: string): void {
   ui.selectRequest(requestId);
   ui.setTab('requests');
@@ -177,6 +184,13 @@ const rowTime = (row: TimelineRow): number | null => {
                 >
                   <WpIcon name="link" :size="11" />open request
                 </button>
+                <span
+                  v-else-if="linkage === 'unreported' && row.status !== 'pending'"
+                  class="shrink-0 text-micro text-text-muted"
+                  :title="NO_LINK_REASON"
+                  data-wp-no-request-link
+                  >no request link</span
+                >
               </template>
 
               <template v-else-if="row.kind === 'action'">
