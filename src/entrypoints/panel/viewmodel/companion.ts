@@ -70,6 +70,18 @@ export function withheldView(row: CompanionQueryRow): WithheldView | null {
   return { kind: 'other', text: `withheld — table ${row.table}` };
 }
 
+/**
+ * Why a withheld row also carries no SQL: the companion sends a withheld
+ * row's statement only when its text is provably free of literals (M6.md,
+ * contract rules), so an absent `sql` on a withheld row means the text held
+ * one. Null when the statement is shown or the row is not withheld.
+ */
+export function statementWithheldWhy(withheld: string | undefined, sql: string | undefined): string | null {
+  if (withheld === undefined || sql !== undefined) return null;
+  const where = withheld === 'app_rule' ? 'a table the application withholds' : 'a credential table';
+  return `The statement text is withheld too: it contains a literal value, and on ${where} a literal could be the very value the table holds. Counts and times stay exact.`;
+}
+
 export interface VariantView {
   key: string;
   bindings: string;

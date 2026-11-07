@@ -529,3 +529,36 @@ describe('Phase table — query time per phase', () => {
     app2.unmount();
   });
 });
+
+describe('Query Details — a withheld statement says why', () => {
+  it('explains a withheld row without its SQL, and stays silent when the SQL is shown', async () => {
+    const { statementWithheldWhy } = await import('../src/entrypoints/panel/viewmodel/companion');
+    expect(statementWithheldWhy('credentials', undefined)).toMatch(/^The statement text is withheld too: it contains a literal value, and on a credential table/);
+    expect(statementWithheldWhy('app_rule', undefined)).toContain('on a table the application withholds');
+    expect(statementWithheldWhy('credentials', 'select * from "sessions" where "id" = ?')).toBeNull();
+    expect(statementWithheldWhy(undefined, undefined)).toBeNull();
+
+    const data = structuredClone(BOOT);
+    const rows = [...(data.components ?? []).flatMap((c) => c.queries ?? []), ...(data.queries ?? [])];
+    const hidden = rows.find((r) => r.withheld !== undefined)!;
+    delete (hidden as { sql?: string }).sql;
+    const view = await render(ServerView, [companionData(1, data.id, 100, data)]);
+    const row = [...view.target.querySelectorAll<HTMLButtonElement>('[data-wp-query-row]')].find((r) =>
+      r.textContent?.includes('statement withheld'),
+    )!;
+    row.click();
+    await nextTick();
+    const why = view.target.querySelector('[data-wp-query-details] [data-wp-statement-withheld-why]');
+    expect(why?.textContent).toContain('it contains a literal value');
+
+    const shown = [...view.target.querySelectorAll<HTMLButtonElement>('[data-wp-query-row]')].find(
+      (r) => r.querySelector('svg') !== null && !r.textContent?.includes('statement withheld'),
+    );
+    if (shown) {
+      shown.click();
+      await nextTick();
+      expect(view.target.querySelector('[data-wp-query-details] [data-wp-statement-withheld-why]')).toBeNull();
+    }
+    view.unmount();
+  });
+});

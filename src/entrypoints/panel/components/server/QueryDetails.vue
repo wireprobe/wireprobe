@@ -12,7 +12,7 @@
 import { computed } from 'vue';
 import type { CompanionPayload, CompanionQueryRow } from '../../../../protocol';
 import { useUiStore } from '../../stores/ui';
-import { withheldView } from '../../viewmodel/companion';
+import { statementWithheldWhy, withheldView } from '../../viewmodel/companion';
 import { shortId } from '../../viewmodel/format';
 import {
   acrossLabel,
@@ -144,6 +144,24 @@ function jump(rowKey: string): void {
             <span class="min-w-0">{{ withheldView(selection.row)!.text }}</span>
           </p>
         </template>
+        <!-- A withheld row without its statement: say why the text is gone too. -->
+        <p
+          v-if="
+            statementWithheldWhy(
+              selection.kind === 'row' ? selection.row.withheld : selection.entry.withheld,
+              selection.kind === 'row' ? selection.row.sql : selection.entry.sql,
+            )
+          "
+          class="px-3 pb-1 text-small leading-4 text-text-muted"
+          data-wp-statement-withheld-why
+        >
+          {{
+            statementWithheldWhy(
+              selection.kind === 'row' ? selection.row.withheld : selection.entry.withheld,
+              selection.kind === 'row' ? selection.row.sql : selection.entry.sql,
+            )
+          }}
+        </p>
         <p
           v-if="selection.kind === 'across' && acrossWithheldText(selection.entry)"
           class="flex items-center gap-1.5 px-3 pb-1 text-small text-text-secondary"
