@@ -8,6 +8,7 @@ import { CompanionReader, locateTailMember, utf8Bytes } from '../src/companion/p
 import {
   COMPANION_PAYLOAD_MAX_BYTES,
   COMPANION_VARIANTS_MAX,
+  COMPANION_RUNS_MAX,
   isCompanionPayload,
   isNormalizedEvent,
   type CompanionDataEvent,
@@ -259,6 +260,27 @@ describe('cap and normalize', () => {
     expect(row.variants[0]!.count).toBe(9);
     expect(row.variants_truncated).toBe(true);
     expect(isCompanionPayload(payload)).toBe(true);
+  });
+
+  it('caps a row\'s run numbers and marks the list, keeping the first ones', () => {
+    const { payload, truncated } = projectPayload(clone(fixture('invalid/over-cap-runs.json')) as CompanionPayload);
+    expect(truncated).toBe(true);
+    const row = payload.components![0]!.queries!.find((r) => r.count === 60)!;
+    expect(row.runs).toHaveLength(COMPANION_RUNS_MAX);
+    expect(row.runs![0]).toBe(row.first_seq);
+    expect(row.runs_truncated).toBe(true);
+    expect(isCompanionPayload(payload)).toBe(true);
+  });
+
+  it('passes run numbers through, and leaves a row from an older companion without them', () => {
+    const edges = projectPayload(clone(fixture('valid/contract-edges.json')) as CompanionPayload).payload;
+    const [three, many] = edges.components![0]!.queries!;
+    expect(three!.runs).toEqual([11, 516, 517]);
+    expect(three!.runs_truncated).toBeUndefined();
+    expect(many!.runs).toHaveLength(40);
+    expect(many!.runs_truncated).toBe(true);
+    const older = projectPayload(clone(fixture('valid/v3-update.json')) as CompanionPayload).payload;
+    expect(older.components!.flatMap((c) => c.queries ?? []).some((r) => r.runs !== undefined)).toBe(false);
   });
 
   it('bounds strings with a visible cut', () => {

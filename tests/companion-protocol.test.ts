@@ -3,6 +3,7 @@ import {
   COMPANION_ACROSS_MAX,
   COMPANION_BINDING_MAX_CHARS,
   COMPANION_BINDINGS_MAX,
+  COMPANION_RUNS_MAX,
   COMPANION_COMPONENTS_MAX,
   COMPANION_CONTRACT_VERSIONS,
   COMPANION_EFFECTS_MAX,
@@ -125,6 +126,15 @@ describe('companion payload contract', () => {
     expect(isCompanionPayload({ ...payload(), queries: [openRow({ origin: { file: '/abs.php' } })] })).toBe(false);
   });
 
+  it('accepts run numbers as an optional list of safe non-negative integers (added after the freeze)', () => {
+    expect(isCompanionPayload({ ...payload(), queries: [openRow({ runs: [0, 4, 9], runs_truncated: false })] })).toBe(true);
+    expect(isCompanionPayload({ ...payload(), queries: [openRow()] })).toBe(true);
+    for (const runs of [[1.5], [-1], ['3'], [2 ** 53], 7] as never[]) {
+      expect(isCompanionPayload({ ...payload(), queries: [openRow({ runs })] }), JSON.stringify(runs)).toBe(false);
+    }
+    expect(isCompanionPayload({ ...payload(), queries: [openRow({ runs: [1], runs_truncated: 'yes' as never })] })).toBe(false);
+  });
+
   it('enforces every cap, and the shape check ignores them', () => {
     const over: [string, unknown][] = [
       ['components', { ...payload(), components: many(COMPANION_COMPONENTS_MAX + 1, (i) => component({ id: `c${i}` })) }],
@@ -132,6 +142,7 @@ describe('companion payload contract', () => {
       ['component queries', { ...payload(), components: [component({ queries: many(COMPANION_QUERIES_MAX + 1, () => openRow()) })] }],
       ['variants', { ...payload(), queries: [openRow({ variants: many(COMPANION_VARIANTS_MAX + 1, () => ({ bindings: [], count: 1, time_ms: 0 })) })] }],
       ['bindings', { ...payload(), queries: [openRow({ variants: [{ bindings: many(COMPANION_BINDINGS_MAX + 1, (i) => i), count: 1, time_ms: 0 }] })] }],
+      ['runs', { ...payload(), queries: [openRow({ runs: many(COMPANION_RUNS_MAX + 1, (i) => i) })] }],
       ['across', { ...payload(), request: { queries: { count: 1, time_ms: 0, duplicates: 0, across: many(COMPANION_ACROSS_MAX + 1, () => ({ count: 2, distinct: 1, components: 2, time_ms: 0 })) } } }],
       ['validation', { ...payload(), components: [component({ validation: many(COMPANION_VALIDATION_MAX + 1, (i) => ({ key: `k${i}`, messages: [] })) })] }],
       ['messages', { ...payload(), components: [component({ validation: [{ key: 'k', messages: many(COMPANION_MESSAGES_MAX + 1, () => 'm') }] })] }],

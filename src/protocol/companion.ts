@@ -79,6 +79,8 @@ export const COMPANION_VARIANTS_MAX = 25;
 export const COMPANION_ACROSS_MAX = 25;
 /** Bindings per variant. */
 export const COMPANION_BINDINGS_MAX = 50;
+/** Execution numbers listed per query row (`runs`). */
+export const COMPANION_RUNS_MAX = 50;
 /** Validation entries per component. */
 export const COMPANION_VALIDATION_MAX = 50;
 /** Messages, and rule names, per validation key. */
@@ -142,6 +144,15 @@ export type CompanionBinding = CompanionBindingString | number | boolean | null;
 
 /** @maxLength 512 */
 export type CompanionBindingString = string;
+
+/**
+ * A request-wide execution number, as `first_seq` counts them.
+ *
+ * @asType integer
+ * @maximum 9007199254740991
+ * @minimum 0
+ */
+export type CompanionSeq = number;
 
 export interface CompanionApp {
   /** @maxLength 32 */
@@ -233,6 +244,17 @@ interface CompanionQueryRowBase {
    * @minimum 0
    */
   first_seq: number;
+  /**
+   * Request-wide index of EVERY execution of the shape, ascending; the first
+   * is `first_seq`. Sent only when the row ran more than once, and capped:
+   * `runs_truncated` marks a list cut short, and `count` stays exact. Added
+   * after the `v: 1` freeze as an optional field (ADR-0012 §4): a companion
+   * that predates it sends none, and the panel then numbers the first run only.
+   *
+   * @maxItems 50
+   */
+  runs?: CompanionSeq[];
+  runs_truncated?: boolean;
   /** Absent on request-level rows (no lifecycle was open). */
   phase?: CompanionLifecyclePhase;
   /** Where the shape was first issued from; absent, never guessed. */
@@ -561,6 +583,8 @@ const isInt = (value: unknown, min: number): value is number =>
 
 const isOptBool = (value: unknown): boolean => value === undefined || typeof value === 'boolean';
 
+const isSeq = (value: unknown): value is number => isInt(value, 0);
+
 function isList<T>(
   value: unknown,
   max: number,
@@ -639,6 +663,8 @@ function queryRow(mode: CheckMode) {
       isNonNegative(value['time_ms']) &&
       isNonNegative(value['max_ms']) &&
       isInt(value['first_seq'], 0) &&
+      (value['runs'] === undefined || isList(value['runs'], COMPANION_RUNS_MAX, mode, isSeq)) &&
+      isOptBool(value['runs_truncated']) &&
       (value['phase'] === undefined || isCompanionLifecyclePhase(value['phase'])) &&
       (value['origin'] === undefined || isCompanionOrigin(value['origin'], mode));
     if (!base) return false;

@@ -345,6 +345,17 @@
           "maximum": 9007199254740991,
           "minimum": 0
         },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CompanionSeq"
+          },
+          "description": "Request-wide index of EVERY execution of the shape, ascending; the first is `first_seq`. Sent only when the row ran more than once, and capped: `runs_truncated` marks a list cut short, and `count` stays exact. Added after the `v: 1` freeze as an optional field (ADR-0012 §4): a companion that predates it sends none, and the panel then numbers the first run only.",
+          "maxItems": 50
+        },
+        "runs_truncated": {
+          "type": "boolean"
+        },
         "phase": {
           "$ref": "#/definitions/CompanionLifecyclePhase",
           "description": "Absent on request-level rows (no lifecycle was open)."
@@ -383,6 +394,12 @@
         "variants"
       ],
       "description": "An ordinary row: the normalized shape, and its variants."
+    },
+    "CompanionSeq": {
+      "type": "integer",
+      "description": "A request-wide execution number, as `first_seq` counts them.",
+      "maximum": 9007199254740991,
+      "minimum": 0
     },
     "CompanionLifecyclePhase": {
       "type": "string",
@@ -507,6 +524,17 @@
           "description": "Request-wide index of the shape's FIRST execution.",
           "maximum": 9007199254740991,
           "minimum": 0
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CompanionSeq"
+          },
+          "description": "Request-wide index of EVERY execution of the shape, ascending; the first is `first_seq`. Sent only when the row ran more than once, and capped: `runs_truncated` marks a list cut short, and `count` stays exact. Added after the `v: 1` freeze as an optional field (ADR-0012 §4): a companion that predates it sends none, and the panel then numbers the first run only.",
+          "maxItems": 50
+        },
+        "runs_truncated": {
+          "type": "boolean"
         },
         "phase": {
           "$ref": "#/definitions/CompanionLifecyclePhase",

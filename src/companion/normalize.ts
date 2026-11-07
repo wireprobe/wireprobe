@@ -24,6 +24,7 @@ import {
   COMPANION_ACROSS_MAX,
   COMPANION_BINDING_MAX_CHARS,
   COMPANION_BINDINGS_MAX,
+  COMPANION_RUNS_MAX,
   COMPANION_COMPONENTS_MAX,
   COMPANION_EFFECTS_MAX,
   COMPANION_MESSAGE_MAX_CHARS,
@@ -131,6 +132,18 @@ function variant(value: CompanionQueryVariant, cuts: Cuts): CompanionQueryVarian
   };
 }
 
+/** Every run's number, capped like any list; a cut list says so. */
+function runs(value: CompanionQueryRow, cuts: Cuts): Pick<CompanionQueryRow, 'runs' | 'runs_truncated'> {
+  if (value.runs === undefined) return {};
+  const capped = capList(value.runs, COMPANION_RUNS_MAX, cuts);
+  if (value.runs_truncated === true) cuts.any = true;
+  const truncated = value.runs_truncated === true || capped.cut;
+  return {
+    runs: capped.items,
+    ...(truncated ? { runs_truncated: true } : opt('runs_truncated', value.runs_truncated)),
+  };
+}
+
 function row(value: CompanionQueryRow, cuts: Cuts): CompanionQueryRow {
   const base = {
     ...optStr('connection', value.connection, COMPANION_NAME_MAX_CHARS, cuts),
@@ -139,6 +152,7 @@ function row(value: CompanionQueryRow, cuts: Cuts): CompanionQueryRow {
     time_ms: value.time_ms,
     max_ms: value.max_ms,
     first_seq: value.first_seq,
+    ...runs(value, cuts),
     ...opt('phase', value.phase),
     ...opt('origin', origin(value.origin)),
   };

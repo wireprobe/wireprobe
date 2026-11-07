@@ -27,7 +27,7 @@
         {
           "sql": "select * from \"orders\" where \"ref\" = '?'",
           "connection": "mysql", "count": 3, "distinct": 2, "time_ms": 0.4, "max_ms": 0.2,
-          "first_seq": 11, "phase": "call",
+          "first_seq": 11, "runs": [11, 516, 517], "phase": "call",
           "origin": { "file": "app/Livewire/Orders.php", "line": 58 },
           "variants": [
             { "sample": "select * from \"orders\" where \"ref\" = 'AB-1042'", "bindings": [], "count": 2, "time_ms": 0.3 },
@@ -38,7 +38,9 @@
         {
           "sql": "select * from \"items\" where \"id\" = ? and \"active\" = ? and \"score\" > ? and \"note\" is ?",
           "count": 500, "distinct": 500, "time_ms": 70.1, "max_ms": 9.6,
-          "first_seq": 12, "phase": "render",
+          "first_seq": 12,
+          "runs": [12, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54], "runs_truncated": true,
+          "phase": "render",
           "variants": [
             { "bindings": [1, true, 0.5, null], "count": 1, "time_ms": 0.2 },
             { "bindings": ["two", false, -1, null], "count": 1, "time_ms": 0.1, "truncated": true }
