@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CompanionDataEvent, CompanionPayload, CompanionQueryRow } from '../src/protocol';
+import { pageNavigated, type CompanionDataEvent, type CompanionPayload, type CompanionQueryRow } from '../src/protocol';
 import {
   acrossLabel,
   hasNPlusOne,
@@ -91,6 +91,23 @@ describe('Server tab — the payload list', () => {
     expect(rows.map((r) => r.event.phase)).toEqual(['update', 'boot']);
     expect(rows[1]!.title).toBe('11 components');
     expect(rows[1]!.queryCount).toBe(33);
+  });
+
+  it('labels the first boot payload a page load and each one after a wire:navigate a navigation', () => {
+    const rows = serverListRows([
+      pro(BOOT, 1),
+      pro(UPDATE, 2, 'r1'),
+      pageNavigated(3),
+      pro(BOOT, 3),
+      pro(UPDATE, 4, 'r2'),
+      pageNavigated(5),
+      pro(BOOT, 6),
+    ]);
+    expect(rows.map((r) => r.kind)).toEqual(['navigation', 'update', 'navigation', 'update', 'page load']);
+  });
+
+  it('a session that starts with no navigation has only a page load', () => {
+    expect(serverListRows([pro(BOOT, 1)]).map((r) => r.kind)).toEqual(['page load']);
   });
 
   it('follows the newest until a pick, then stays on the pick', () => {

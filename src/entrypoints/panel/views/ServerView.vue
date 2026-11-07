@@ -34,7 +34,7 @@ const following = computed(
 const title = computed(() => {
   const row = selected.value;
   if (row === null) return '';
-  return row.event.phase === 'boot' ? 'page load' : `update · ${row.title}`;
+  return row.kind === 'update' ? `update · ${row.title}` : row.kind;
 });
 
 /** Narrow: the list is a page of its own until a row is opened. */

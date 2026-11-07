@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * The Server tab's master list (M6.3 decision A): every payload this
- * document produced, newest first, the page load labelled as such. The list
+ * document produced, newest first, the page load and each `wire:navigate`
+ * visit labelled as such. The list
  * follows the newest until a row is picked, then stays (ADR-0008's rule).
  */
 import type { ServerListRow } from '../../viewmodel/server';
@@ -53,7 +54,7 @@ const emit = defineEmits<{ select: [string]; follow: [] }>();
     <div
       class="flex h-5.5 shrink-0 items-center gap-2.5 border-b border-border-subtle px-2.5 text-micro font-semibold tracking-[0.06em] text-text-muted uppercase"
     >
-      <span class="w-[62px]">Payload</span><span class="flex-1" />
+      <span class="w-[68px]">Payload</span><span class="flex-1" />
       <span class="w-[46px] text-right">Queries</span><span class="w-[58px] text-right">Server</span>
     </div>
     <div class="min-h-0 flex-1 overflow-auto" @keydown="onKeydown?.($event)">
@@ -71,13 +72,14 @@ const emit = defineEmits<{ select: [string]; follow: [] }>();
         "
         @click="emit('select', row.key)"
       >
-        <span class="w-[62px] shrink-0">
+        <span class="w-[68px] shrink-0">
           <span
-            v-if="row.event.phase === 'boot'"
+            v-if="row.kind !== 'update'"
             class="inline-flex h-4 items-center rounded-badge border border-status-neutral-border px-[5px] text-micro whitespace-nowrap text-status-neutral-text"
-            >page load</span
+            data-wp-payload-kind
+            >{{ row.kind }}</span
           >
-          <span v-else class="font-mono text-text-secondary">{{ row.event.phase }}</span>
+          <span v-else class="font-mono text-text-secondary" data-wp-payload-kind>update</span>
         </span>
         <span class="wp-truncate flex-1 font-mono" :title="row.title">{{ row.title }}</span>
         <span class="flex w-[46px] shrink-0 items-center justify-end gap-1 font-mono">
@@ -94,7 +96,8 @@ const emit = defineEmits<{ select: [string]; follow: [] }>();
         }}</span>
       </button>
       <p v-if="rows.length === 1" class="p-2.5 text-small leading-4 text-text-muted">
-        Each Livewire request on this page adds a row here. A full page reload clears the list.
+        Each Livewire request or <code class="font-mono">wire:navigate</code> visit adds a row here. A
+        full page reload clears the list.
       </p>
     </div>
   </div>

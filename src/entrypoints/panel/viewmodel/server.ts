@@ -111,9 +111,19 @@ export function allRows(data: CompanionPayload): CompanionQueryRow[] {
 // ---------------------------------------------------------------------------
 // The master list
 
+/**
+ * What a payload's row was, in the words the Server and Requests tabs share:
+ * the document's first payload is the `page load`; a boot payload after a
+ * `wire:navigate` visit in the same agent session is a `navigation` (the visit
+ * fetched a full page, so the companion attached a document payload); a
+ * Livewire request's payload is an `update`.
+ */
+export type PayloadKind = 'page load' | 'navigation' | 'update';
+
 export interface ServerListRow {
   key: string;
   event: CompanionDataEvent;
+  kind: PayloadKind;
   /** The page load, or the components the update touched. */
   title: string;
   queryCount: number | null;
@@ -129,7 +139,10 @@ export interface ServerListRow {
 export function serverListRows(events: readonly NormalizedEvent[]): ServerListRow[] {
   const seen = new Set<string>();
   const rows: ServerListRow[] = [];
+  // The agent emits `page:navigated` before the visit's boot payload.
+  let navigated = false;
   for (const event of events) {
+    if (event.type === 'page:navigated') navigated = true;
     if (event.type !== 'pro:data') continue;
     const key = `${event.payloadId}:${event.ts}`;
     if (seen.has(key)) continue;
@@ -137,6 +150,7 @@ export function serverListRows(events: readonly NormalizedEvent[]): ServerListRo
     rows.push({
       key,
       event,
+      kind: event.phase !== 'boot' ? 'update' : navigated ? 'navigation' : 'page load',
       title: payloadTitle(event.data),
       queryCount: event.data.request?.queries?.count ?? null,
       durationMs: event.data.request?.duration_ms ?? null,
