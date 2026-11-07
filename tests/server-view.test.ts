@@ -215,14 +215,10 @@ describe('Server tab — the detail', () => {
     expect(view.target.querySelector('[data-wp-run-positions]')!.textContent!.trim()).toBe('#11, #516, #517');
     view.unmount();
 
-    const older = await render(ServerView, [companionData(1, UPDATE.id, 100, UPDATE, 'r1')]);
-    const repeated = older.ui;
-    const key = (() => {
-      const rows = UPDATE.components![0]!.queries!;
-      const index = [...rows].sort((a, b) => a.first_seq - b.first_seq).findIndex((r) => r.count > 1);
-      return `c0:${index}`;
-    })();
-    repeated.selectServerQuery(UPDATE.id, key);
+    // The state captures predate `runs`: a payload from an older companion.
+    const state = fixture('state-staging-variants.json');
+    const older = await render(ServerView, [companionData(1, state.id, 100, state, 'r1')]);
+    older.ui.selectServerQuery(state.id, 'c0:0');
     await nextTick();
     expect(older.target.querySelector('[data-wp-run-positions]')!.textContent).toContain('the companion did not number the later');
     older.unmount();

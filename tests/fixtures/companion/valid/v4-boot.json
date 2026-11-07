@@ -60,7 +60,7 @@
           "time_ms": 0.1,
           "max_ms": 0.06,
           "first_seq": 1,
-          "phase": "mount",
+          "runs": [1, 2, 3], "phase": "mount",
           "origin": {
             "file": "app/Livewire/ShipLog.php",
             "line": 29
@@ -120,7 +120,7 @@
           "time_ms": 0.16,
           "max_ms": 0.04,
           "first_seq": 5,
-          "phase": "render",
+          "runs": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], "phase": "render",
           "origin": {
             "file": "resources/views/livewire/voyage-board.blade.php"
           },
@@ -648,7 +648,7 @@
       "time_ms": 0.49,
       "max_ms": 0.45,
       "first_seq": 0,
-      "withheld": "credentials"
+      "runs": [0, 31], "withheld": "credentials"
     },
     {
       "sql": "insert into \"sessions\" (\"payload\", \"last_activity\", \"user_id\", \"ip_address\", \"user_agent\", \"id\") values (?, ?, ?, ?, ?, ?)",

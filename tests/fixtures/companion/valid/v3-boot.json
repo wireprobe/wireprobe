@@ -27,7 +27,7 @@
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
           "connection": "sqlite", "count": 3, "distinct": 1, "time_ms": 0.1, "max_ms": 0.06,
-          "first_seq": 1, "phase": "mount",
+          "first_seq": 1, "runs": [1, 2, 3], "phase": "mount",
           "origin": { "file": "app/Livewire/ShipLog.php", "line": 29 },
           "variants": [ { "bindings": ["tide"], "count": 3, "time_ms": 0.1 } ]
         }
@@ -49,7 +49,7 @@
         {
           "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
           "connection": "sqlite", "count": 12, "distinct": 6, "time_ms": 0.16, "max_ms": 0.04,
-          "first_seq": 5, "phase": "render",
+          "first_seq": 5, "runs": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], "phase": "render",
           "origin": { "file": "resources/views/livewire/voyage-board.blade.php" },
           "variants": [
             { "bindings": [1], "count": 2, "time_ms": 0.06 },
@@ -241,7 +241,7 @@
     {
       "sql": "select * from \"sessions\" where \"id\" = ? limit 1", "table": "sessions",
       "connection": "sqlite", "count": 2, "distinct": 1, "time_ms": 0.49, "max_ms": 0.45,
-      "first_seq": 0, "withheld": "credentials"
+      "first_seq": 0, "runs": [0, 31], "withheld": "credentials"
     },
     {
       "sql": "insert into \"sessions\" (\"payload\", \"last_activity\", \"user_id\", \"ip_address\", \"user_agent\", \"id\") values (?, ?, ?, ?, ?, ?)",

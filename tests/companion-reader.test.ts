@@ -275,6 +275,7 @@ describe('cap and normalize', () => {
   it('keeps a list\'s truncation mark when the size fit dropped the run numbers whole', () => {
     const update = clone(fixture('valid/v3-update.json')) as CompanionPayload;
     const target = update.components![0]!.queries!.find((r) => r.count > 1)!;
+    delete target.runs; // as the companion's size fit leaves it
     target.runs_truncated = true;
     const row = projectPayload(update).payload.components![0]!.queries!.find((r) => r.count > 1)!;
     expect(row.runs).toBeUndefined();
@@ -288,7 +289,8 @@ describe('cap and normalize', () => {
     expect(three!.runs_truncated).toBeUndefined();
     expect(many!.runs).toHaveLength(40);
     expect(many!.runs_truncated).toBe(true);
-    const older = projectPayload(clone(fixture('valid/v3-update.json')) as CompanionPayload).payload;
+    // The state captures predate `runs`: a payload from an older companion.
+    const older = projectPayload(clone(fixture('valid/state-staging-variants.json')) as CompanionPayload).payload;
     expect(older.components!.flatMap((c) => c.queries ?? []).some((r) => r.runs !== undefined)).toBe(false);
   });
 
