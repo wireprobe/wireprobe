@@ -191,8 +191,15 @@ describe('Server tab — the detail', () => {
     view.ui.selectServerQuery(BOOT.id, 'c0:0');
     await nextTick();
     const focus = view.target.querySelector('[data-wp-performance-focus]')!;
-    // Focused rows show their numbers without a click.
-    expect(focus.querySelector('[data-wp-breakdown]')).not.toBeNull();
+    // Focused rows show their numbers without a click, stacked as the
+    // Performance Details draw them — a line per phase, never wrapped chips.
+    const table = focus.querySelector('[data-wp-phase-table]')!;
+    expect(table).not.toBeNull();
+    expect(table.querySelectorAll('[data-wp-phase-line]').length).toBeGreaterThan(0);
+    expect(table.textContent).toContain('Total');
+    expect(focus.querySelector('[data-wp-breakdown]')).toBeNull();
+    // The stacked block names every phase itself: no legend repeated above it.
+    expect(focus.querySelector('[data-wp-legend]')).toBeNull();
     focus.querySelector<HTMLButtonElement>('[data-wp-perf-select]')!.click();
     await nextTick();
     expect(view.ui.serverDetailTab).toBe('performance');

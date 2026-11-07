@@ -6,7 +6,10 @@
  * - `selectable` (the Performance tab): a click selects the row; its numbers
  *   are in the Details beside or below the list, never expanded inline.
  * - `focus` (a query's Details): only the components the query ran inside,
- *   each with its numbers shown, and a jump to it in the Performance tab.
+ *   each with its phases stacked under it (`PhaseTable`, as the Performance
+ *   Details and the Requests detail draw them) and a jump to it in the
+ *   Performance tab. The stacked block names every phase, so the legend and
+ *   the row's own bar are left out there.
  *
  * A parent's total CONTAINS its children's and says so; the panel never adds
  * a column up, and the request's own duration (in the summary) is the only
@@ -17,13 +20,11 @@ import type { CompanionPayload } from '../../../../protocol';
 import { useUiStore } from '../../stores/ui';
 import {
   ms2,
-  PHASE_LABEL,
   performanceNotes,
   performanceRows,
   signedBytes,
   type PerformanceRow,
   type PerformanceSort,
-  type PhaseKey,
 } from '../../viewmodel/server';
 import { shortId } from '../../viewmodel/format';
 import SegmentedControl from '../ui/SegmentedControl.vue';
@@ -31,6 +32,7 @@ import WpIcon from '../ui/WpIcon.vue';
 import { NARROW_WIDTH, useContainerWidth } from '../ui/use-container-width';
 import { useListNav } from '../ui/use-list-nav';
 import PhaseBar from './PhaseBar.vue';
+import PhaseTable from './PhaseTable.vue';
 
 const props = defineProps<{
   data: CompanionPayload;
@@ -50,7 +52,12 @@ const { width, bind } = useContainerWidth();
  * falls back to the small one. */
 const small = computed(() => !props.rail && width.value < NARROW_WIDTH);
 const grid = computed(() =>
-  small.value
+  props.focus
+    ? // Focused: no Phases column — the stacked block under the row has them.
+      props.rail
+      ? 'grid-cols-[minmax(0,1fr)_100px_104px]'
+      : 'grid-cols-[minmax(0,1fr)_110px_130px]'
+    : small.value
     ? // Very narrow: the name keeps a floor, the phase bar gives way first.
       'grid-cols-[minmax(72px,1fr)_minmax(40px,110px)_56px_68px]'
     : props.rail
@@ -128,8 +135,6 @@ const LEGEND: { label: string; swatch: string }[] = [
   { label: 'Dehydrate', swatch: 'wp-phase-dehydrate' },
 ];
 
-const swatchOf = (phase: PhaseKey): string => `wp-phase-${phase}`;
-const viewMs = (row: PerformanceRow): number | undefined => row.component.timings?.view_ms;
 const validationCount = (row: PerformanceRow): number => row.component.validation?.length ?? 0;
 </script>
 
@@ -175,6 +180,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
     </p>
 
     <div
+      v-if="!focus"
       class="flex flex-col gap-[3px] border-b border-border-subtle px-3 pt-[5px] pb-1.5"
       data-wp-legend
     >
@@ -208,7 +214,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
         class="grid items-center gap-x-2 border-b border-border-subtle px-3 text-micro font-semibold tracking-[0.06em] text-text-muted uppercase"
         :class="[grid, small || rail ? 'min-h-5.5 py-1 leading-3' : 'h-5.5 whitespace-nowrap']"
       >
-        <span>Component</span><span>Phases</span>
+        <span>Component</span><span v-if="!focus">Phases</span>
         <span class="text-right">Total (ms){{ !focus && ui.serverPerfSort === 'total' && !small ? ' ↓' : '' }}</span>
         <span class="text-right">Net memory change</span>
       </div>
@@ -276,7 +282,8 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
             <span v-else class="wp-truncate">{{ row.component.name ?? 'component' }}</span>
           </span>
 
-          <PhaseBar v-if="row.segments.length > 0" :segments="row.segments" />
+          <template v-if="focus" />
+          <PhaseBar v-else-if="row.segments.length > 0" :segments="row.segments" />
           <span v-else class="wp-truncate text-micro text-text-muted" data-wp-timings-unavailable
             >timings unavailable — not reported by the companion for this component</span
           >
@@ -294,42 +301,19 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
             row.netBytes === null ? '—' : signedBytes(row.netBytes)
           }}</span>
 
-          <!-- Focused: every number the bar draws, named. The Performance tab
+          <!-- Focused: the phases stacked under the row. The Performance tab
                shows them in the Details instead. -->
-          <p
-            v-if="focus"
-            class="col-span-full flex flex-wrap gap-x-3 gap-y-0.5 py-0.5 pb-1 pl-5 text-micro whitespace-normal text-text-muted"
-            data-wp-breakdown
-          >
-            <span v-if="row.segments.length === 0">no phase timings reported</span>
-            <span
-              v-for="(segment, index) in row.segments"
-              :key="segment.phase"
-              class="inline-flex items-center gap-1"
-              ><i class="inline-block h-2 w-2.5" :class="swatchOf(segment.phase)" />{{
-                PHASE_LABEL[segment.phase]
-              }}
-              <b class="font-mono font-normal text-text-secondary">{{ ms2(segment.ms) }}</b
-              ><template v-if="index === row.segments.length - 1 && viewMs(row) === undefined">
-                ms</template
-              ></span
-            >
-            <span v-if="viewMs(row) !== undefined" class="inline-flex items-center gap-1"
-              ><i class="wp-view-swatch inline-block h-2 w-2.5" />View
-              <b class="font-mono font-normal text-text-secondary">{{ ms2(viewMs(row)!) }}</b> ms
-              inside Render</span
-            >
-            <span v-if="row.includesChildren && row.totalMs !== null"
-              >· Total (incl. children)
-              <b class="font-mono font-normal text-text-secondary">{{ ms2(row.totalMs) }} ms</b> —
-              the children's own totals are listed under it, not added again</span
-            >
-            <span v-if="validationCount(row) > 0"
-              >· {{ validationCount(row) }} validation
-              {{ validationCount(row) === 1 ? 'entry' : 'entries' }} — shown in the Component
-              detail</span
-            >
-          </p>
+          <div v-if="focus" class="col-span-full max-w-[440px] pb-1.5 pl-5 whitespace-normal">
+            <PhaseTable
+              :timings="row.component.timings"
+              :includes-children="row.includesChildren"
+              :queries="row.component.queries"
+            />
+            <p v-if="validationCount(row) > 0" class="text-micro text-text-muted">
+              {{ validationCount(row) }} validation
+              {{ validationCount(row) === 1 ? 'entry' : 'entries' }} — shown in the Component detail
+            </p>
+          </div>
         </div>
       </template>
     </template>
