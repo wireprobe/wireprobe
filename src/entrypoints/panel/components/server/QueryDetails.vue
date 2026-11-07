@@ -22,6 +22,7 @@ import {
   ms2,
   originText,
   resolveQuerySelection,
+  runPositions,
   selectionComponentIds,
   type RowLabel,
 } from '../../viewmodel/server';
@@ -214,6 +215,12 @@ function jump(rowKey: string): void {
               #{{ selection.row.first_seq }} · {{ selection.row.phase ? lifecyclePhaseLabel(selection.row.phase) : 'no phase' }} ·
               {{ originText(selection.row.origin) ?? 'no origin recorded' }}
             </dd>
+            <template v-if="runPositions(selection.row)">
+              <dt class="text-text-muted">Ran at</dt>
+              <dd class="min-w-0 font-mono [overflow-wrap:anywhere]" data-wp-run-positions>
+                {{ runPositions(selection.row) }}
+              </dd>
+            </template>
             <template v-if="selection.row.connection">
               <dt class="text-text-muted">Connection</dt>
               <dd class="font-mono">{{ selection.row.connection }}</dd>

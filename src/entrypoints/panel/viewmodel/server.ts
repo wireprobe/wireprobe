@@ -108,6 +108,26 @@ export function allRows(data: CompanionPayload): CompanionQueryRow[] {
   return [...(data.components ?? []).flatMap((c) => c.queries ?? []), ...(data.queries ?? [])];
 }
 
+/**
+ * Every execution number of a row that ran more than once (M6.5 R3) — the
+ * `#` column shows only the first, so a list sorted by it seems to skip the
+ * later runs of rows above. Null for a single run: First seen already says it.
+ * A companion that predates `runs` sends none; the later runs are then said to
+ * be unnumbered, never guessed (with two repeated rows a gap cannot be
+ * assigned to either).
+ */
+export function runPositions(row: CompanionQueryRow): string | null {
+  if (row.count <= 1) return null;
+  if (row.runs === undefined || row.runs.length === 0) {
+    const later = row.count - 1;
+    return `#${row.first_seq} first · the companion did not number the later ${later === 1 ? 'one' : later}`;
+  }
+  const listed = row.runs.map((seq) => `#${seq}`).join(', ');
+  return row.runs_truncated === true || row.runs.length < row.count
+    ? `${listed} · first ${row.runs.length} of ${row.count} listed`
+    : listed;
+}
+
 // ---------------------------------------------------------------------------
 // The master list
 

@@ -9,6 +9,7 @@ import {
   rowLabel,
   selectedServerRow,
   serverListRows,
+  runPositions,
   signedBytes,
 } from '../src/entrypoints/panel/viewmodel/server';
 import boot from './fixtures/companion/valid/v3-boot.json';
@@ -145,5 +146,27 @@ describe('Server tab — performance', () => {
     expect(signedBytes(96_256)).toBe('+94.0 KB');
     expect(signedBytes(-512)).toBe('−512 B');
     expect(signedBytes(0)).toBe('0 B');
+  });
+});
+
+describe('Server tab — run positions (M6.5 R3)', () => {
+  const row = (over: Partial<CompanionQueryRow>): CompanionQueryRow =>
+    ({ sql: 's', variants: [], count: 1, distinct: 1, time_ms: 0, max_ms: 0, first_seq: 2, ...over }) as CompanionQueryRow;
+
+  it('says nothing for a row that ran once — First seen already numbers it', () => {
+    expect(runPositions(row({}))).toBeNull();
+  });
+
+  it('lists every run when the companion numbered them', () => {
+    expect(runPositions(row({ count: 5, runs: [2, 4, 7, 11, 13] }))).toBe('#2, #4, #7, #11, #13');
+  });
+
+  it('says how many a capped list shows, the count staying exact', () => {
+    expect(runPositions(row({ count: 500, runs: [2, 3, 4], runs_truncated: true }))).toBe('#2, #3, #4 · first 3 of 500 listed');
+  });
+
+  it('says the later runs are not numbered when the companion sent no run numbers', () => {
+    expect(runPositions(row({ count: 5 }))).toBe('#2 first · the companion did not number the later 4');
+    expect(runPositions(row({ count: 2 }))).toBe('#2 first · the companion did not number the later one');
   });
 });

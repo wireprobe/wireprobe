@@ -207,6 +207,27 @@ describe('Server tab — the detail', () => {
     view.unmount();
   });
 
+  it("a repeated row's Details list every run's number, or say the companion sent none", async () => {
+    const edges = fixture('contract-edges.json');
+    const view = await render(ServerView, [companionData(1, edges.id, 100, edges, 'r1')]);
+    view.ui.selectServerQuery(edges.id, 'c0:0');
+    await nextTick();
+    expect(view.target.querySelector('[data-wp-run-positions]')!.textContent!.trim()).toBe('#11, #516, #517');
+    view.unmount();
+
+    const older = await render(ServerView, [companionData(1, UPDATE.id, 100, UPDATE, 'r1')]);
+    const repeated = older.ui;
+    const key = (() => {
+      const rows = UPDATE.components![0]!.queries!;
+      const index = [...rows].sort((a, b) => a.first_seq - b.first_seq).findIndex((r) => r.count > 1);
+      return `c0:${index}`;
+    })();
+    repeated.selectServerQuery(UPDATE.id, key);
+    await nextTick();
+    expect(older.target.querySelector('[data-wp-run-positions]')!.textContent).toContain('the companion did not number the later');
+    older.unmount();
+  });
+
   it('under Order, the execution number and the phase each have a cell of their own', async () => {
     const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
     expect(view.target.querySelector('[data-wp-first-seq]')).toBeNull();
