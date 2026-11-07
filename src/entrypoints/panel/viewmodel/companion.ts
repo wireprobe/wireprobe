@@ -283,9 +283,11 @@ export const NOT_OBSERVED_CAUSES: readonly (readonly (string | { code: string })
   ['The package may be missing from this app.'],
   ['It may be installed but disabled.'],
   [
-    'Outside the local environment, no ',
+    'A ',
     { code: 'viewWireprobe' },
-    ' gate may be defined, or it may deny this user.',
+    ' gate may deny this user — a defined gate applies in every environment, ',
+    { code: 'local' },
+    ' included — or, outside the local environment, none may be defined.',
   ],
   ['The response could be stored by a shared cache — the package skips those.'],
   ['The response may not have reached the extension.'],

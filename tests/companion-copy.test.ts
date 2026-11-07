@@ -90,6 +90,16 @@ describe('companion copy — what it never says', () => {
     }
   });
 
+  it('names a gate denying in local among the causes — a defined gate applies there too', () => {
+    const causes = NOT_OBSERVED_CAUSES.map((parts) =>
+      parts.map((part) => (typeof part === 'string' ? part : part.code)).join(''),
+    );
+    const gate = causes.find((c) => c.includes('viewWireprobe'))!;
+    expect(gate).toMatch(/may deny this user/);
+    expect(gate).toMatch(/every environment, local included/);
+    expect(gate).toMatch(/outside the local environment, none may be defined/);
+  });
+
   it('sells nothing — no licensing, pricing or purchase words', () => {
     const selling = /\blicen[cs]e|\bpric(e|ing)\b|\bbuy\b|\bpurchase|\bupgrade\b|\bpremium\b|\bsubscribe\b|\btrial\b/i;
     for (const file of COMPANION_FILES) expect(read(file), name(file)).not.toMatch(selling);
