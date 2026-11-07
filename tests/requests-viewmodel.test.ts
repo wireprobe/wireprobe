@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { pageNavigated, requestError, requestStart, requestSuccess, type NormalizedEvent } from '../src/protocol';
+import {
+  pageNavigated,
+  requestError,
+  requestStart,
+  requestSuccess,
+  type JsonRecord,
+  type NormalizedEvent,
+} from '../src/protocol';
 import { deriveRequestRows, diffRequestRow } from '../src/entrypoints/panel/viewmodel/requests';
 import { REQUEST_SIZE_WARNING_BYTES } from '../src/shared/requests/constants';
 
@@ -72,5 +79,63 @@ describe('Requests viewmodel', () => {
     expect(diffRequestRow(row)[0]!.changes.map(({ kind, path }) => [kind, path])).toEqual([
       ['changed', 'real'],
     ]);
+  });
+
+  // R1c: the diff reads property paths, never Livewire's dehydrated form.
+  // Samples follow both majors' synthesizers: `[value, {s, class?}]` tuples,
+  // nested per item inside a collection's own tuple.
+  const pathsOf = (sent: object, returned: object) =>
+    diffRequestRow(
+      deriveRequestRows([
+        requestStart(1, 'r', '/', 'POST', 1, [], [{ componentId: 'c', bytes: 1, data: sent as JsonRecord }], false),
+        requestSuccess(2, 'r', 200, 1, 1, [{ componentId: 'c', bytes: 1, data: returned as JsonRecord }], false),
+      ])[0]!,
+    )[0]?.changes.map(({ kind, path }) => [kind, path]) ?? [];
+
+  it('unwraps collection and item tuples, so paths name properties (v4 arr-in-arr shape)', () => {
+    const sent = { query: 'a', results: [[], { s: 'arr' }] };
+    const returned = {
+      query: 'b',
+      results: [[[{ id: 1, name: 'x' }, { s: 'arr' }], [{ id: 2, name: 'y' }, { s: 'arr' }]], { s: 'arr' }],
+    };
+    expect(pathsOf(sent, returned)).toEqual([
+      ['changed', 'query'],
+      ['added', 'results.0.id'],
+      ['added', 'results.0.name'],
+      ['added', 'results.1.id'],
+      ['added', 'results.1.name'],
+    ]);
+  });
+
+  it('never reports synthesizer metadata as state, and reports a meta-only change once (Eloquent collection)', () => {
+    // Models dehydrate to a null value; their identity lives in the meta.
+    const meta = (keys: number[]) => ({ keys, class: 'Illuminate\\Database\\Eloquent\\Collection', modelClass: 'App\\Models\\Item', s: 'elcln' });
+    const sent = { items: [null, meta([1])], picked: [null, { key: 1, class: 'App\\Models\\Item', s: 'mdl' }] };
+    const returned = { items: [null, meta([1, 2])], picked: [null, { key: 1, class: 'App\\Models\\Item', s: 'mdl' }] };
+    expect(pathsOf(sent, returned)).toEqual([['changed', 'items']]);
+  });
+
+  it('unwraps enums and dates in place and reports a changed value at the property', () => {
+    const sent = { status: ['draft', { s: 'enm', class: 'App\\Status' }], at: ['2026-01-01', { s: 'cbn', type: 'carbon' }] };
+    const returned = { status: ['sent', { s: 'enm', class: 'App\\Status' }], at: ['2026-01-01', { s: 'cbn', type: 'carbon' }] };
+    expect(pathsOf(sent, returned)).toEqual([['changed', 'status']]);
+  });
+
+  it('reports a type change with an equal value once, on the property', () => {
+    const sent = { when: ['2026-01-01', { s: 'cbn', type: 'carbon' }] };
+    const returned = { when: ['2026-01-01', { s: 'cbn', type: 'immutable' }] };
+    expect(pathsOf(sent, returned)).toEqual([['changed', 'when']]);
+  });
+
+  it('reports a property going from null to a collection as one change', () => {
+    const sent = { found: null };
+    const returned = { found: [[[{ id: 1 }, { s: 'arr' }]], { s: 'arr' }] };
+    expect(pathsOf(sent, returned)).toEqual([['changed', 'found']]);
+  });
+
+  it('leaves a plain user array that is not a tuple alone', () => {
+    const sent = { pair: ['a', { label: 'x' }] };
+    const returned = { pair: ['a', { label: 'y' }] };
+    expect(pathsOf(sent, returned)).toEqual([['changed', 'pair.1.label']]);
   });
 });

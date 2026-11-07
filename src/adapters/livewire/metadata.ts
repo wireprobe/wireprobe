@@ -16,6 +16,7 @@
  * the component then fills its names in from its first commit response.
  */
 
+import { isDehydratedTuple } from '../../shared/requests/dehydrated';
 import { joinPath } from '../../shared/serialization';
 
 export interface SnapshotMetadata {
@@ -58,11 +59,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 /** `[value, meta]` where meta carries a string `s`. A user array that
  * happens to match produces a spurious badge — acceptable: badges are type
  * hints, never state (spec §2.2). */
-const isTuple = (value: unknown): value is [unknown, Record<string, unknown>] =>
-  Array.isArray(value) &&
-  value.length === 2 &&
-  isRecord(value[1]) &&
-  typeof value[1]['s'] === 'string';
+const isTuple = isDehydratedTuple;
 
 function classBasename(cls: string): string {
   const parts = cls.split('\\');

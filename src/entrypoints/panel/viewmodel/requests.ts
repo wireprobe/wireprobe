@@ -11,6 +11,7 @@ import type {
   RequestSuccessEvent,
 } from '../../../protocol';
 import { REQUEST_SIZE_WARNING_BYTES } from '../../../shared/requests/constants';
+import { isDehydratedTuple } from '../../../shared/requests/dehydrated';
 import { isSerializedStub, joinPath } from '../../../shared/serialization';
 import { jsonText, MASK_GLYPH } from './mask';
 
@@ -78,6 +79,10 @@ function flattenOneSide(
   kind: 'added' | 'removed',
   out: RequestDiffEntry[],
 ): void {
+  if (isDehydratedTuple(value)) {
+    flattenOneSide(value[0] as JsonValue, path, kind, out);
+    return;
+  }
   if (isContainer(value)) {
     const keys = orderedKeys(value);
     if (keys.length > 0) {
@@ -95,11 +100,50 @@ function flattenOneSide(
   out.push(kind === 'added' ? { path, kind, after: value } : { path, kind, before: value });
 }
 
+/** A synthesizer meta as a comparable string — key order is not meaning. */
+function metaKey(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(metaKey).join(',')}]`;
+  if (typeof value === 'object' && value !== null) {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${metaKey(record[key])}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'undefined';
+}
+
+/**
+ * Compares the snapshot data sent and returned in PROPERTY form (M6.5 R1c).
+ * Livewire dehydrates rich types as `[value, meta]` tuples; walking that
+ * form raw put the wrapper in every path (`items.0.0.0.name` for
+ * `items.0.name`) and reported the synthesizer metadata as state
+ * (`items.0.1.s added`). Tuples are unwrapped on both sides at every depth,
+ * so a path names a property. A meta that changed while the value did not —
+ * a model collection whose keys changed (models dehydrate to a null value),
+ * a date that changed its type — is one change on the property.
+ */
 function compare(before: JsonValue, after: JsonValue, path: string, out: RequestDiffEntry[]): void {
   const beforeStub = isSerializedStub(before) ? before : null;
   const afterStub = isSerializedStub(after) ? after : null;
   if (beforeStub || afterStub) {
     if (!beforeStub || !afterStub || beforeStub.size !== afterStub.size) {
+      out.push({ path, kind: 'changed', before, after });
+    }
+    return;
+  }
+
+  const beforeTuple = isDehydratedTuple(before);
+  const afterTuple = isDehydratedTuple(after);
+  if (beforeTuple || afterTuple) {
+    const mark = out.length;
+    compare(
+      beforeTuple ? (before[0] as JsonValue) : before,
+      afterTuple ? (after[0] as JsonValue) : after,
+      path,
+      out,
+    );
+    if (out.length === mark && beforeTuple && afterTuple && metaKey(before[1]) !== metaKey(after[1])) {
       out.push({ path, kind: 'changed', before, after });
     }
     return;
