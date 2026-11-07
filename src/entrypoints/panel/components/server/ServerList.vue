@@ -55,7 +55,7 @@ const emit = defineEmits<{ select: [string]; follow: [] }>();
       class="flex h-5.5 shrink-0 items-center gap-2.5 border-b border-border-subtle px-2.5 text-micro font-semibold tracking-[0.06em] text-text-muted uppercase"
     >
       <span class="w-[68px]">Payload</span><span class="flex-1" />
-      <span class="w-[46px] text-right">Queries</span><span class="w-[58px] text-right">Server</span>
+      <span class="w-[46px] text-right">Queries</span><span class="w-[72px] text-right">Server</span>
     </div>
     <div class="min-h-0 flex-1 overflow-auto" @keydown="onKeydown?.($event)">
       <button
@@ -91,7 +91,7 @@ const emit = defineEmits<{ select: [string]; follow: [] }>();
             aria-label="N+1 suspected in this payload"
           />{{ row.queryCount ?? '—' }}</span
         >
-        <span class="w-[58px] shrink-0 text-right font-mono text-text-muted">{{
+        <span class="w-[72px] shrink-0 text-right whitespace-nowrap font-mono text-text-muted">{{
           row.durationMs === null ? '—' : `${ms2(row.durationMs)} ms`
         }}</span>
       </button>
