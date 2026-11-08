@@ -16,6 +16,7 @@
 import type { JsonValue, NormalizedEvent } from '../../../protocol';
 import { containsStub } from '../../../shared/serialization';
 import type { EventSource } from '../prefs';
+import { commitLinkage, requestIdsByCommit, type CommitLinkage } from './timeline';
 
 export type EventProvenance = EventSource;
 
@@ -35,6 +36,8 @@ export interface EventRow {
   componentId: string | null;
   componentName: string | null;
   payload: JsonValue;
+  /** The commit whose response dispatched it — server-driven rows only. */
+  commitId?: string;
   /** Present only for a server-driven row that recorded one. */
   targetName?: string;
   targetRef?: string;
@@ -86,6 +89,7 @@ export function buildEventRows(
         componentId: event.componentId,
         componentName,
         payload: event.params,
+        commitId: event.commitId,
         ...(event.self !== undefined ? { self: event.self } : {}),
         ...(event.targetName !== undefined ? { targetName: event.targetName } : {}),
         ...(event.targetRef !== undefined ? { targetRef: event.targetRef } : {}),
@@ -165,3 +169,29 @@ export function filterEventRows(rows: readonly EventRow[], filters: EventFilters
 /** Newest first, matching every other list in the panel. */
 export const newestFirst = (rows: readonly EventRow[]): EventRow[] =>
   [...rows].sort((a, b) => b.ts - a.ts || (a.key < b.key ? 1 : a.key > b.key ? -1 : 0));
+
+/**
+ * Where a server-driven event came from (M6.5): the commit whose response
+ * dispatched it, the call that commit carried, and its request — only where
+ * the runtime itself linked commit and request (Livewire 4). The listeners the
+ * event then triggered are NOT paired: nothing the runtime records ties their
+ * request to this event, and matching by name and payload would be a guess.
+ */
+export interface EventOrigin {
+  commitId: string;
+  call: string | null;
+  requestId: string | null;
+  linkage: CommitLinkage;
+}
+
+export function eventOrigin(row: EventRow, events: readonly NormalizedEvent[]): EventOrigin | null {
+  if (row.provenance !== 'server' || row.commitId === undefined) return null;
+  const commitId = row.commitId;
+  const action = events.find((e) => e.type === 'action:start' && e.commitId === commitId);
+  return {
+    commitId,
+    call: action?.type === 'action:start' ? action.method : null,
+    requestId: requestIdsByCommit(events).get(commitId) ?? null,
+    linkage: commitLinkage(events),
+  };
+}

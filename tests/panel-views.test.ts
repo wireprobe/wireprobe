@@ -17,6 +17,7 @@ import { useMirrorStore } from '../src/entrypoints/panel/stores/mirror';
 import { useUiStore, __setPrefsStoreForTests } from '../src/entrypoints/panel/stores/ui';
 import { filterTree, flattenTree } from '../src/entrypoints/panel/viewmodel/tree';
 import {
+  actionStart,
   commitStart,
   commitSuccess,
   domEvent,
@@ -742,5 +743,58 @@ describe('Timeline — a commit with no request link (M6.5 R6)', () => {
     const early = await mount(commit);
     expect(early.target.querySelector('[data-wp-no-request-link]')).toBeNull();
     early.unmount();
+  });
+});
+
+describe('Events — an event\'s origin, linked (M6.5)', () => {
+  const ping = (linked: boolean) => [
+    commitStart(1, 'k1abcdef', 'c1', 'event-beacon'),
+    actionStart(1, 'a1', 'c1', 'ping', 'k1abcdef', []),
+    requestStart(2, 'r1', '/livewire/update', 'POST', 10, [], [{ componentId: 'c1', bytes: 10, ...(linked ? { commitIds: ['k1abcdef'] } : {}) }], false),
+    requestSuccess(3, 'r1', 200, 5, 10, [{ componentId: 'c1', bytes: 10 }], false),
+    commitSuccess(4, 'k1abcdef', 'c1', 5),
+    eventDispatched(4, 'k1abcdef', 'c1', 'beacon-pinged', { at: 'now' }),
+  ];
+
+  it('names the commit and its call, and opens its request and its Timeline row', async () => {
+    const view = await render(EventsView, () => useMirrorStore().appendEvents(ping(true)));
+    view.target.querySelector<HTMLButtonElement>('[data-wp-row]')!.click();
+    await nextTick();
+    const line = view.target.querySelector('[data-wp-event-origin]')!;
+    expect(line.textContent).toContain('commit k1abcd');
+    expect(line.textContent).toContain('ping()');
+    view.target.querySelector<HTMLButtonElement>('[data-wp-event-open-request]')!.click();
+    await nextTick();
+    expect(useUiStore().activeTab).toBe('requests');
+    expect(useUiStore().selectedRequestId).toBe('r1');
+    view.target.querySelector<HTMLButtonElement>('[data-wp-event-show-in-timeline]')!.click();
+    await nextTick();
+    expect(useUiStore().activeTab).toBe('timeline');
+    expect(useUiStore().highlightedCommit).toBe('k1abcdef');
+    view.unmount();
+  });
+
+  it('says why there is no request link on a page that reports none (Livewire 3)', async () => {
+    const view = await render(EventsView, () => useMirrorStore().appendEvents(ping(false)));
+    view.target.querySelector<HTMLButtonElement>('[data-wp-row]')!.click();
+    await nextTick();
+    expect(view.target.querySelector('[data-wp-event-open-request]')).toBeNull();
+    expect(view.target.querySelector('[data-wp-event-no-request-link]')).not.toBeNull();
+    expect(view.target.querySelector('[data-wp-event-show-in-timeline]')).not.toBeNull();
+    view.unmount();
+  });
+
+  it('points the commit out in the Timeline, turning the commits filter on if needed', async () => {
+    const view = await render(TimelineView, () => {
+      useMirrorStore().appendEvents(ping(true));
+      const ui = useUiStore();
+      if (ui.isTimelineKindOn('commits')) ui.toggleTimelineKind('commits');
+      ui.showInTimeline('k1abcdef');
+    });
+    await nextTick();
+    const row = view.target.querySelector('[data-wp-commit-row="k1abcdef"]')!;
+    expect(row).not.toBeNull();
+    expect(row.className).toContain('bg-surface-selected');
+    view.unmount();
   });
 });

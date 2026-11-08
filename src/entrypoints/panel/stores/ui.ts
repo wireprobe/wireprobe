@@ -73,6 +73,8 @@ export const useUiStore = defineStore('ui', {
     /** The Requests detail's sub-tab: the last one used is kept for the next
      * request selected, this session only (M6.5). */
     requestDetailTab: 'overview' as RequestDetailTab,
+    /** A commit to point out in the Timeline (an event's origin, M6.5). */
+    highlightedCommit: null as string | null,
     /** The property picked in Changes, for the request it was picked in. */
     selectedChange: null as { request: string; component: string; property: string } | null,
     /** The Server detail's tab — this session only, never a pref. */
@@ -178,6 +180,13 @@ export const useUiStore = defineStore('ui', {
     openServerPayload(key: string) {
       this.selectedServerKey = key;
       this.activeTab = 'server';
+    },
+    /** Events → Timeline: the commit that dispatched an event, pointed out —
+     * the commits filter is turned on if it was off, or the row would be hidden. */
+    showInTimeline(commitId: string) {
+      if (!this.isTimelineKindOn('commits')) this.toggleTimelineKind('commits');
+      this.highlightedCommit = commitId;
+      this.activeTab = 'timeline';
     },
     /** Server → Requests: that request selected, on the sub-tab last used. */
     openRequest(requestId: string) {

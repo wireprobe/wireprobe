@@ -15,7 +15,7 @@
  * (Livewire 3 records none), a finished commit says so where the link would
  * be — decided from the events, not the version (M6.5 R6).
  */
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import FilterChip from '../components/ui/FilterChip.vue';
 import ProvenanceBadge from '../components/ui/ProvenanceBadge.vue';
@@ -43,6 +43,20 @@ import {
 
 const mirror = useMirrorStore();
 const ui = useUiStore();
+
+/** A commit pointed out from another tab (an event's origin): scrolled into view. */
+const listRoot = ref<HTMLElement | null>(null);
+watch(
+  () => ui.highlightedCommit,
+  async (commitId) => {
+    if (commitId === null) return;
+    await nextTick();
+    listRoot.value
+      ?.querySelector<HTMLElement>(`[data-wp-commit-row="${CSS.escape(commitId)}"]`)
+      ?.scrollIntoView?.({ block: 'center' });
+  },
+  { immediate: true },
+);
 /** Mask values (ADR-0002): details and params render masked, at render only. */
 const masked = computed(() => ui.prefs.maskValues);
 const now = ref(Date.now());
@@ -141,7 +155,7 @@ const rowTime = (row: TimelineRow): number | null => {
       </span>
     </div>
 
-    <div class="min-h-0 flex-1 overflow-auto">
+    <div ref="listRoot" class="min-h-0 flex-1 overflow-auto">
       <EmptyState
         v-if="rows.length === 0"
         icon="clock"
@@ -163,7 +177,13 @@ const rowTime = (row: TimelineRow): number | null => {
 
         <template v-else>
           <div
-            class="wp-transition grid h-5.5 grid-cols-[64px_1fr_76px] items-center gap-2 px-2 hover:bg-surface-hover"
+            class="wp-transition grid h-5.5 grid-cols-[64px_1fr_76px] items-center gap-2 px-2"
+            :class="
+              row.kind === 'commit' && row.commitId === ui.highlightedCommit
+                ? 'bg-surface-selected shadow-[inset_2px_0_0_var(--color-accent)]'
+                : 'hover:bg-surface-hover'
+            "
+            :data-wp-commit-row="row.kind === 'commit' ? row.commitId : undefined"
           >
             <span class="text-right text-micro tabular-nums text-text-muted">{{
               timestamp(rowTime(row), ui.prefs.timestampMode, now)

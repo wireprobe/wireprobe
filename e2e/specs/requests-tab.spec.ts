@@ -125,13 +125,10 @@ test('a request that pools several components lists them in Overview', async () 
     await page.goto(`${DEMO_URL}/harbor`);
     await page.getByRole('button', { name: 'roll call' }).click();
     await expect(page.getByText('answered 1').first()).toBeVisible();
-    // The roll call's own request, then the children's pooled answers.
-    await expect
-      .poll(async () => (await successes(page)).map((event) => event.entries?.length ?? 0))
-      .toContainEqual(expect.any(Number));
-    const sizes = (await successes(page)).map((event) => event.entries?.length ?? 0);
-    const pooled = Math.max(...sizes);
-    expect(pooled).toBeGreaterThan(1);
+    // The roll call's own request, then the children's pooled answers: wait for the pooled one.
+    const largest = async () => Math.max(0, ...(await successes(page)).map((event) => event.entries?.length ?? 0));
+    await expect.poll(largest).toBeGreaterThan(1);
+    const pooled = await largest();
 
     const panel = await openPanel(context);
     await showTab(panel, 'Requests');
@@ -145,6 +142,33 @@ test('a request that pools several components lists them in Overview', async () 
     // The badges answered an event: the row and the calls read "on roll-call".
     await expect(pooledRow.locator('[data-wp-row-call]')).toContainText('on roll-call');
     await expect(panel.locator('[data-wp-call-line]').first()).toContainText('on roll-call');
+  } finally {
+    await context.close();
+  }
+});
+
+test("an event's origin links to its commit in the Timeline, and to its request where Livewire records one", async () => {
+  const { context, page } = await launch();
+  try {
+    await page.goto(`${DEMO_URL}/`);
+    await page.getByRole('button', { name: 'dispatch beacon-pinged' }).click();
+    await expect(page.getByText('pings heard: 1')).toBeVisible();
+
+    const panel = await openPanel(context);
+    await showTab(panel, 'Events');
+    await panel.locator('[data-wp-row]', { hasText: 'beacon-pinged' }).first().click();
+    const origin = panel.locator('[data-wp-event-origin]');
+    await expect(origin).toContainText('commit');
+    // Livewire 4 records the commit's call and its request; Livewire 3 records neither, and the line says so.
+    if ((process.env['DEMO_LIVEWIRE'] ?? '3') === '4') {
+      await expect(origin).toContainText('ping()');
+      await expect(origin.locator('[data-wp-event-open-request]')).toBeVisible();
+    } else {
+      await expect(origin.locator('[data-wp-event-no-request-link]')).toBeVisible();
+    }
+    await origin.locator('[data-wp-event-show-in-timeline]').click();
+    await expect(panel.locator('[data-wp-commit-row].bg-surface-selected')).toHaveCount(1);
+    await expect(panel.locator('[data-wp-commit-row].bg-surface-selected')).toContainText('event-beacon');
   } finally {
     await context.close();
   }

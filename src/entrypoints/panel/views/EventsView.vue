@@ -35,7 +35,9 @@ import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
 import { canDispatchCommands } from '../viewmodel/editing';
 import { absoluteTimeMs, relativeTime, timestamp } from '../viewmodel/format';
-import { buildEventRows, filterEventRows, newestFirst, type EventRow } from '../viewmodel/events';
+import { buildEventRows, eventOrigin, filterEventRows, newestFirst, type EventRow } from '../viewmodel/events';
+import { deriveRequestRows } from '../viewmodel/requests';
+import { shortId } from '../viewmodel/format';
 
 const mirror = useMirrorStore();
 const ui = useUiStore();
@@ -67,6 +69,11 @@ const nav = useListNav({
   active: () => ui.selectedEventKey,
   activate: (key) => ui.selectEvent(key),
 });
+
+/** The selected event's origin (server-driven only), and whether its request is still listed. */
+const origin = computed(() => (selected.value ? eventOrigin(selected.value, mirror.events) : null));
+const listedRequests = computed(() => new Set(deriveRequestRows(mirror.events).map((row) => row.requestId)));
+const requestListed = (requestId: string): boolean => listedRequests.value.has(requestId);
 
 const selected = computed<EventRow | null>(
   () => rows.value.find((row) => row.key === ui.selectedEventKey) ?? null,
@@ -237,6 +244,41 @@ const payloadEntries = computed(() => {
             <span v-if="selected.targetEl" class="font-mono text-small text-text-secondary"
               >el {{ selected.targetEl }}</span
             >
+          </p>
+          <!-- Where it came from: the commit whose response dispatched it, and its request
+               where the runtime linked them. Its listeners are not paired (no runtime record). -->
+          <p v-if="origin" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-small text-text-secondary" data-wp-event-origin>
+            <span class="text-text-muted">dispatched by</span>
+            <span class="flex items-center gap-1 font-mono text-text-muted"><WpIcon name="commit" :size="11" />commit {{ shortId(origin.commitId) }}</span>
+            <span v-if="origin.call" class="flex items-center gap-1 font-mono text-kind-client"
+              ><WpIcon name="call" :size="11" />{{ origin.call }}()</span
+            >
+            <span class="text-text-muted">·</span>
+            <button
+              v-if="origin.requestId && requestListed(origin.requestId)"
+              type="button"
+              class="wp-focus flex cursor-default items-center gap-1 text-small text-text-link hover:underline"
+              data-wp-event-open-request
+              @click="ui.openRequest(origin.requestId)"
+            >
+              Open request <WpIcon name="arrow" :size="11" />
+            </button>
+            <span v-else-if="origin.requestId" class="text-micro text-text-muted">request no longer in the list</span>
+            <span
+              v-else-if="origin.linkage === 'unreported'"
+              class="text-micro text-text-muted"
+              title="Livewire on this page does not report which request carried a commit, so the panel does not pair them."
+              data-wp-event-no-request-link
+              >no request link</span
+            >
+            <button
+              type="button"
+              class="wp-focus flex cursor-default items-center gap-1 text-small text-text-link hover:underline"
+              data-wp-event-show-in-timeline
+              @click="ui.showInTimeline(origin.commitId)"
+            >
+              Show in Timeline <WpIcon name="arrow" :size="11" />
+            </button>
           </p>
         </div>
 
