@@ -141,12 +141,23 @@ test('an injected fixture travels page → agent → protocol → panel, and ren
     expect(updates[0]!.bytes).toBeGreaterThan(0);
 
     await showTab(panel, 'Requests');
+    await expect(panel.locator('[data-wp-companion-cost]')).toContainText('companion data');
+    // The Requests detail summarizes the queries; the full list is the Server tab's.
+    await panel.locator('[data-wp-request-tab="server"]').click();
+    const summary = panel.locator('[data-wp-query-summary]');
+    await expect(summary).toBeVisible();
+    await expect(summary).toContainText('N+1 suspected');
+    await expect(summary).toContainText('withheld');
+    await expect(panel.locator('[data-wp-request-server] [data-wp-phase-table]').first()).toBeVisible();
+    // Open in Server lands on this request's payload, with its rows.
+    await panel.locator('[data-wp-open-in-server]').click();
     const block = panel.locator('[data-wp-queries]');
     await expect(block).toBeVisible();
     await expect(block).toContainText('select * from "voyages" where "voyages"."ship_id" = ?');
     await expect(block).toContainText('N+1 suspected');
-    await expect(block).toContainText('withheld by the companion — framework credential table sessions');
-    await expect(panel.locator('[data-wp-companion-cost]')).toContainText('companion data');
+    // And back: the update's row opens its request.
+    await panel.locator('[data-wp-open-request]').first().click();
+    await expect(panel.locator('[data-wp-request-summary]')).toBeVisible();
   } finally {
     await context.close();
   }
