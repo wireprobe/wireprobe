@@ -95,7 +95,7 @@ describe('Mask values — Requests', () => {
     await nextTick();
     expect(view.target.querySelector('[data-wp-mask-strip]')).toBeNull();
     const responseText = view.text();
-    view.ui.setRequestDetailTab('exchange');
+    view.ui.setRequestDetailTab('overview');
     await nextTick();
     const shown = responseText + view.text();
     for (const secret of SECRETS) expect(shown).toContain(secret);

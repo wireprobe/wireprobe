@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * Exchange (M6.5, outcome B modernized): what one component sent and got back.
- * A short digest leads, so the request's effect reads without scrolling at
- * 1440×400: what changed (by property), the server's line, the response. Then
- * Sent (client tint) and Returned (server tint) side by side when there is
- * room. The morph HTML is counted here and shown once, in Response.
+ * Overview (M6.5, outcome B modernized): the request at a glance. A short
+ * digest leads, so the request's effect reads without scrolling at 1440×400:
+ * what changed (by property), the server's line, the response — each linking to
+ * the sub-tab with the detail. Then the Request Payload (client tint) and the
+ * Response Payload (server tint) side by side when there is room. The morph
+ * HTML is counted here and shown once, in Response.
  *
  * Several components in one request (Livewire pools commits; rare in the
  * field): a 24 px list of them, each with its call, and the selected one.
@@ -43,7 +44,7 @@ const ui = useUiStore();
 
 const entries = computed(() => props.row.start?.entries ?? []);
 const index = computed(() => {
-  const picked = ui.selectedExchangeComponent;
+  const picked = ui.selectedOverviewComponent;
   const i = picked && picked.request === props.row.requestId ? picked.index : 0;
   return Math.min(i, Math.max(0, entries.value.length - 1));
 });
@@ -90,9 +91,9 @@ const MAX_DIGEST = 5;
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1" data-wp-exchange>
+  <div class="flex min-h-0 flex-1" data-wp-overview>
     <!-- Several components: a list of them, each with its call. -->
-    <div v-if="entries.length > 1" class="w-[220px] shrink-0 overflow-auto border-r border-border-subtle" data-wp-exchange-components>
+    <div v-if="entries.length > 1" class="w-[220px] shrink-0 overflow-auto border-r border-border-subtle" data-wp-overview-components>
       <button
         v-for="(e, i) in entries"
         :key="`${row.requestId}-c${i}`"
@@ -100,7 +101,7 @@ const MAX_DIGEST = 5;
         class="wp-focus flex h-6 w-full cursor-default items-center gap-1.5 px-2 text-left font-mono text-small"
         :class="i === index ? 'bg-surface-selected shadow-[inset_2px_0_0_var(--color-accent)]' : 'hover:bg-surface-hover'"
         :aria-current="i === index ? 'true' : undefined"
-        @click="ui.selectExchangeComponent(row.requestId, i)"
+        @click="ui.selectOverviewComponent(row.requestId, i)"
       >
         <WpIcon name="component" :size="13" class="text-text-muted" />
         <span class="wp-truncate">{{ e.name ?? 'component' }}</span>
@@ -110,7 +111,7 @@ const MAX_DIGEST = 5;
     </div>
 
     <div class="min-w-0 flex-1 overflow-auto">
-      <div v-if="entry" class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap" data-wp-exchange-component>
+      <div v-if="entry" class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap" data-wp-overview-component>
         <WpIcon name="component" :size="13" class="text-text-muted" />
         <span class="wp-truncate font-mono text-body font-semibold">{{ entry.name ?? 'component' }}</span>
         <span class="font-mono text-micro text-text-muted">{{ entry.componentId ? shortId(entry.componentId) : '—' }}</span>
@@ -180,7 +181,7 @@ const MAX_DIGEST = 5;
       <div v-if="entry" class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-x-4 px-3 py-2">
         <section data-wp-sent>
           <p class="-mx-1 flex h-5.5 items-center gap-1.5 rounded-control bg-kind-client-tint px-1 text-micro font-semibold uppercase tracking-[0.08em] text-kind-client">
-            <WpIcon name="exchange" :size="12" />Sent · client → server
+            <WpIcon name="exchange" :size="12" />Request Payload
           </p>
           <p class="mt-1.5 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="update" :size="11" class="text-kind-client" />Updates</p>
           <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
@@ -195,7 +196,7 @@ const MAX_DIGEST = 5;
         </section>
         <section data-wp-returned>
           <p class="-mx-1 flex h-5.5 items-center gap-1.5 rounded-control bg-kind-server-tint px-1 text-micro font-semibold uppercase tracking-[0.08em] text-kind-server">
-            <WpIcon name="server" :size="12" />Returned · server → client
+            <WpIcon name="server" :size="12" />Response Payload
           </p>
           <template v-if="row.terminal?.type === 'request:success'">
             <p class="mt-1.5 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="event" :size="11" class="text-kind-event" />Dispatched events</p>

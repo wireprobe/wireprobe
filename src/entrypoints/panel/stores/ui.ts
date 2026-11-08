@@ -35,7 +35,7 @@ import type { PerformanceSort } from '../viewmodel/server';
  * execution order (`first_seq`), which puts a loop back among its neighbours. */
 export type QuerySort = 'time' | 'count' | 'order';
 export type ServerDetailTab = 'queries' | 'performance';
-export type RequestDetailTab = 'exchange' | 'changes' | 'server' | 'response';
+export type RequestDetailTab = 'overview' | 'changes' | 'server' | 'response';
 export type ChangesView = 'properties' | 'leaves';
 
 export type PanelTab = 'components' | 'events' | 'timeline' | 'requests' | 'server' | 'diagnostics';
@@ -73,12 +73,12 @@ export const useUiStore = defineStore('ui', {
     collapsedQuerySections: [] as string[],
     /** The Requests detail's sub-tab: the last one used is kept for the next
      * request selected, this session only (M6.5). */
-    requestDetailTab: 'exchange' as RequestDetailTab,
+    requestDetailTab: 'overview' as RequestDetailTab,
     requestChangesView: 'properties' as ChangesView,
     /** The property picked in Changes, for the request it was picked in. */
     selectedChange: null as { request: string; component: string; property: string } | null,
-    /** The component picked in Exchange when a request carries several. */
-    selectedExchangeComponent: null as { request: string; index: number } | null,
+    /** The component picked in Overview when a request carries several. */
+    selectedOverviewComponent: null as { request: string; index: number } | null,
     /** The Server detail's tab — this session only, never a pref. */
     serverDetailTab: 'queries' as ServerDetailTab,
     /** The query picked on the Queries tab, for the payload it was picked in. */
@@ -181,8 +181,8 @@ export const useUiStore = defineStore('ui', {
     selectChange(request: string, component: string, property: string | null) {
       this.selectedChange = property === null ? null : { request, component, property };
     },
-    selectExchangeComponent(request: string, index: number) {
-      this.selectedExchangeComponent = { request, index };
+    selectOverviewComponent(request: string, index: number) {
+      this.selectedOverviewComponent = { request, index };
     },
     /** Requests → Server: that request's payload, selected (the list pins). */
     openServerPayload(key: string) {

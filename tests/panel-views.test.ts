@@ -285,14 +285,14 @@ describe('Requests view', () => {
     view.unmount();
   });
 
-  it('opens on Exchange: Sent in the client tint, Returned in the server tint, events, effects', async () => {
+  it('opens on Overview: the request payload in the client tint, the response payload in the server tint', async () => {
     const view = await render(RequestsView, withEffects({}));
     const sent = view.target.querySelector('[data-wp-sent]')!;
     const returned = view.target.querySelector('[data-wp-returned]')!;
-    expect(sent.textContent).toContain('Sent · client → server');
+    expect(sent.textContent).toContain('Request Payload');
     expect(sent.textContent).toContain('manifest.0.qty = 14');
     expect(sent.textContent).toContain('jettison(3)');
-    expect(returned.textContent).toContain('Returned · server → client');
+    expect(returned.textContent).toContain('Response Payload');
     expect(returned.textContent).toContain('beacon-pinged {"pings":4}');
     // The HTML is counted here and shown once, in Response — never twice.
     expect(returned.querySelector('[data-wp-html-effect]')!.textContent).toContain('240 KB');
@@ -318,7 +318,7 @@ describe('Requests view', () => {
     view.unmount();
   });
 
-  it('leads Exchange with a digest of what changed, linking to Changes', async () => {
+  it('leads Overview with a digest of what changed, linking to Changes', async () => {
     const view = await render(RequestsView, () => {
       useMirrorStore().appendEvents([
         requestStart(1, 'r1', '/livewire/update', 'POST', 100, [], [{ componentId: 'c1', name: 'Hold', bytes: 40, data: { crates: 1, note: 'a' } }]),
@@ -455,7 +455,7 @@ describe('Requests view', () => {
     const view = await render(RequestsView, withEffects({}));
     await nextTick();
     const select = view.target.querySelector<HTMLSelectElement>('[data-wp-request-tab-select]')!;
-    expect([...select.options].map((o) => o.value)).toEqual(['exchange', 'changes', 'response']);
+    expect([...select.options].map((o) => o.value)).toEqual(['overview', 'changes', 'response']);
     view.unmount();
     restore();
   });

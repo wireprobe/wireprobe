@@ -6,7 +6,7 @@
  * property an update-only request synced), status, sizes, the query count when
  * a companion is on the page, time — with severity glyphs beside the value
  * they qualify. The detail takes the Server tab's frame: one summary line,
- * then sub-tabs — Exchange (a digest, then Sent and Returned), Changes (the
+ * then sub-tabs — Overview (a digest, then the request and response payloads), Changes (the
  * diff by property), Server (timing, effects, a query summary that opens the
  * Server tab) and Response (headers and the HTML, once). The sub-tab last used
  * is kept for the next request selected.
@@ -27,7 +27,7 @@ import MaskedText from '../components/ui/MaskedText.vue';
 import WpIcon from '../components/ui/WpIcon.vue';
 import EnvBanner from '../components/server/EnvBanner.vue';
 import ChangesTab from '../components/requests/ChangesTab.vue';
-import ExchangeTab from '../components/requests/ExchangeTab.vue';
+import OverviewTab from '../components/requests/OverviewTab.vue';
 import RequestServerTab from '../components/requests/RequestServerTab.vue';
 import RequestSubTabs, { type RequestSubTab } from '../components/requests/RequestSubTabs.vue';
 import ResponseTab from '../components/requests/ResponseTab.vue';
@@ -136,7 +136,7 @@ const tabs = computed((): RequestSubTab[] => {
   const row = selected.value;
   const waiting = !row?.terminal || row.terminal.type !== 'request:success';
   const list: RequestSubTab[] = [
-    { id: 'exchange', label: 'Exchange', icon: 'exchange', count: String(row?.start?.entries.length ?? 0) },
+    { id: 'overview', label: 'Overview', icon: 'exchange', count: String(row?.start?.entries.length ?? 0) },
     { id: 'changes', label: 'Changes', icon: 'diff', waiting, ...(waiting ? {} : { diff: changeCounts(changes.value) }) },
   ];
   if (companionOnPage.value) {
@@ -159,8 +159,8 @@ const tabs = computed((): RequestSubTab[] => {
   });
   return list;
 });
-/** The sub-tab last used, when this request has it; Exchange otherwise. */
-const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui.requestDetailTab) ? ui.requestDetailTab : 'exchange'));
+/** The sub-tab last used, when this request has it; Overview otherwise. */
+const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui.requestDetailTab) ? ui.requestDetailTab : 'overview'));
 </script>
 
 <template>
@@ -312,8 +312,8 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
         <RequestSubTabs :tabs="tabs" :model-value="tab" @update:model-value="ui.setRequestDetailTab($event)" />
 
         <div class="flex min-h-0 flex-1 flex-col" role="tabpanel">
-          <ExchangeTab
-            v-if="tab === 'exchange'"
+          <OverviewTab
+            v-if="tab === 'overview'"
             :key="selected.requestId"
             :row="selected"
             :companion="companion"
