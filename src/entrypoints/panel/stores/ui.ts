@@ -36,7 +36,6 @@ import type { PerformanceSort } from '../viewmodel/server';
 export type QuerySort = 'time' | 'count' | 'order';
 export type ServerDetailTab = 'queries' | 'performance';
 export type RequestDetailTab = 'overview' | 'changes' | 'server' | 'response';
-export type ChangesView = 'properties' | 'values';
 
 export type PanelTab = 'components' | 'events' | 'timeline' | 'requests' | 'server' | 'diagnostics';
 
@@ -74,7 +73,6 @@ export const useUiStore = defineStore('ui', {
     /** The Requests detail's sub-tab: the last one used is kept for the next
      * request selected, this session only (M6.5). */
     requestDetailTab: 'overview' as RequestDetailTab,
-    requestChangesView: 'properties' as ChangesView,
     /** The property picked in Changes, for the request it was picked in. */
     selectedChange: null as { request: string; component: string; property: string } | null,
     /** The component picked in Overview when a request carries several. */
@@ -174,9 +172,6 @@ export const useUiStore = defineStore('ui', {
     },
     setRequestDetailTab(tab: RequestDetailTab) {
       this.requestDetailTab = tab;
-    },
-    setRequestChangesView(view: ChangesView) {
-      this.requestChangesView = view;
     },
     selectChange(request: string, component: string, property: string | null) {
       this.selectedChange = property === null ? null : { request, component, property };

@@ -102,12 +102,18 @@ test('a call that fills a collection is one property in Changes, its values fold
     await rows.nth(1).click();
     const details = panel.locator('[data-wp-change-details]');
     await expect(details).toContainText('property · found');
-    await expect(details).toContainText('Records fold after the first');
-
-    // Values: every changed value, flat, with real property paths.
-    await panel.getByRole('button', { name: /^Values \d+/ }).click();
-    await expect(panel.locator('[data-wp-leaf-row]').filter({ hasText: 'found.0.ref' })).toHaveCount(1);
-    await expect(panel.locator('[data-wp-leaf-row]').filter({ hasText: /found\.\d+\.\d+/ })).toHaveCount(0);
+    // Records: the first open, each of the others opening on click — every value reachable.
+    const records = details.locator('[data-wp-record-toggle]');
+    await expect(records.first()).toHaveAttribute('aria-expanded', 'true');
+    await expect(records.nth(1)).toHaveAttribute('aria-expanded', 'false');
+    const values = details.locator('[data-wp-record-value]');
+    const firstOnly = await values.count();
+    expect(firstOnly).toBeGreaterThan(0);
+    await records.nth(1).click();
+    await expect(records.nth(1)).toHaveAttribute('aria-expanded', 'true');
+    await expect(values).toHaveCount(firstOnly * 2);
+    // Property paths below the record, never Livewire's wrapper paths.
+    await expect(values.filter({ hasText: 'ref' }).first()).toBeVisible();
   } finally {
     await context.close();
   }

@@ -360,6 +360,29 @@ describe('Requests view', () => {
     view.unmount();
   });
 
+  it('opens one record of a filled collection to start, and each of the others on click', async () => {
+    const view = await render(RequestsView, () => {
+      const records = [1, 2, 3].map((id) => [{ id, name: `v${id}` }, { s: 'arr' }]);
+      useMirrorStore().appendEvents([
+        requestStart(1, 'r1', '/livewire/update', 'POST', 100, [], [{ componentId: 'c1', name: 'Board', bytes: 40, data: { found: [[], { s: 'arr' }] } as never }]),
+        requestSuccess(2, 'r1', 200, 12, 200, [{ componentId: 'c1', bytes: 40, data: { found: [records, { s: 'arr' }] } as never }]),
+      ]);
+    });
+    await tab(view.target, 'changes');
+    // No Properties | Values switch: Details is the one way to read a change.
+    expect([...view.target.querySelectorAll('button')].some((b) => /^(Properties|Values) \d+/.test(b.textContent?.trim() ?? ''))).toBe(false);
+    const toggles = view.target.querySelectorAll<HTMLButtonElement>('[data-wp-record-toggle]');
+    expect([...toggles].map((t) => t.getAttribute('aria-expanded'))).toEqual(['true', 'false', 'false']);
+    expect(view.target.querySelectorAll('[data-wp-record-value]')).toHaveLength(2);
+    toggles[2]!.click();
+    await nextTick();
+    expect(view.target.querySelectorAll('[data-wp-record-value]')).toHaveLength(4);
+    toggles[0]!.click();
+    await nextTick();
+    expect(view.target.querySelectorAll('[data-wp-record-value]')).toHaveLength(2);
+    view.unmount();
+  });
+
   it('shows the HTML once, in Response, with an honest size line', async () => {
     const withExcerpt = await render(RequestsView, withEffects({ htmlExcerpt: '<div wire:id="c1"></div>' }));
     await tab(withExcerpt.target, 'response');

@@ -3,10 +3,11 @@
  * Changes (M6.5 R1b, outcome B modernized): the state sent against the state
  * returned, one row per top-level property, changed first. A collection that
  * filled or emptied is one change with its count; its values are in Details,
- * folded by record, or all of them under Values (every changed value, flat). Glyph and word on every
- * change (`~ changed`, `+ added`, `− removed`), never colour alone.
+ * one record open at a time to start, each record opening on click, so a long
+ * list never pushes the other changes away. Glyph and word on every change
+ * (`~ changed`, `+ added`, `− removed`), never colour alone.
  */
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { JsonValue } from '../../../../protocol';
 import { isSerializedStub } from '../../../../shared/serialization';
 import { useUiStore } from '../../stores/ui';
@@ -19,7 +20,6 @@ import {
 } from '../../viewmodel/request-detail';
 import type { DiffKind } from '../../viewmodel/requests';
 import MaskGlyph from '../ui/MaskGlyph.vue';
-import SegmentedControl from '../ui/SegmentedControl.vue';
 import WpIcon from '../ui/WpIcon.vue';
 import { useContainerWidth } from '../ui/use-container-width';
 
@@ -36,8 +36,6 @@ const TONE: Record<DiffKind, string> = {
 const { width, bind } = useContainerWidth();
 const detailsBeside = computed(() => width.value >= 760);
 
-const leafTotal = computed(() => props.changes.reduce((n, c) => n + c.leafCount, 0));
-const propertyTotal = computed(() => props.changes.reduce((n, c) => n + c.changed.length, 0));
 
 const selected = computed((): { component: ComponentChanges; change: PropertyChange } | null => {
   const pick = ui.selectedChange;
@@ -69,6 +67,23 @@ const valueClass = (value: JsonValue | undefined): string =>
 
 const groups = computed(() => (selected.value ? leafGroups(selected.value.change) : []));
 const grouped = computed(() => groups.value.length > 0 && groups.value[0]!.key !== null);
+
+/** Records open in Details: the first by default, each toggled on click; reset per property. */
+const openRecords = ref<Set<string>>(new Set());
+watch(
+  () => (selected.value ? `${props.requestId}|${selected.value.component.componentId}|${selected.value.change.property}` : ''),
+  () => {
+    const first = groups.value[0]?.key;
+    openRecords.value = new Set(first === undefined || first === null ? [] : [first]);
+  },
+  { immediate: true },
+);
+function toggleRecord(key: string): void {
+  const next = new Set(openRecords.value);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  openRecords.value = next;
+}
 </script>
 
 <template>
@@ -83,21 +98,13 @@ const grouped = computed(() => groups.value.length > 0 && groups.value[0]!.key !
           <span class="wp-truncate font-mono text-body font-semibold">{{ component.name ?? 'component' }}</span>
           <span class="text-micro text-text-muted">· state sent vs returned</span>
           <span class="flex-1" />
-          <SegmentedControl
-            label="Show changes by"
-            :options="[
-              { value: 'properties', label: `Properties ${propertyTotal}` },
-              { value: 'values', label: `Values ${leafTotal}` },
-            ]"
-            :model-value="ui.requestChangesView"
-            @update:model-value="ui.setRequestChangesView($event as 'properties' | 'values')"
-          />
+          <span class="text-micro text-text-muted">{{ component.changed.length }} changed · {{ component.unchanged.length }} unchanged</span>
         </div>
         <p v-if="component.changed.length === 0" class="px-3 py-2 text-small text-text-muted">
           Nothing changed — the state returned equals the state sent.
         </p>
 
-        <template v-else-if="ui.requestChangesView === 'properties'">
+        <template v-else>
           <div class="grid h-5.5 grid-cols-[16px_64px_minmax(0,0.8fr)_minmax(0,1.6fr)] items-center gap-x-2 border-b border-border-subtle px-3 text-micro font-semibold uppercase tracking-[0.06em] text-text-muted">
             <span /><span>Change</span><span>Property</span><span><span class="text-kind-client">Sent</span> → <span class="text-kind-server">Returned</span></span>
           </div>
@@ -149,24 +156,11 @@ const grouped = computed(() => groups.value.length > 0 && groups.value[0]!.key !
           </template>
         </template>
 
-        <template v-else>
-          <p
-            v-for="change in component.changed.flatMap((c) => c.leaves)"
-            :key="`${change.kind}-${change.path}`"
-            class="flex h-5.5 items-baseline gap-2 px-3 font-mono text-micro"
-            :class="TONE[change.kind]"
-            data-wp-leaf-row
-          >
-            <span class="w-3 text-center">{{ GLYPH[change.kind] }}</span>
-            <span class="w-14">{{ change.kind }}</span>
-            <span class="wp-truncate text-text-secondary">{{ change.path || '(root)' }}</span>
-          </p>
-        </template>
       </template>
     </section>
 
     <aside
-      v-if="selected && ui.requestChangesView === 'properties'"
+      v-if="selected"
       class="flex shrink-0 flex-col"
       :class="detailsBeside ? 'w-[340px] overflow-auto border-l border-border-subtle' : 'border-t border-border-subtle'"
       data-wp-change-details
@@ -192,16 +186,26 @@ const grouped = computed(() => groups.value.length > 0 && groups.value[0]!.key !
         </template>
       </dl>
       <template v-if="!selected.change.scalar">
-        <template v-for="(group, g) in groups" :key="group.key ?? 'all'">
-          <div v-if="grouped" class="flex h-6 items-center gap-2 border-t border-border-subtle px-3 text-micro text-text-muted">
+        <template v-for="group in groups" :key="group.key ?? 'all'">
+          <button
+            v-if="grouped"
+            type="button"
+            class="wp-focus flex h-6 w-full cursor-default items-center gap-1.5 border-t border-border-subtle px-3 text-left text-micro text-text-muted hover:bg-surface-hover"
+            :aria-expanded="openRecords.has(group.key!)"
+            :aria-label="`${openRecords.has(group.key!) ? 'Close' : 'Open'} record ${group.key}`"
+            data-wp-record-toggle
+            @click="toggleRecord(group.key!)"
+          >
+            <WpIcon :name="openRecords.has(group.key!) ? 'cd' : 'cr'" :size="12" />
             <span class="font-mono text-text-secondary">{{ group.key }}</span>
             <span>{{ group.leaves.length }} {{ group.leaves.length === 1 ? 'value' : 'values' }}</span>
-          </div>
-          <template v-if="!grouped || g === 0">
+          </button>
+          <template v-if="!grouped || openRecords.has(group.key!)">
             <p
               v-for="leaf in group.leaves"
               :key="leaf.path"
               class="flex h-5.5 items-baseline gap-2 px-3 font-mono text-micro"
+              data-wp-record-value
             >
               <span class="w-3 text-center" :class="TONE[leaf.kind]">{{ GLYPH[leaf.kind] }}</span>
               <span class="w-12" :class="TONE[leaf.kind]">{{ leaf.kind }}</span>
@@ -215,9 +219,6 @@ const grouped = computed(() => groups.value.length > 0 && groups.value[0]!.key !
             </p>
           </template>
         </template>
-        <p v-if="grouped && groups.length > 1" class="px-3 py-1 text-micro text-text-muted">
-          Records fold after the first; Values lists every one.
-        </p>
       </template>
     </aside>
   </div>
