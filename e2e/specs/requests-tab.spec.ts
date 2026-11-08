@@ -139,11 +139,12 @@ test('a request that pools several components lists them in Overview', async () 
     await expect(pooledRow).toBeVisible();
     await pooledRow.click();
     await expect(panel.locator('[data-wp-request-tab="overview"]')).toContainText(String(pooled));
-    const list = panel.locator('[data-wp-overview-components] button');
-    await expect(list).toHaveCount(pooled);
-    await list.nth(1).click();
-    await expect(list.nth(1)).toHaveAttribute('aria-current', 'true');
-    await expect(panel.locator('[data-wp-overview-component]')).toContainText('crew-badge');
+    // One section per component, each under the shared heading — as in Changes.
+    await expect(panel.locator('[data-wp-overview-component]')).toHaveCount(pooled);
+    await expect(panel.locator('[data-wp-overview-component]').nth(1)).toContainText('crew-badge');
+    // The badges answered an event: the row and the calls read "on roll-call".
+    await expect(pooledRow.locator('[data-wp-row-call]')).toContainText('on roll-call');
+    await expect(panel.locator('[data-wp-call-line]').first()).toContainText('on roll-call');
   } finally {
     await context.close();
   }

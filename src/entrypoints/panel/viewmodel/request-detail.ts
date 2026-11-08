@@ -8,14 +8,15 @@
 import type { CompanionPayload, JsonValue, RequestStartEntry, RequestSuccessEntry } from '../../../protocol';
 import { isDehydratedTuple } from '../../../shared/requests/dehydrated';
 import { isSerializedStub, joinPath, splitPath } from '../../../shared/serialization';
-import { callLines, diffRequestRow, type DiffKind, type RequestDiffEntry, type RequestRow } from './requests';
+import { callLines, diffRequestRow, eventCallName, type DiffKind, type RequestDiffEntry, type RequestRow } from './requests';
 import { allRows, isNPlusOne, rowLabel, type ServerListRow } from './server';
 
 // ---------------------------------------------------------------------------
 // The list row: what the request did
 
-/** `call`: a method ran; `update`: only properties were synced (`$commit`). */
-export type RequestKind = 'call' | 'update' | 'none';
+/** `call`: a method ran; `event`: listeners answered a dispatched event;
+ * `update`: only properties were synced (`$commit`). */
+export type RequestKind = 'call' | 'event' | 'update' | 'none';
 
 export interface RequestIdentity {
   /** The first component's name, if the capture has one. */
@@ -45,7 +46,12 @@ export function requestIdentity(row: RequestRow, masked = false): RequestIdentit
   const moreComponents = Math.max(0, entries.length - 1);
   const calls = (row.start?.entries ?? []).flatMap((entry) => entry.calls ?? []).filter((call) => call.method !== SYNC_ONLY);
   if (calls.length > 0) {
-    return { component, moreComponents, label: callLines([calls[0]!], masked)[0] ?? null, moreLabels: calls.length - 1, kind: 'call' };
+    const event = eventCallName(calls[0]!);
+    // Several listeners answering one event pool into one request: one event, not N calls.
+    const others = event === null ? calls.length - 1 : calls.filter((c) => eventCallName(c) !== event).length;
+    return event !== null
+      ? { component, moreComponents, label: `on ${event}`, moreLabels: others, kind: 'event' }
+      : { component, moreComponents, label: callLines([calls[0]!], masked)[0] ?? null, moreLabels: others, kind: 'call' };
   }
   const paths = (row.start?.entries ?? []).flatMap((entry) => updatePaths(entry.updates));
   if (paths.length > 0) {

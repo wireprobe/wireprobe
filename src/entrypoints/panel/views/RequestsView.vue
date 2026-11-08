@@ -69,6 +69,10 @@ const serverRows = computed(() => serverListRows(mirror.events));
 const serverKey = computed(() => (selected.value ? serverKeyForRequest(serverRows.value, selected.value.requestId) : null));
 
 const identity = (row: RequestRow) => requestIdentity(row, masked.value);
+/** The row's icon and tint by what it did: a call or an update (client), an event answered (event). */
+const KIND_ICON = { call: 'call', update: 'update', event: 'event', none: 'call' } as const;
+const KIND_TONE = { call: 'text-kind-client', update: 'text-kind-client', event: 'text-kind-event', none: 'text-text-muted' } as const;
+const KIND_LABEL = { call: 'Method call', update: 'Update', event: 'Event answered', none: 'Request' } as const;
 const changes = computed(() => (selected.value ? componentChanges(selected.value) : []));
 const queries = computed(() => (companion.value ? querySummary(companion.value.data) : null));
 const requestEnv = computed(() => companion.value?.data.app?.env);
@@ -173,9 +177,9 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
   >
     <template #crumb>
       <span v-if="selected" class="flex min-w-0 items-center gap-1.5 font-mono text-body">
-        <WpIcon :name="identity(selected).kind === 'update' ? 'update' : 'call'" :size="12" class="text-kind-client" />
+        <WpIcon :name="KIND_ICON[identity(selected).kind]" :size="12" :class="KIND_TONE[identity(selected).kind]" />
         <span class="wp-truncate font-semibold">{{ identity(selected).component ?? 'request' }}</span>
-        <span v-if="identity(selected).label" class="wp-truncate text-kind-client"><MaskedText :text="identity(selected).label!" :masked="masked" /></span>
+        <span v-if="identity(selected).label" class="wp-truncate" :class="KIND_TONE[identity(selected).kind]"><MaskedText :text="identity(selected).label!" :masked="masked" /></span>
       </span>
     </template>
 
@@ -218,16 +222,16 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
             @click="ui.selectRequest(row.requestId)"
           >
             <WpIcon
-              :name="identity(row).kind === 'update' ? 'update' : 'call'"
+              :name="KIND_ICON[identity(row).kind]"
               :size="13"
-              class="text-kind-client"
-              :aria-label="identity(row).kind === 'update' ? 'Update' : 'Method call'"
+              :class="KIND_TONE[identity(row).kind]"
+              :aria-label="KIND_LABEL[identity(row).kind]"
             />
             <span class="wp-truncate font-mono text-small" data-wp-row-component
               >{{ identity(row).component ?? '(start evicted)'
               }}<span v-if="identity(row).moreComponents" class="text-text-muted"> +{{ identity(row).moreComponents }}</span></span
             >
-            <span class="wp-truncate font-mono text-small text-kind-client" data-wp-row-call
+            <span class="wp-truncate font-mono text-small" :class="KIND_TONE[identity(row).kind]" data-wp-row-call
               ><MaskedText v-if="identity(row).label" :text="identity(row).label!" :masked="masked" /><span v-else class="text-text-muted">—</span
               ><span v-if="identity(row).moreLabels" class="text-text-muted"> +{{ identity(row).moreLabels }}</span></span
             >

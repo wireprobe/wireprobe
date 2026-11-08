@@ -277,13 +277,28 @@ export function updateLines(updates: JsonValue | undefined, masked = false): str
   return lines;
 }
 
-/** `jettison(3)` — method plus its captured arguments. */
+/**
+ * Livewire's event delivery: a listener answering a dispatched event runs as
+ * the internal call `__dispatch(name, params)`. Read as the event it answered.
+ */
+export function eventCallName(call: { method: string; params: JsonValue }): string | null {
+  if (call.method !== '__dispatch' || !Array.isArray(call.params)) return null;
+  const name = call.params[0];
+  return typeof name === 'string' ? name : null;
+}
+
+/** `jettison(3)` — method plus its captured arguments; `on beacon-pinged {…}` for an event. */
 export function callLines(
   calls: readonly { method: string; params: JsonValue }[] | undefined,
   masked = false,
 ): string[] {
   if (!calls) return [];
   return calls.slice(0, MAX_LINES).map((call) => {
+    const event = eventCallName(call);
+    if (event !== null) {
+      const payload = (call.params as JsonValue[])[1];
+      return payload === undefined ? `on ${event}` : `on ${event} ${jsonText(payload, masked)}`;
+    }
     const params = call.params;
     const args = Array.isArray(params)
       ? params.map((param) => scalar(param, masked)).join(', ')
@@ -369,5 +384,7 @@ export const requestSearchText = (row: RequestRow): string =>
     String(row.terminal && 'status' in row.terminal ? (row.terminal.status ?? '') : ''),
     ...(row.start?.entries ?? []).map((entry) => entry.name ?? ''),
     // What the request called: the list row shows it, so search finds it.
-    ...(row.start?.entries ?? []).flatMap((entry) => (entry.calls ?? []).map((call) => call.method)),
+    ...(row.start?.entries ?? []).flatMap((entry) =>
+      (entry.calls ?? []).map((call) => eventCallName(call) ?? call.method),
+    ),
   ].join(' ');

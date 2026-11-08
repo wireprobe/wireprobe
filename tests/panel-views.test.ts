@@ -401,6 +401,37 @@ describe('Requests view', () => {
     view.unmount();
   });
 
+  it('stacks a pooled request\'s components in Overview and Response, and reads an event answered as "on <event>"', async () => {
+    const answer = (id: string, name: string) => ({
+      componentId: id, name, bytes: 40, calls: [{ method: '__dispatch', params: ['beacon-pinged', { at: 'now' }] }],
+    });
+    const view = await render(RequestsView, () => {
+      useMirrorStore().appendEvents([
+        requestStart(1, 'r1', '/livewire/update', 'POST', 100, [], [answer('c1aaaaaa', 'beacon-relay'), answer('c2bbbbbb', 'event-beacon')] as never),
+        requestSuccess(2, 'r1', 200, 12, 200, [
+          { componentId: 'c1aaaaaa', bytes: 40, effects: { htmlBytes: 10 }, htmlExcerpt: '<div>relay</div>' },
+          { componentId: 'c2bbbbbb', bytes: 40, effects: { htmlBytes: 11 }, htmlExcerpt: '<div>beacon</div>' },
+        ]),
+      ]);
+    });
+    const row = view.target.querySelector('[data-wp-row]')!;
+    expect(row.querySelector('[data-wp-row-call]')!.textContent).toContain('on beacon-pinged');
+    expect(row.querySelector('[aria-label="Event answered"]')).not.toBeNull();
+    const headings = () => [...view.target.querySelectorAll('[data-wp-component-heading]')].map((h) => h.textContent ?? '');
+    expect(headings()).toHaveLength(2);
+    expect(headings()[0]).toContain('beacon-relay');
+    expect(headings()[1]).toContain('event-beacon');
+    expect([...view.target.querySelectorAll('[data-wp-call-line]')].map((l) => l.textContent?.trim())).toEqual([
+      'on beacon-pinged {"at":"now"}',
+      'on beacon-pinged {"at":"now"}',
+    ]);
+    await tab(view.target, 'response');
+    expect(view.target.querySelectorAll('[data-wp-response-component]')).toHaveLength(2);
+    expect(view.text()).toContain('<div>relay</div>');
+    expect(view.text()).toContain('<div>beacon</div>');
+    view.unmount();
+  });
+
   it('shows the HTML once, in Response, with an honest size line', async () => {
     const withExcerpt = await render(RequestsView, withEffects({ htmlExcerpt: '<div wire:id="c1"></div>' }));
     await tab(withExcerpt.target, 'response');

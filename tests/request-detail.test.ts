@@ -31,6 +31,14 @@ describe('Requests list row identity (M6.5 R1d)', () => {
     expect(id).toMatchObject({ label: 'update query', kind: 'update', moreLabels: 1 });
   });
 
+  it('reads Livewire\'s event delivery (__dispatch) as the event it answered', async () => {
+    const id = requestIdentity(row({}, {}, [{ method: '__dispatch', params: ['beacon-pinged', { at: 'now' }] as never }]));
+    expect(id).toMatchObject({ label: 'on beacon-pinged', kind: 'event' });
+    const { callLines } = await import('../src/entrypoints/panel/viewmodel/requests');
+    expect(callLines([{ method: '__dispatch', params: ['beacon-pinged', { at: 'now' }] }])).toEqual(['on beacon-pinged {"at":"now"}']);
+    expect(callLines([{ method: 'save', params: [1] }])).toEqual(['save(1)']);
+  });
+
   it('says nothing when the request neither called nor updated', () => {
     expect(requestIdentity(row({}, {}, []))).toMatchObject({ label: null, kind: 'none' });
   });

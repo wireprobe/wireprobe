@@ -75,8 +75,6 @@ export const useUiStore = defineStore('ui', {
     requestDetailTab: 'overview' as RequestDetailTab,
     /** The property picked in Changes, for the request it was picked in. */
     selectedChange: null as { request: string; component: string; property: string } | null,
-    /** The component picked in Overview when a request carries several. */
-    selectedOverviewComponent: null as { request: string; index: number } | null,
     /** The Server detail's tab — this session only, never a pref. */
     serverDetailTab: 'queries' as ServerDetailTab,
     /** The query picked on the Queries tab, for the payload it was picked in. */
@@ -175,9 +173,6 @@ export const useUiStore = defineStore('ui', {
     },
     selectChange(request: string, component: string, property: string | null) {
       this.selectedChange = property === null ? null : { request, component, property };
-    },
-    selectOverviewComponent(request: string, index: number) {
-      this.selectedOverviewComponent = { request, index };
     },
     /** Requests → Server: that request's payload, selected (the list pins). */
     openServerPayload(key: string) {
