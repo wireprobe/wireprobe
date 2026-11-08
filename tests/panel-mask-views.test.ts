@@ -81,16 +81,24 @@ describe('Mask values — Requests', () => {
     expect(view.text()).toContain(`manifest.0.qty = ${MASK_GLYPH}`);
     expect(view.text()).toContain('jettison(');
     expect(view.text()).toContain('beacon-pinged');
+    // Masking is said once, above the sub-tabs.
+    expect(view.target.querySelector('[data-wp-mask-strip]')!.textContent).toContain('Values masked');
+    view.target.querySelector<HTMLButtonElement>('[data-wp-request-tab="response"]')!.click();
+    await nextTick();
+    for (const secret of SECRETS) expect(view.text()).not.toContain(secret);
     expect(view.text()).toContain('X-Ship-Token:');
     expect(view.text()).toContain('[redacted]');
     expect(view.text()).toContain('text/csv');
     expect(view.target.querySelector('[data-wp-html-masked]')).not.toBeNull();
-    expect(view.target.querySelectorAll('[data-wp-mask-tag]').length).toBeGreaterThanOrEqual(3);
 
     view.ui.setMaskValues(false);
     await nextTick();
-    for (const secret of SECRETS) expect(view.text()).toContain(secret);
-    expect(view.target.querySelector('[data-wp-mask-tag]')).toBeNull();
+    expect(view.target.querySelector('[data-wp-mask-strip]')).toBeNull();
+    const responseText = view.text();
+    view.ui.setRequestDetailTab('exchange');
+    await nextTick();
+    const shown = responseText + view.text();
+    for (const secret of SECRETS) expect(shown).toContain(secret);
     view.unmount();
   });
 });

@@ -436,20 +436,20 @@ describe('Requests detail — server blocks', () => {
     requestSuccess(3, id, 200, 12, 800, [{ componentId: UPDATE.components![0]!.id, bytes: 40 }]),
   ];
 
-  it('shows the timing strip and the effects inside the entry', async () => {
+  it('shows the stacked phases and the server effects in the Server sub-tab', async () => {
     const view = await render(RequestsView, [...exchange('r1'), companionData(2, UPDATE.id, 100, UPDATE, 'r1')]);
-    const strip = view.target.querySelector('[data-wp-timing-strip]')!;
-    // Stacked as in the Performance tab's Details: one line per phase, View inside Render, the total.
+    view.target.querySelector<HTMLButtonElement>('[data-wp-request-tab="server"]')!.click();
+    await nextTick();
+    const block = view.target.querySelector('[data-wp-request-server]')!;
     const timings = UPDATE.components![0]!.timings!;
-    const phases = [...strip.querySelectorAll('[data-wp-phase-name]')].map((line) => line.textContent!.trim());
+    const phases = [...block.querySelectorAll('[data-wp-phase-name]')].map((line) => line.textContent!.trim());
     expect(phases).toEqual(['Hydrate', 'Updates', 'Actions', 'Render', 'Dehydrate'].filter((label) =>
       ({ Hydrate: timings.hydrate_ms, Updates: timings.update_ms, Actions: timings.call_ms, Render: timings.render_ms, Dehydrate: timings.dehydrate_ms })[label] !== undefined,
     ));
-    expect(strip.querySelector('[data-wp-view-line]')!.textContent).toContain('inside Render');
-    expect(strip.textContent).toContain(`Total${timings.total_ms!.toFixed(2)}`);
-    expect(strip.textContent).toContain('Net memory change');
-    expect(view.text()).toContain('Server timing');
-    expect(view.text()).toContain('Server effects');
+    expect(block.querySelector('[data-wp-view-line]')!.textContent).toContain('inside Render');
+    expect(block.textContent).toContain(`Total${timings.total_ms!.toFixed(2)}`);
+    expect(block.textContent).toContain('Net memory change');
+    expect(block.querySelector('[data-wp-server-effects]')).not.toBeNull();
     view.unmount();
   });
 
@@ -462,6 +462,8 @@ describe('Requests detail — server blocks', () => {
 
   it('says "no companion data for this request" once the document has carried some', async () => {
     const view = await render(RequestsView, exchange('r1'));
+    view.target.querySelector<HTMLButtonElement>('[data-wp-request-tab="server"]')!.click();
+    await nextTick();
     expect(view.target.querySelector('[data-wp-no-companion-data]')).not.toBeNull();
     view.unmount();
     const never = await render(RequestsView, exchange('r1'), false);

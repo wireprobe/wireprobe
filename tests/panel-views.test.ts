@@ -254,74 +254,50 @@ describe('Requests view', () => {
     ]);
   };
 
-  it('renders the four labelled per-component reads, grouped by direction', async () => {
+  const tab = async (target: HTMLElement, id: string): Promise<void> => {
+    target.querySelector<HTMLButtonElement>(`[data-wp-request-tab="${id}"]`)!.click();
+    await nextTick();
+  };
+
+  it('says what the request did in its list row: the component and its call', async () => {
     const view = await render(RequestsView, withEffects({}));
-    const text = view.text();
-    expect(text).toContain('Sent · client → server');
-    expect(text).toContain('Updates');
-    expect(text).toContain('manifest.0.qty = 14');
-    expect(text).toContain('Calls · method + params');
-    expect(text).toContain('jettison(3)');
-    expect(text).toContain('Returned · server → client');
-    expect(text).toContain('Effects');
-    // The morph fragment is genuinely size-only and says so as a stub.
-    expect(text).toContain('[morph fragment capped — 245760 bytes]');
-    expect(text).toContain('Dispatched events');
-    expect(text).toContain('beacon-pinged {"pings":4}');
+    const row = view.target.querySelector('[data-wp-row]')!;
+    expect(row.querySelector('[data-wp-row-component]')!.textContent).toContain('CargoHold');
+    expect(row.querySelector('[data-wp-row-call]')!.textContent).toContain('jettison(3)');
+    expect(row.querySelector('[aria-label="Method call"]')).not.toBeNull();
+    // The URI is the same on every row: it moved to the detail summary.
+    expect(row.textContent).not.toContain('/livewire/update');
     view.unmount();
   });
 
-  it('puts every read on the side of the exchange it belongs to', async () => {
+  it('reads an update-only request as the property it synced', async () => {
     const view = await render(RequestsView, () => {
       useMirrorStore().appendEvents([
-        requestStart(1, 'r1', '/livewire/update', 'POST', 4_300, [], [
-          {
-            componentId: 'c1',
-            name: 'CargoHold',
-            bytes: 18_432,
-            updates: { manifest: { 0: { qty: 14 } } },
-            calls: [{ method: 'jettison', params: [3] }],
-            data: { crates: 1 },
-          },
-        ]),
-        requestSuccess(2, 'r1', 200, 486, 245_760, [
-          {
-            componentId: 'c1',
-            bytes: 18_000,
-            effects: {
-              htmlBytes: 245_760,
-              dispatches: [{ name: 'beacon-pinged', params: { pings: 4 } }],
-            },
-            redirect: 'https://example.test/next',
-            data: { crates: 2 },
-            htmlExcerpt: '<div wire:id="c1"></div>',
-          },
+        requestStart(1, 'r1', '/livewire/update', 'POST', 100, [], [
+          { componentId: 'c1', name: 'Search', bytes: 40, updates: { query: 'ab' }, calls: [{ method: '$commit', params: [] }] },
         ]),
       ]);
     });
-    const text = view.text();
-    const sent = text.indexOf('Sent · client → server');
-    const returned = text.indexOf('Returned · server → client');
-    const diff = text.indexOf('Diff · sent vs returned');
-    expect(sent).toBeGreaterThanOrEqual(0);
+    const row = view.target.querySelector('[data-wp-row]')!;
+    expect(row.querySelector('[data-wp-row-call]')!.textContent).toContain('update query');
+    expect(row.querySelector('[aria-label="Update"]')).not.toBeNull();
+    expect(row.textContent).toContain('pending');
+    view.unmount();
+  });
 
-    // Request-side reads sit between the sent label and the returned label…
-    for (const label of ['Updates', 'Calls · method + params']) {
-      expect(text.indexOf(label)).toBeGreaterThan(sent);
-      expect(text.indexOf(label)).toBeLessThan(returned);
-    }
-    // …and response-side reads sit after the returned label.
-    for (const label of ['Dispatched events', 'Effects']) {
-      expect(text.indexOf(label)).toBeGreaterThan(returned);
-    }
-    // The diff belongs to neither side: it compares the two, and says so.
-    expect(diff).toBeGreaterThan(returned);
-    expect(text).toContain('changed');
-
-    // Every rail section names its own side, so none of them is ambiguous.
-    expect(text).toContain('Request headers');
-    expect(text).toContain('Response effects');
-    expect(text).toContain('Response HTML');
+  it('opens on Exchange: Sent in the client tint, Returned in the server tint, events, effects', async () => {
+    const view = await render(RequestsView, withEffects({}));
+    const sent = view.target.querySelector('[data-wp-sent]')!;
+    const returned = view.target.querySelector('[data-wp-returned]')!;
+    expect(sent.textContent).toContain('Sent · client → server');
+    expect(sent.textContent).toContain('manifest.0.qty = 14');
+    expect(sent.textContent).toContain('jettison(3)');
+    expect(returned.textContent).toContain('Returned · server → client');
+    expect(returned.textContent).toContain('beacon-pinged {"pings":4}');
+    // The HTML is counted here and shown once, in Response — never twice.
+    expect(returned.querySelector('[data-wp-html-effect]')!.textContent).toContain('240 KB');
+    expect(view.text()).not.toContain('morph fragment capped');
+    expect(view.text()).not.toContain('<div wire:id');
     view.unmount();
   });
 
@@ -330,10 +306,8 @@ describe('Requests view', () => {
       RequestsView,
       withEffects({ effects: { htmlBytes: 245_760, returns: [{ ok: true, rows: [1, 2] }] } }),
     );
-    // Collapsed: the container reads as a container, not as a dead end.
     expect(view.text()).toContain('Array(1)');
     expect(view.text()).not.toContain('ok');
-
     const caret = [...view.target.querySelectorAll('button')].find(
       (node) => node.getAttribute('aria-label') === 'Expand returns',
     );
@@ -344,101 +318,114 @@ describe('Requests view', () => {
     view.unmount();
   });
 
-  it('renders the HTML excerpt with its truncation banner only when one exists', async () => {
-    const without = await render(RequestsView, withEffects({}));
-    expect(without.text()).not.toContain('Response HTML');
-    without.unmount();
+  it('leads Exchange with a digest of what changed, linking to Changes', async () => {
+    const view = await render(RequestsView, () => {
+      useMirrorStore().appendEvents([
+        requestStart(1, 'r1', '/livewire/update', 'POST', 100, [], [{ componentId: 'c1', name: 'Hold', bytes: 40, data: { crates: 1, note: 'a' } }]),
+        requestSuccess(2, 'r1', 200, 12, 200, [{ componentId: 'c1', bytes: 40, data: { crates: 2, note: 'a' } }]),
+      ]);
+    });
+    const digest = view.target.querySelector('[data-wp-digest-changed]')!;
+    expect(digest.textContent).toContain('crates');
+    expect(digest.textContent).not.toContain('note');
+    [...digest.querySelectorAll('button')].find((b) => b.textContent?.includes('Changes'))!.click();
+    await nextTick();
+    expect(view.target.querySelector('[data-wp-changes]')).not.toBeNull();
+    view.unmount();
+  });
 
-    const withExcerpt = await render(
-      RequestsView,
-      withEffects({ htmlExcerpt: '<div wire:id="c1"></div>' }),
-    );
-    expect(withExcerpt.text()).toContain('Response HTML');
-    // The banner reports the REAL excerpt size, not the cap.
+  it('shows Changes by property, with before and after, and keeps the sub-tab for the next request', async () => {
+    const view = await render(RequestsView, () => {
+      useMirrorStore().appendEvents([
+        requestStart(1, 'r1', '/livewire/update', 'POST', 100, [], [{ componentId: 'c1', name: 'Hold', bytes: 40, data: { crates: 1 } }]),
+        requestSuccess(2, 'r1', 200, 12, 200, [{ componentId: 'c1', bytes: 40, data: { crates: 2 } }]),
+        requestStart(3, 'r2', '/livewire/update', 'POST', 100, [], [{ componentId: 'c1', name: 'Hold', bytes: 40, data: { crates: 2 } }]),
+        requestSuccess(4, 'r2', 200, 12, 200, [{ componentId: 'c1', bytes: 40, data: { crates: 2 } }]),
+      ]);
+      useUiStore().selectRequest('r1');
+    });
+    expect(view.target.querySelector('[data-wp-change-count]')!.textContent).toContain('~1');
+    await tab(view.target, 'changes');
+    const rowEl = view.target.querySelector('[data-wp-change-row]')!;
+    expect(rowEl.textContent).toContain('~');
+    expect(rowEl.textContent).toContain('changed');
+    expect(rowEl.textContent).toContain('crates');
+    expect(rowEl.textContent).toContain('1');
+    expect(rowEl.textContent).toContain('2');
+    expect(view.target.querySelector('[data-wp-change-details]')!.textContent).toContain('crates');
+    // The last sub-tab used is kept for the next request selected.
+    useUiStore().selectRequest('r2');
+    await nextTick();
+    expect(view.target.querySelector('[data-wp-changes]')!.textContent).toContain('Nothing changed');
+    view.unmount();
+  });
+
+  it('shows the HTML once, in Response, with an honest size line', async () => {
+    const withExcerpt = await render(RequestsView, withEffects({ htmlExcerpt: '<div wire:id="c1"></div>' }));
+    await tab(withExcerpt.target, 'response');
     expect(withExcerpt.text()).toContain('showing the first 24 B of 240 KB');
     expect(withExcerpt.text()).toContain('<div wire:id="c1"></div>');
     withExcerpt.unmount();
 
-    // A fragment that fitted whole must NOT claim to be truncated.
     const whole = await render(RequestsView, wholeHtml);
+    await tab(whole.target, 'response');
     expect(whole.text()).toContain('complete response HTML · 24 B');
     expect(whole.text()).not.toContain('showing the first');
     whole.unmount();
   });
 
-  it('gives the URI the whole line, with the full string in its tooltip', async () => {
+  it('gives the URI the summary line, with the full string in its tooltip and a copy button', async () => {
     const view = await render(RequestsView, withEffects({}));
     const line = [...view.target.querySelectorAll('span[title]')].find(
       (node) => node.getAttribute('title') === 'POST /livewire/update',
     );
-    expect(line).toBeDefined();
-    // The tooltip is what the ellipsis gives back, so it must match the text.
     expect(line?.textContent?.trim()).toBe('POST /livewire/update');
-    // The status moved to the line below; the copy button stayed on this one.
-    expect(line?.parentElement?.textContent).not.toContain('200');
-    expect(
-      line?.parentElement?.querySelector('button[aria-label="Copy request URI"]'),
-    ).not.toBeNull();
+    expect(view.target.querySelector('[data-wp-request-summary] button[aria-label="Copy request URI"]')).not.toBeNull();
     view.unmount();
   });
 
-  it('drops the notice rail when there is no notice, rather than reserving it', async () => {
-    // classList, not a CSS selector: the class is an arbitrary-value utility
-    // and escaping it into a selector is more fragile than reading it back.
-    const hasRail = (root: HTMLElement): boolean =>
-      [...root.querySelectorAll('div')].some((node) => node.classList.contains('w-[320px]'));
-
-    // A small, plain, successful request — nothing to warn about.
+  it('warns about a large payload under the summary only when one direction met the threshold', async () => {
     const quiet = await render(RequestsView, wholeHtml);
-    expect(hasRail(quiet.target)).toBe(false);
+    expect(quiet.text()).not.toContain('Large payload');
     quiet.unmount();
 
     const loud = await render(RequestsView, () => {
       useMirrorStore().appendEvents([
-        requestStart(1, 'r9', '/livewire/update', 'POST', 200_000, [], [
-          { componentId: 'c1', name: 'CargoHold', bytes: 200_000 },
-        ]),
+        requestStart(1, 'r9', '/livewire/update', 'POST', 200_000, [], [{ componentId: 'c1', name: 'CargoHold', bytes: 200_000 }]),
         requestSuccess(2, 'r9', 200, 12, 200, [{ componentId: 'c1', bytes: 40, effects: {} }]),
       ]);
     });
-    expect(hasRail(loud.target)).toBe(true);
-    expect(loud.text()).toContain('Large payload');
+    expect(loud.text()).toContain('large payload');
+    expect(loud.text()).toContain('Large payload — one direction met the 100 KB threshold');
+    expect(loud.target.querySelector('[data-wp-row] [aria-label="Large payload"]')).not.toBeNull();
     loud.unmount();
   });
 
-  it('offers a copy button, and its label names the excerpt when bounded', async () => {
-    const bounded = await render(
-      RequestsView,
-      withEffects({ htmlExcerpt: '<div wire:id="c1"></div>' }),
-    );
-    // Copying a fragment that ends mid-tag must not be offered as the response.
-    expect(
-      bounded.target.querySelector('button[aria-label="Copy the captured HTML excerpt"]'),
-    ).not.toBeNull();
+  it('offers a copy button whose label names the excerpt when bounded', async () => {
+    const bounded = await render(RequestsView, withEffects({ htmlExcerpt: '<div wire:id="c1"></div>' }));
+    await tab(bounded.target, 'response');
+    expect(bounded.target.querySelector('button[aria-label="Copy the captured HTML excerpt"]')).not.toBeNull();
     bounded.unmount();
 
     const whole = await render(RequestsView, wholeHtml);
+    await tab(whole.target, 'response');
     expect(whole.target.querySelector('button[aria-label="Copy the response HTML"]')).not.toBeNull();
-    expect(
-      whole.target.querySelector('button[aria-label="Copy the captured HTML excerpt"]'),
-    ).toBeNull();
+    expect(whole.target.querySelector('button[aria-label="Copy the captured HTML excerpt"]')).toBeNull();
     whole.unmount();
   });
 
-  it('renders redirect and download rows only when the runtime provided them', async () => {
+  it('opens Response with redirect and download only when the runtime provided them', async () => {
     const plain = await render(RequestsView, withEffects({}));
+    await tab(plain.target, 'response');
     expect(plain.text()).not.toContain('A redirect was returned');
     expect(plain.text()).not.toContain('A file download was returned');
     plain.unmount();
 
     const view = await render(
       RequestsView,
-      withEffects({
-        redirect: '/inventory',
-        redirectUsingNavigate: true,
-        download: { name: 'manifest.csv', contentType: 'text/csv' },
-      }),
+      withEffects({ redirect: '/inventory', redirectUsingNavigate: true, download: { name: 'manifest.csv', contentType: 'text/csv' } }),
     );
+    await tab(view.target, 'response');
     expect(view.text()).toContain('A redirect was returned');
     expect(view.text()).toContain('/inventory');
     expect(view.text()).toContain('via navigate');
@@ -447,54 +434,30 @@ describe('Requests view', () => {
     view.unmount();
   });
 
-  it('keeps the rail beside the components when the pane can afford it', async () => {
-    const restore = withPaneWidth(1200);
-    const view = await render(RequestsView, withEffects({}));
-    await nextTick();
-    const rail = view.target.querySelector('aside')!;
-    expect(rail.className).toContain('w-[340px]');
-    expect(rail.className).toContain('border-l');
-    view.unmount();
-    restore();
-  });
-
-  it('reflows the rail below the components once the pane cannot', async () => {
-    const restore = withPaneWidth(718); // the reported crush width
-    const view = await render(RequestsView, withEffects({}));
-    await nextTick();
-    const rail = view.target.querySelector('aside')!;
-    expect(rail.className).toContain('w-full');
-    expect(rail.className).toContain('border-t');
-    expect(rail.className).not.toContain('border-l');
-    view.unmount();
-    restore();
-  });
-
-  it('gives the bounded blocks a floor width, so a ~190px cell cannot recur', async () => {
-    const view = await render(RequestsView, withEffects({}));
-    const row = [...view.target.querySelectorAll('div')].find((node) =>
-      node.className.includes('grid-cols-[repeat(auto-fit,minmax(240px,1fr))]'),
-    );
-    expect(row).toBeDefined();
-    // The sent group: updates and calls. Everything server-side is elsewhere.
-    expect(row!.children).toHaveLength(2);
-    expect(row!.textContent).toContain('Updates');
-    expect(row!.textContent).toContain('Calls · method + params');
-    expect(row!.textContent).not.toContain('Dispatched events');
-    expect(row!.textContent).not.toContain('Effects');
-    view.unmount();
-  });
-
   it('soft-wraps the response excerpt rather than scrolling it sideways', async () => {
-    const view = await render(
-      RequestsView,
-      withEffects({ htmlExcerpt: '<div wire:id="c1"></div>' }),
-    );
+    const view = await render(RequestsView, withEffects({ htmlExcerpt: '<div wire:id="c1"></div>' }));
+    await tab(view.target, 'response');
     const pre = view.target.querySelector('pre')!;
     expect(pre.className).toContain('whitespace-pre-wrap');
     expect(pre.className).toContain('[overflow-wrap:anywhere]');
-    expect(pre.className).not.toContain('overflow-auto');
     view.unmount();
+  });
+
+  it('has no Server sub-tab on a page that never carried companion data', async () => {
+    const view = await render(RequestsView, withEffects({}));
+    expect(view.target.querySelector('[data-wp-request-tab="server"]')).toBeNull();
+    expect(view.target.querySelectorAll('[data-wp-request-tab]')).toHaveLength(3);
+    view.unmount();
+  });
+
+  it('becomes one select below 400 px of pane, keeping every sub-tab', async () => {
+    const restore = withPaneWidth(380);
+    const view = await render(RequestsView, withEffects({}));
+    await nextTick();
+    const select = view.target.querySelector<HTMLSelectElement>('[data-wp-request-tab-select]')!;
+    expect([...select.options].map((o) => o.value)).toEqual(['exchange', 'changes', 'response']);
+    view.unmount();
+    restore();
   });
 
   it('flags a slow request at the threshold pref, and not below it', async () => {
@@ -513,8 +476,6 @@ describe('Requests view', () => {
     fast.unmount();
   });
 });
-
-// ---------------------------------------------------------------------------
 
 describe('Diagnostics version row', () => {
   // The major is detected by capability. The RELEASE is a separate row,

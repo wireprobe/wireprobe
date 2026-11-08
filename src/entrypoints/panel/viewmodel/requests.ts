@@ -365,4 +365,6 @@ export const requestSearchText = (row: RequestRow): string =>
     row.start?.uri ?? '',
     String(row.terminal && 'status' in row.terminal ? (row.terminal.status ?? '') : ''),
     ...(row.start?.entries ?? []).map((entry) => entry.name ?? ''),
+    // What the request called: the list row shows it, so search finds it.
+    ...(row.start?.entries ?? []).flatMap((entry) => (entry.calls ?? []).map((call) => call.method)),
   ].join(' ');

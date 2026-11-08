@@ -185,10 +185,14 @@ describe('the mirror keeps companion state per document', () => {
   });
 });
 
-describe('Requests detail — the Queries block', () => {
+describe('Requests detail — the Server sub-tab', () => {
   const update = fixture('v3-update.json');
+  const serverTab = async (target: HTMLElement): Promise<void> => {
+    target.querySelector<HTMLButtonElement>('[data-wp-request-tab="server"]')!.click();
+    await nextTick();
+  };
 
-  it('renders the payload on the request it rode, with its own cost beside the response size', async () => {
+  it('puts the payload on the request it rode, with its own cost beside the response size', async () => {
     const view = await render(RequestsView, () => {
       useMirrorStore().appendEvents([
         ...request('r1').slice(0, 1),
@@ -196,40 +200,44 @@ describe('Requests detail — the Queries block', () => {
         ...request('r1').slice(1),
       ]);
     });
-    const text = view.text();
-    expect(text).toContain('+3.2 KB companion data');
-    expect(text).not.toContain('Wireprobe companion');
-    expect(view.target.querySelector('[data-wp-queries]')).not.toBeNull();
-    expect(text).toContain('Queries · server');
-    expect(text).toContain('grouped by SQL text with quoted strings blanked');
-    expect(text).toContain('select * from "voyages" where "voyages"."ship_id" = ? and "voyages"."ship_id" is not null');
-    expect(text).toContain('N+1 suspected');
-    expect(text).toContain('same query, 6 different values (threshold 5)');
-    expect(text).toContain('not attributed to a component');
-    expect(text).toContain('withheld by the companion — framework credential table sessions');
+    expect(view.text()).toContain('+3.2 KB companion data');
+    expect(view.text()).not.toContain('Wireprobe companion');
+    expect(view.target.querySelector('[data-wp-request-tab="server"]')!.textContent).toContain(`${update.request!.queries!.count} q`);
     view.unmount();
   });
 
-  it('expands a row into its identical queries', async () => {
+  it('summarizes the queries — count, time, the labels that fired — and leaves the full list to the Server tab', async () => {
     const view = await render(RequestsView, () => {
       useMirrorStore().appendEvents([...request('r1'), companionData(2, update.id, 3_300, update, 'r1')]);
     });
-    const toggle = [...view.target.querySelectorAll<HTMLButtonElement>('[data-wp-query-row]')].find((row) =>
-      row.textContent?.includes('"voyages"."ship_id" = ?'),
-    )!;
-    toggle.click();
-    await nextTick();
-    const variants = [...view.target.querySelectorAll('[data-wp-variant]')].map((row) => row.textContent ?? '');
-    expect(variants.length).toBe(6);
-    expect(variants.some((text) => text.includes('1'))).toBe(true);
+    await serverTab(view.target);
+    const summary = view.target.querySelector('[data-wp-query-summary]')!;
+    expect(summary.textContent).toContain(`${update.request!.queries!.count} queries`);
+    expect(summary.textContent).toContain('N+1 suspected');
+    expect(summary.textContent).toContain('withheld');
+    // The full list is the Server tab's: no query rows in the Requests detail.
+    expect(view.target.querySelectorAll('[data-wp-query-row]')).toHaveLength(0);
     view.unmount();
   });
 
-  it('shows no Queries block, no cost line and an exact size on a request without a payload', async () => {
+  it('opens this request\'s payload in the Server tab, selected', async () => {
+    const view = await render(RequestsView, () => {
+      useMirrorStore().appendEvents([...request('r1'), companionData(2, update.id, 3_300, update, 'r1')]);
+    });
+    await serverTab(view.target);
+    view.target.querySelector<HTMLButtonElement>('[data-wp-open-in-server]')!.click();
+    await nextTick();
+    const ui = useUiStore();
+    expect(ui.activeTab).toBe('server');
+    expect(ui.selectedServerKey).toBe(`${update.id}:2`);
+    view.unmount();
+  });
+
+  it('shows no Server sub-tab, no cost line and an exact size on a page without a payload', async () => {
     const view = await render(RequestsView, () => {
       useMirrorStore().appendEvents(request('r1'));
     });
-    expect(view.target.querySelector('[data-wp-queries]')).toBeNull();
+    expect(view.target.querySelector('[data-wp-request-tab="server"]')).toBeNull();
     expect(view.target.querySelector('[data-wp-companion-cost]')).toBeNull();
     expect(view.text()).not.toContain('≈');
     view.unmount();
@@ -248,9 +256,8 @@ describe('Requests detail — the Queries block', () => {
     const view = await render(RequestsView, () => {
       useMirrorStore().appendEvents([...request('r1'), companionData(2, 'x', 204_800, refused, 'r1')]);
     });
+    await serverTab(view.target);
     expect(view.text()).toContain("exceeds this extension's 128 KB limit and was not read");
-    expect(view.text()).not.toContain('No queries reported for this request.');
-    expect(view.target.querySelectorAll('[data-wp-query-row]')).toHaveLength(0);
     view.unmount();
   });
 
@@ -259,7 +266,8 @@ describe('Requests detail — the Queries block', () => {
     const view = await render(RequestsView, () => {
       useMirrorStore().appendEvents([...request('r1'), companionData(2, 'e', 100, empty, 'r1')]);
     });
-    expect(view.text()).toContain('No queries reported for this request.');
+    await serverTab(view.target);
+    expect(view.text()).toContain('0 queries');
     view.unmount();
 
     const edges = fixture('contract-edges.json');
