@@ -136,11 +136,11 @@ const MAX_DIGEST = 5;
               ><span :class="c.kind === 'added' ? 'text-status-success-text' : c.kind === 'removed' ? 'text-status-error-text' : 'text-status-warning-text'">{{
                 c.kind === 'added' ? '+' : c.kind === 'removed' ? '−' : '~'
               }}</span>
-              {{ c.property }}<span v-if="!c.scalar" class="text-text-muted"> {{ shapeText(c.after) }}</span></template
+              {{ c.property }}<span v-if="!c.scalar" class="text-text-muted">{{ ' ' + shapeText(c.after) }}</span></template
             ><span v-if="changed.changed.length > MAX_DIGEST" class="text-text-muted"> · +{{ changed.changed.length - MAX_DIGEST }} more</span>
           </span>
           <span class="flex-1" />
-          <button v-if="changed && changed.changed.length > 0" type="button" class="wp-focus cursor-default text-small text-text-link hover:underline" @click="emit('jump', 'changes')">Changes →</button>
+          <button v-if="changed && changed.changed.length > 0" type="button" class="wp-focus shrink-0 cursor-default text-small whitespace-nowrap text-text-link hover:underline" @click="emit('jump', 'changes')">Changes →</button>
         </p>
         <p v-if="server || queries" class="flex min-h-5.5 items-center gap-2 text-small" data-wp-digest-server>
           <WpIcon name="timing" :size="13" class="text-kind-server" />
@@ -162,7 +162,7 @@ const MAX_DIGEST = 5;
             >
           </span>
           <span class="flex-1" />
-          <button type="button" class="wp-focus cursor-default text-small text-text-link hover:underline" @click="emit('jump', 'server')">Server →</button>
+          <button type="button" class="wp-focus shrink-0 cursor-default text-small whitespace-nowrap text-text-link hover:underline" @click="emit('jump', 'server')">Server →</button>
         </p>
         <p v-if="htmlBytes !== null" class="flex min-h-5.5 items-center gap-2 text-small" data-wp-digest-response>
           <WpIcon name="html" :size="13" class="text-kind-html" />
@@ -172,7 +172,7 @@ const MAX_DIGEST = 5;
             ><span v-if="responseBytes" class="text-text-muted"> · {{ Math.round((htmlBytes / responseBytes) * 100) }} % of the response</span></span
           >
           <span class="flex-1" />
-          <button type="button" class="wp-focus cursor-default text-small text-text-link hover:underline" @click="emit('jump', 'response')">Response →</button>
+          <button type="button" class="wp-focus shrink-0 cursor-default text-small whitespace-nowrap text-text-link hover:underline" @click="emit('jump', 'response')">Response →</button>
         </p>
       </div>
 

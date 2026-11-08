@@ -24,7 +24,7 @@ const mirror = useMirrorStore();
 const ui = useUiStore();
 
 /** The list column's width — fixed: the tab adds no pref beyond the mask. */
-const listWidth = ref(280);
+const listWidth = ref(320);
 
 const rows = computed(() => serverListRows(mirror.events));
 /** Requests still in the Requests list, to link an update payload back to its request (M6.5 R4). */

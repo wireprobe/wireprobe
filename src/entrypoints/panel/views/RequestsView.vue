@@ -266,7 +266,10 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
       <template v-else>
         <EnvBanner v-if="isNonLocalEnv(requestEnv)" :env="requestEnv" />
         <div class="flex shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-border-subtle px-3 py-1.5" data-wp-request-summary>
-          <span class="wp-truncate min-w-0 max-w-full font-mono text-body font-semibold" :title="requestLine">{{ requestLine }}</span>
+          <span class="flex min-w-0 max-w-full items-center gap-1">
+            <span class="wp-truncate min-w-0 font-mono text-body font-semibold" :title="requestLine">{{ requestLine }}</span>
+            <CopyButton v-if="selected.start?.uri" :value="selected.start.uri" label="Copy request URI" />
+          </span>
           <StatusChip :tone="statusOf(selected).tone" :label="statusOf(selected).label" />
           <span
             v-if="selected.warned"
@@ -286,8 +289,6 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
           <span v-for="commitId in commits" :key="commitId" class="flex items-center gap-1 font-mono text-micro text-text-link"
             ><WpIcon name="commit" :size="11" />commit {{ shortId(commitId, 8) }}</span
           >
-          <span class="flex-1" />
-          <CopyButton v-if="selected.start?.uri" :value="selected.start.uri" label="Copy request URI" />
         </div>
         <div v-if="selected.warned || degraded || selected.terminal?.type === 'request:error'" class="flex shrink-0 flex-col gap-1 border-b border-border-subtle px-3 py-1.5">
           <CalloutBanner v-if="selected.warned" tone="warning">
