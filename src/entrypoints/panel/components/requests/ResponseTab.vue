@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Response (M6.5 R1e/R1g, outcome B modernized): what came back, full width.
- * The request's own facts first — redirect and download, then the headers as
- * one band — and then one section per component under the shared heading,
+ * The request's own facts first — its headers as a value box, then redirect and
+ * download — and then one section per component under the shared heading,
  * each with its morph HTML, shown here once and nowhere else. Masked, an HTML
  * excerpt is replaced whole by a fixed-height block (its height would hint at
  * its content); the size line stays.
@@ -44,18 +44,18 @@ const sections = computed(() =>
 
 <template>
   <div class="min-h-0 flex-1 overflow-auto" data-wp-response>
-    <!-- The request's own facts: one band, as the component headings below. -->
-    <div class="flex min-h-6.5 shrink-0 flex-wrap items-center gap-x-3 gap-y-0.5 border-b border-border-subtle bg-surface-band px-3 py-1 text-small" data-wp-headers>
-      <span class="flex items-center gap-1.5 text-micro font-semibold uppercase tracking-[0.08em] text-text-muted"
-        ><WpIcon name="headers" :size="12" class="text-kind-html" />Headers</span
-      >
-      <span v-if="headers.length === 0" class="text-micro text-text-muted">No headers retained.</span>
-      <span v-for="(header, h) in headers" :key="h" class="font-mono text-micro">
-        <span class="text-text-secondary">{{ header.name }}:</span>
-        <MaskGlyph v-if="masked && header.value !== REDACTED_HEADER_VALUE" /><span v-else class="text-text-primary"> {{ header.value }}</span>
-      </span>
+    <!-- The request's own headers: content, not a heading — the blue bands below are components. -->
+    <div class="px-3 pt-2" data-wp-headers>
+      <p class="flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="headers" :size="11" class="text-kind-html" />Request headers</p>
+      <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
+        <p v-if="headers.length === 0" class="text-text-muted">No headers retained.</p>
+        <p v-for="(header, h) in headers" :key="h" class="wp-truncate">
+          <span class="text-text-secondary">{{ header.name }}:</span>
+          <MaskGlyph v-if="masked && header.value !== REDACTED_HEADER_VALUE" /><span v-else class="text-text-primary"> {{ header.value }}</span>
+        </p>
+      </div>
     </div>
-    <div v-if="redirects.length > 0 || downloads.length > 0" class="flex flex-col gap-1 border-b border-border-subtle px-3 py-2">
+    <div v-if="redirects.length > 0 || downloads.length > 0" class="flex flex-col gap-1 px-3 pt-2">
       <p v-for="(redirect, i) in redirects" :key="`r${i}`" class="flex items-center gap-1.5 rounded-control bg-surface-inset px-2 py-1 text-small text-text-secondary" data-wp-redirect>
         <WpIcon name="redirect" :size="12" class="text-kind-html" />A redirect was returned:
         <MaskGlyph v-if="masked" /><span v-else class="wp-truncate font-mono">{{ redirect.url }}</span>
@@ -68,6 +68,7 @@ const sections = computed(() =>
       </p>
     </div>
 
+    <div class="h-2" />
     <p v-if="!success" class="px-3 py-2 text-small text-text-muted">{{ row.terminal ? 'the request failed — no response body' : 'no response yet' }}</p>
 
     <section v-for="(section, s) in sections" :key="`${row.requestId}-r${s}`" data-wp-response-component>
