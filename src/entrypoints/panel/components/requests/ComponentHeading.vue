@@ -4,24 +4,21 @@
  * component icon, its name and short id, then what this sub-tab says about it
  * (`what`), and its facts on the right. The same row in Overview, Changes,
  * Server and Response, so moving between sub-tabs never changes the frame.
- * Every heading sits on a band: neutral by default, and the faint server band
- * (`tone="server"`) where the facts came from the companion, so blue keeps
- * meaning "from the server" — colour coding, not a different heading.
+ * Every heading sits on the same band (`surface-band`), so a heading always
+ * stands apart from the value boxes under it.
  */
 import { shortId } from '../../viewmodel/format';
 import WpIcon from '../ui/WpIcon.vue';
 
-withDefaults(defineProps<{ name: string | null; id?: string | null; what?: string; tone?: 'server' | null }>(), {
+withDefaults(defineProps<{ name: string | null; id?: string | null; what?: string }>(), {
   id: null,
   what: undefined,
-  tone: null,
 });
 </script>
 
 <template>
   <div
-    class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap"
-    :class="tone === 'server' ? 'bg-kind-server-tint' : 'bg-surface-inset'"
+    class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface-band px-3 whitespace-nowrap"
     data-wp-component-heading
   >
     <WpIcon name="component" :size="13" class="text-text-muted" />

@@ -395,8 +395,8 @@ describe('Requests view', () => {
       const heading = view.target.querySelector('[data-wp-component-heading]')!;
       expect(heading.textContent, id).toContain('Hold');
       expect(heading.textContent, id).toContain('c1abcd');
-      // Every heading sits on a band; blue is kept for the server's facts.
-      expect(heading.className, id).toContain('bg-surface-inset');
+      // Every heading sits on the same band, apart from the value boxes below it.
+      expect(heading.className, id).toContain('bg-surface-band');
     }
     view.unmount();
   });

@@ -54,6 +54,9 @@
   --color-surface-hover: #eceff1;
   --color-surface-selected: #dceff3;
   --color-surface-selected-hover: #cfe9ee;
+  /* The band a section heading sits on (M6.5): the server tint's value, its own
+   * name, so a heading band never reads as "came from the server". */
+  --color-surface-band: #e9f0fb;
   --color-border-subtle: #e2e6e9;
   --color-border-strong: #c3cbd1;
   --color-border-focus: #0b7285;
@@ -127,6 +130,7 @@
   --color-surface-hover: #262b31;
   --color-surface-selected: #14343b;
   --color-surface-selected-hover: #0e272e;
+  --color-surface-band: #172230;
   --color-border-subtle: #2b3138;
   --color-border-strong: #3d454e;
   --color-border-focus: #4fc3d6;

@@ -45,7 +45,7 @@ const sections = computed(() =>
 <template>
   <div class="min-h-0 flex-1 overflow-auto" data-wp-response>
     <!-- The request's own facts: one band, as the component headings below. -->
-    <div class="flex min-h-6.5 shrink-0 flex-wrap items-center gap-x-3 gap-y-0.5 border-b border-border-subtle bg-surface-inset px-3 py-1 text-small" data-wp-headers>
+    <div class="flex min-h-6.5 shrink-0 flex-wrap items-center gap-x-3 gap-y-0.5 border-b border-border-subtle bg-surface-band px-3 py-1 text-small" data-wp-headers>
       <span class="flex items-center gap-1.5 text-micro font-semibold uppercase tracking-[0.08em] text-text-muted"
         ><WpIcon name="headers" :size="12" class="text-kind-html" />Headers</span
       >

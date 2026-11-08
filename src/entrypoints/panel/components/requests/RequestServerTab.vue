@@ -46,7 +46,7 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
     <section class="min-w-0" :class="railBeside ? 'flex-1 overflow-auto' : 'shrink-0'">
       <p v-if="components.length === 0" class="px-3 py-2 text-small text-text-muted">No components reported for this request.</p>
       <article v-for="component in components" :key="component.id" class="border-b border-border-subtle">
-        <ComponentHeading :name="component.name ?? null" :id="component.id" what="timing as the companion measured it" tone="server">
+        <ComponentHeading :name="component.name ?? null" :id="component.id" what="timing as the companion measured it">
           <template v-if="component.memory?.net_bytes !== undefined" #end>
             <WpIcon name="memory" :size="11" class="text-text-muted" />
             <span class="text-micro text-text-muted">Net memory change</span>
@@ -74,7 +74,7 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
     </section>
 
     <aside class="flex shrink-0 flex-col" :class="railBeside ? 'w-[340px] overflow-auto border-l border-border-subtle' : 'border-t border-border-subtle'" data-wp-query-summary>
-      <div class="flex h-6.5 items-center gap-2 bg-kind-server-tint px-3">
+      <div class="flex h-6.5 items-center gap-2 bg-surface-band border-b border-border-subtle px-3">
         <WpIcon name="query" :size="12" class="text-kind-server" />
         <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Queries</span>
         <span class="text-micro text-text-muted">summary · the full list lives in the Server tab</span>
