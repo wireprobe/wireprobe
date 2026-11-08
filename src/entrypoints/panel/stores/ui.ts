@@ -36,7 +36,7 @@ import type { PerformanceSort } from '../viewmodel/server';
 export type QuerySort = 'time' | 'count' | 'order';
 export type ServerDetailTab = 'queries' | 'performance';
 export type RequestDetailTab = 'overview' | 'changes' | 'server' | 'response';
-export type ChangesView = 'properties' | 'leaves';
+export type ChangesView = 'properties' | 'values';
 
 export type PanelTab = 'components' | 'events' | 'timeline' | 'requests' | 'server' | 'diagnostics';
 

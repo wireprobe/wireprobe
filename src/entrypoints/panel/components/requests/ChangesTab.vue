@@ -2,8 +2,8 @@
 /**
  * Changes (M6.5 R1b, outcome B modernized): the state sent against the state
  * returned, one row per top-level property, changed first. A collection that
- * filled or emptied is one change with its count; its leaves are in Details,
- * folded by record, or all of them under Leaves. Glyph and word on every
+ * filled or emptied is one change with its count; its values are in Details,
+ * folded by record, or all of them under Values (every changed value, flat). Glyph and word on every
  * change (`~ changed`, `+ added`, `− removed`), never colour alone.
  */
 import { computed } from 'vue';
@@ -87,10 +87,10 @@ const grouped = computed(() => groups.value.length > 0 && groups.value[0]!.key !
             label="Show changes by"
             :options="[
               { value: 'properties', label: `Properties ${propertyTotal}` },
-              { value: 'leaves', label: `Leaves ${leafTotal}` },
+              { value: 'values', label: `Values ${leafTotal}` },
             ]"
             :model-value="ui.requestChangesView"
-            @update:model-value="ui.setRequestChangesView($event as 'properties' | 'leaves')"
+            @update:model-value="ui.setRequestChangesView($event as 'properties' | 'values')"
           />
         </div>
         <p v-if="component.changed.length === 0" class="px-3 py-2 text-small text-text-muted">
@@ -128,7 +128,7 @@ const grouped = computed(() => groups.value.length > 0 && groups.value[0]!.key !
                   <span v-if="change.added" class="text-status-success-text">+{{ change.added }}</span>
                   <span v-if="change.changed" class="text-status-warning-text"> ~{{ change.changed }}</span>
                   <span v-if="change.removed" class="text-status-error-text"> −{{ change.removed }}</span>
-                  leaves</span
+                  values</span
                 >
               </template>
             </span>
@@ -184,7 +184,7 @@ const grouped = computed(() => groups.value.length > 0 && groups.value[0]!.key !
         <dt class="flex items-center gap-1 text-kind-server"><WpIcon name="server" :size="11" />Returned</dt>
         <dd class="wp-truncate font-mono"><MaskGlyph v-if="masked && isScalar(selected.change.after)" /><span v-else :class="valueClass(selected.change.after)">{{ shapeText(selected.change.after) }}</span></dd>
         <template v-if="!selected.change.scalar">
-          <dt class="text-text-muted">Leaves</dt>
+          <dt class="text-text-muted">Values</dt>
           <dd class="font-mono">
             <span class="text-status-success-text">+{{ selected.change.added }} added</span>
             <span class="text-text-muted"> · {{ selected.change.changed }} changed · {{ selected.change.removed }} removed</span>
@@ -195,7 +195,7 @@ const grouped = computed(() => groups.value.length > 0 && groups.value[0]!.key !
         <template v-for="(group, g) in groups" :key="group.key ?? 'all'">
           <div v-if="grouped" class="flex h-6 items-center gap-2 border-t border-border-subtle px-3 text-micro text-text-muted">
             <span class="font-mono text-text-secondary">{{ group.key }}</span>
-            <span>{{ group.leaves.length }} {{ group.leaves.length === 1 ? 'leaf' : 'leaves' }}</span>
+            <span>{{ group.leaves.length }} {{ group.leaves.length === 1 ? 'value' : 'values' }}</span>
           </div>
           <template v-if="!grouped || g === 0">
             <p
@@ -216,7 +216,7 @@ const grouped = computed(() => groups.value.length > 0 && groups.value[0]!.key !
           </template>
         </template>
         <p v-if="grouped && groups.length > 1" class="px-3 py-1 text-micro text-text-muted">
-          Records fold after the first; Leaves lists every one.
+          Records fold after the first; Values lists every one.
         </p>
       </template>
     </aside>
