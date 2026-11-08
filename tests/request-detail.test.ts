@@ -89,3 +89,12 @@ describe('The query summary (M6.5 R4)', () => {
     expect(querySummary({ v: 1, id: 'x', phase: 'update', companion: '1' } as CompanionPayload)).toBeNull();
   });
 });
+
+describe('Update lines read Livewire\'s own update paths', () => {
+  it('prints a dotted update key as the path it is, not escaped', async () => {
+    const { updateLines } = await import('../src/entrypoints/panel/viewmodel/requests');
+    expect(updateLines({ 'items.1.qty': 2, query: 'ab' })).toEqual(['items.1.qty = 2', 'query = "ab"']);
+    // A nested value under a key still joins below it.
+    expect(updateLines({ 'form.address': { city: 'Rhodes' } })).toEqual(['form.address.city = "Rhodes"']);
+  });
+});

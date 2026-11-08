@@ -264,7 +264,10 @@ export function updateLines(updates: JsonValue | undefined, masked = false): str
       Object.keys(value).length > 0
     ) {
       for (const [key, child] of Object.entries(value)) {
-        walk(child as JsonValue, joinPath(path, Array.isArray(value) ? Number(key) : key));
+        // The top-level keys are Livewire's own update paths, already dotted
+        // (`items.1.qty`): kept as written, never escaped as one segment.
+        const next = path === '' && !Array.isArray(value) ? key : joinPath(path, Array.isArray(value) ? Number(key) : key);
+        walk(child as JsonValue, next);
       }
       return;
     }
