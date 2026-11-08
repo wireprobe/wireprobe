@@ -430,6 +430,33 @@ describe('Server tab — the detail', () => {
   });
 });
 
+describe('Server tab — the link back to the request (M6.5 R4)', () => {
+  const rid = 'r1';
+  const req = (id: string): NormalizedEvent[] => [
+    requestStart(1, id, '/livewire/update', 'POST', 100, [], [{ componentId: UPDATE.components![0]!.id, name: 'ship-log', bytes: 50 }]),
+    requestSuccess(3, id, 200, 12, 800, [{ componentId: UPDATE.components![0]!.id, bytes: 40 }]),
+  ];
+
+  it('opens the update\'s request from its list row and its summary; a page load has none', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT), ...req(rid), companionData(2, UPDATE.id, 100, UPDATE, rid)]);
+    const links = view.target.querySelectorAll('[data-wp-open-request]');
+    expect(links).toHaveLength(1);
+    expect(view.target.querySelector('[data-wp-server-summary] [data-wp-summary-open-request]')).not.toBeNull();
+    (links[0] as HTMLButtonElement).click();
+    await nextTick();
+    expect(view.ui.activeTab).toBe('requests');
+    expect(view.ui.selectedRequestId).toBe(rid);
+    view.unmount();
+  });
+
+  it('says the request left the list instead of linking nowhere', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT), companionData(2, UPDATE.id, 100, UPDATE, rid)]);
+    expect(view.target.querySelector('[data-wp-open-request]')).toBeNull();
+    expect(view.target.querySelector('[data-wp-request-gone]')!.textContent).toContain('request no longer in the list');
+    view.unmount();
+  });
+});
+
 describe('Requests detail — server blocks', () => {
   const exchange = (id: string): NormalizedEvent[] => [
     requestStart(1, id, '/livewire/update', 'POST', 100, [], [{ componentId: UPDATE.components![0]!.id, name: 'ship-log', bytes: 50 }]),

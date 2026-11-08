@@ -17,7 +17,8 @@ import ServerLocked from '../components/server/ServerLocked.vue';
 import { useListNav } from '../components/ui/use-list-nav';
 import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
-import { selectedServerRow, serverListRows } from '../viewmodel/server';
+import { selectedServerRow, serverListRows, type ServerListRow } from '../viewmodel/server';
+import { deriveRequestRows } from '../viewmodel/requests';
 
 const mirror = useMirrorStore();
 const ui = useUiStore();
@@ -26,6 +27,17 @@ const ui = useUiStore();
 const listWidth = ref(280);
 
 const rows = computed(() => serverListRows(mirror.events));
+/** Requests still in the Requests list, to link an update payload back to its request (M6.5 R4). */
+const requestIds = computed(() => new Set(deriveRequestRows(mirror.events).map((row) => row.requestId)));
+/** `open` when the update's request is in the Requests list, `gone` once it left; page loads have none. */
+function requestLink(row: ServerListRow): 'open' | 'gone' | null {
+  const id = row.event.requestId;
+  if (row.kind !== 'update' || id === undefined) return null;
+  return requestIds.value.has(id) ? 'open' : 'gone';
+}
+function openRequest(row: ServerListRow): void {
+  if (row.event.requestId !== undefined) ui.openRequest(row.event.requestId);
+}
 const selected = computed(() => selectedServerRow(rows.value, ui.selectedServerKey));
 const following = computed(
   () => ui.selectedServerKey === null || !rows.value.some((row) => row.key === ui.selectedServerKey),
@@ -85,8 +97,10 @@ const nav = useListNav({
         :following="following"
         :on-keydown="nav.onKeydown"
         :tab-index-of="nav.tabIndex"
+        :request-link="requestLink"
         @select="pick"
         @follow="ui.selectServerPayload(null)"
+        @open-request="openRequest"
       />
       <EmptyState
         v-if="rows.length === 0"
@@ -109,6 +123,8 @@ const nav = useListNav({
         :data="selected.event.data"
         :ts="selected.event.ts"
         :title="title"
+        :request-link="requestLink(selected)"
+        @open-request="openRequest(selected)"
       />
     </template>
   </SplitPane>

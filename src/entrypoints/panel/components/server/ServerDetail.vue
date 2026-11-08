@@ -18,6 +18,7 @@ import { absoluteTimeMs, bytes } from '../../viewmodel/format';
 import { maskPayload } from '../../viewmodel/mask';
 import { isNonLocalEnv, ms2 } from '../../viewmodel/server';
 import CopyButton from '../ui/CopyButton.vue';
+import WpIcon from '../ui/WpIcon.vue';
 import {
   NARROW_WIDTH,
   RAIL_BESIDE_WIDTH,
@@ -40,10 +41,13 @@ const props = withDefaults(
     title: string;
     /** The narrow layout carries the title in its back bar instead. */
     showTitle?: boolean;
+    /** An update's request: in the Requests list (`open`), or gone from it. */
+    requestLink?: 'open' | 'gone' | null;
   }>(),
   { showTitle: true },
 );
 
+const emit = defineEmits<{ 'open-request': [] }>();
 const ui = useUiStore();
 const masked = computed(() => ui.prefs.maskValues);
 const { width, bind } = useContainerWidth();
@@ -123,6 +127,18 @@ const payloadJson = computed(() =>
         >
       </span>
       <span class="ml-auto flex items-center gap-1.5">
+        <button
+          v-if="requestLink === 'open'"
+          type="button"
+          class="wp-focus flex cursor-default items-center gap-1 text-small whitespace-nowrap text-text-link hover:underline"
+          data-wp-summary-open-request
+          @click="emit('open-request')"
+        >
+          Open request <WpIcon name="arrow" :size="11" />
+        </button>
+        <span v-else-if="requestLink === 'gone'" class="text-small whitespace-nowrap text-text-muted" data-wp-request-gone
+          >request no longer in the list</span
+        >
         <span v-if="masked && !short" class="text-micro text-text-muted"
           >Copy JSON — as shown, values masked</span
         >
