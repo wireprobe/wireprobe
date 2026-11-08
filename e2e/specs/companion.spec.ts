@@ -241,6 +241,9 @@ test('the boot payload survives wire:navigate without duplicating', async () => 
     await showTab(panel, 'Diagnostics');
     await expect(panel.locator('[data-wp-companion]')).toContainText('observed on this page');
     await expect(panel.locator('[data-wp-companion]')).not.toContainText('not observed');
+    // The Server list names what each payload was: the page load, then the visit.
+    await showTab(panel, 'Server');
+    await expect(panel.locator('[data-wp-payload-kind]')).toHaveText(['navigation', 'page load']);
     expect(pageErrors, 'uncaught errors after wire:navigate').toStrictEqual([]);
   } finally {
     await context.close();
