@@ -10,11 +10,11 @@
 import { computed } from 'vue';
 import type { CompanionDataEvent } from '../../../../protocol';
 import { useUiStore } from '../../stores/ui';
-import { shortId } from '../../viewmodel/format';
 import type { QuerySummary } from '../../viewmodel/request-detail';
 import { ms2, signedBytes } from '../../viewmodel/server';
 import PhaseTable from '../server/PhaseTable.vue';
 import WpIcon from '../ui/WpIcon.vue';
+import ComponentHeading from './ComponentHeading.vue';
 import { RAIL_BESIDE_WIDTH, useContainerWidth } from '../ui/use-container-width';
 import type { IconName } from '../ui/icons';
 
@@ -46,18 +46,13 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
     <section class="min-w-0" :class="railBeside ? 'flex-1 overflow-auto' : 'shrink-0'">
       <p v-if="components.length === 0" class="px-3 py-2 text-small text-text-muted">No components reported for this request.</p>
       <article v-for="component in components" :key="component.id" class="border-b border-border-subtle">
-        <div class="flex h-6.5 items-center gap-2 bg-kind-server-tint px-3 whitespace-nowrap">
-          <WpIcon name="timing" :size="13" class="text-kind-server" />
-          <span class="wp-truncate font-mono text-body font-semibold">{{ component.name ?? 'component' }}</span>
-          <span class="font-mono text-micro text-text-muted">{{ shortId(component.id) }}</span>
-          <span class="text-micro text-text-muted">· timing as the companion measured it</span>
-          <span class="flex-1" />
-          <template v-if="component.memory?.net_bytes !== undefined">
+        <ComponentHeading :name="component.name ?? null" :id="component.id" what="timing as the companion measured it" tone="server">
+          <template v-if="component.memory?.net_bytes !== undefined" #end>
             <WpIcon name="memory" :size="11" class="text-text-muted" />
             <span class="text-micro text-text-muted">Net memory change</span>
             <span class="font-mono text-small text-text-secondary">{{ signedBytes(component.memory.net_bytes) }}</span>
           </template>
-        </div>
+        </ComponentHeading>
         <div class="max-w-[480px] px-3 pt-1">
           <PhaseTable :timings="component.timings" :includes-children="hasChildren(component.id)" :queries="component.queries" />
         </div>

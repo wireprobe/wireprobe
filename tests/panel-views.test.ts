@@ -383,6 +383,22 @@ describe('Requests view', () => {
     view.unmount();
   });
 
+  it('opens every sub-tab with the same component heading: icon, name, short id', async () => {
+    const view = await render(RequestsView, () => {
+      useMirrorStore().appendEvents([
+        requestStart(1, 'r1', '/livewire/update', 'POST', 100, [], [{ componentId: 'c1abcdefg', name: 'Hold', bytes: 40, data: { crates: 1 } }]),
+        requestSuccess(2, 'r1', 200, 12, 200, [{ componentId: 'c1abcdefg', bytes: 40, data: { crates: 2 }, effects: { htmlBytes: 24 }, htmlExcerpt: '<div></div>' }]),
+      ]);
+    });
+    for (const id of ['overview', 'changes', 'response']) {
+      await tab(view.target, id);
+      const heading = view.target.querySelector('[data-wp-component-heading]')!;
+      expect(heading.textContent, id).toContain('Hold');
+      expect(heading.textContent, id).toContain('c1abcd');
+    }
+    view.unmount();
+  });
+
   it('shows the HTML once, in Response, with an honest size line', async () => {
     const withExcerpt = await render(RequestsView, withEffects({ htmlExcerpt: '<div wire:id="c1"></div>' }));
     await tab(withExcerpt.target, 'response');

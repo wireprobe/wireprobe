@@ -21,6 +21,7 @@ import {
 import type { DiffKind } from '../../viewmodel/requests';
 import MaskGlyph from '../ui/MaskGlyph.vue';
 import WpIcon from '../ui/WpIcon.vue';
+import ComponentHeading from './ComponentHeading.vue';
 import { useContainerWidth } from '../ui/use-container-width';
 
 const props = defineProps<{ requestId: string; changes: ComponentChanges[]; masked: boolean }>();
@@ -93,13 +94,11 @@ function toggleRecord(key: string): void {
         No state to compare — the capture kept no snapshot for this request.
       </p>
       <template v-for="component in changes" :key="component.componentId">
-        <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap">
-          <WpIcon name="diff" :size="13" class="text-text-muted" />
-          <span class="wp-truncate font-mono text-body font-semibold">{{ component.name ?? 'component' }}</span>
-          <span class="text-micro text-text-muted">· state sent vs returned</span>
-          <span class="flex-1" />
-          <span class="text-micro text-text-muted">{{ component.changed.length }} changed · {{ component.unchanged.length }} unchanged</span>
-        </div>
+        <ComponentHeading :name="component.name" :id="component.componentId" what="state sent vs returned">
+          <template #end>
+            <span class="text-micro text-text-muted">{{ component.changed.length }} changed · {{ component.unchanged.length }} unchanged</span>
+          </template>
+        </ComponentHeading>
         <p v-if="component.changed.length === 0" class="px-3 py-2 text-small text-text-muted">
           Nothing changed — the state returned equals the state sent.
         </p>

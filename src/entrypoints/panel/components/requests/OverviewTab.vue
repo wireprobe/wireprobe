@@ -30,6 +30,8 @@ import { ms2, signedBytes } from '../../viewmodel/server';
 import StateNode from '../StateNode.vue';
 import MaskedText from '../ui/MaskedText.vue';
 import WpIcon from '../ui/WpIcon.vue';
+import type { IconName } from '../ui/icons';
+import ComponentHeading from './ComponentHeading.vue';
 import type { RequestDetailTab } from '../../stores/ui';
 
 const props = defineProps<{
@@ -87,6 +89,21 @@ const biggestPhase = computed(() => {
   return name === undefined ? null : `${name} ${ms2(ms!)}`;
 });
 
+/** The Server digest line, fact by fact: each present only when the payload carries it. */
+const serverParts = computed(() => {
+  const parts: { text: string; cls?: string; icon?: IconName; iconClass?: string }[] = [];
+  const total = server.value?.timings?.total_ms;
+  if (total !== undefined) parts.push({ text: `${ms2(total)} ms`, cls: 'text-kind-server' });
+  if (biggestPhase.value) parts.push({ text: biggestPhase.value, cls: 'text-text-muted' });
+  const q = props.queries;
+  if (q) parts.push({ text: `${q.count} queries ${ms2(q.timeMs)} ms`, icon: 'query', iconClass: 'text-kind-server' });
+  if (q?.nPlusOne) parts.push({ text: `${q.nPlusOne} N+1 suspected`, cls: 'text-status-warning-text' });
+  if (q?.repeated) parts.push({ text: `${q.repeated} repeated`, cls: 'text-text-secondary' });
+  const net = server.value?.memory?.net_bytes;
+  if (net !== undefined) parts.push({ text: signedBytes(net), icon: 'memory', iconClass: 'text-text-muted' });
+  return parts;
+});
+
 const MAX_DIGEST = 5;
 </script>
 
@@ -111,19 +128,19 @@ const MAX_DIGEST = 5;
     </div>
 
     <div class="min-w-0 flex-1 overflow-auto">
-      <div v-if="entry" class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap" data-wp-overview-component>
-        <WpIcon name="component" :size="13" class="text-text-muted" />
-        <span class="wp-truncate font-mono text-body font-semibold">{{ entry.name ?? 'component' }}</span>
-        <span class="font-mono text-micro text-text-muted">{{ entry.componentId ? shortId(entry.componentId) : '—' }}</span>
-        <span class="font-mono text-micro text-text-muted">{{ bytes(entry.bytes) }} sent</span>
-        <span v-for="commitId in commits" :key="commitId" class="flex items-center gap-1 font-mono text-micro text-text-link"
-          ><WpIcon name="commit" :size="11" />commit {{ shortId(commitId, 8) }}</span
-        >
-        <span class="flex-1" />
-        <span class="text-micro text-text-muted">{{
-          entries.length === 1 ? 'one component in this request' : `${entries.length} components in this request`
-        }}</span>
-      </div>
+      <ComponentHeading v-if="entry" :name="entry.name ?? null" :id="entry.componentId ?? null" what="request at a glance" data-wp-overview-component>
+        <template #facts>
+          <span class="font-mono text-micro text-text-muted">{{ bytes(entry.bytes) }} sent</span>
+          <span v-for="commitId in commits" :key="commitId" class="flex items-center gap-1 font-mono text-micro text-text-link"
+            ><WpIcon name="commit" :size="11" />commit {{ shortId(commitId, 8) }}</span
+          >
+        </template>
+        <template #end>
+          <span class="text-micro text-text-muted">{{
+            entries.length === 1 ? 'one component in this request' : `${entries.length} components in this request`
+          }}</span>
+        </template>
+      </ComponentHeading>
 
       <!-- The digest: what this request did, before the detail. -->
       <div v-if="row.terminal?.type === 'request:success'" class="border-b border-border-subtle px-3 py-1" data-wp-digest>
@@ -146,20 +163,13 @@ const MAX_DIGEST = 5;
         <p v-if="server || queries" class="flex min-h-5.5 items-center gap-2 text-small" data-wp-digest-server>
           <WpIcon name="timing" :size="13" class="text-kind-server" />
           <span class="w-16 shrink-0 text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Server</span>
+          <!-- Only the facts the payload has, joined: no separator before the first. -->
           <span class="wp-truncate min-w-0 font-mono">
-            <template v-if="server?.timings?.total_ms !== undefined"
-              ><span class="text-kind-server">{{ ms2(server.timings.total_ms) }} ms</span
-              ><span v-if="biggestPhase" class="text-text-muted"> · {{ biggestPhase }}</span></template
-            >
-            <template v-if="queries"
-              ><span class="text-text-muted"> · </span><WpIcon name="query" :size="11" class="inline text-kind-server" />
-              {{ queries.count }} queries {{ ms2(queries.timeMs) }} ms</template
-            >
-            <span v-if="queries && queries.nPlusOne" class="text-status-warning-text"> · {{ queries.nPlusOne }} N+1 suspected</span>
-            <span v-if="queries && queries.repeated" class="text-text-secondary"> · {{ queries.repeated }} repeated</span>
-            <template v-if="server?.memory?.net_bytes !== undefined"
-              ><span class="text-text-muted"> · </span><WpIcon name="memory" :size="11" class="inline text-text-muted" />
-              {{ signedBytes(server.memory.net_bytes) }}</template
+            <template v-for="(part, p) in serverParts" :key="p"
+              ><span v-if="p > 0" class="text-text-muted"> · </span
+              ><WpIcon v-if="part.icon" :name="part.icon" :size="11" class="mr-1 inline" :class="part.iconClass" /><span :class="part.cls">{{
+                part.text
+              }}</span></template
             >
           </span>
           <span class="flex-1" />

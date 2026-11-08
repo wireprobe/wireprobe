@@ -220,6 +220,17 @@ describe('Requests detail — the Server sub-tab', () => {
     view.unmount();
   });
 
+  it('joins only the facts the payload has on the Overview server line', async () => {
+    const view = await render(RequestsView, () => {
+      // A payload for a different component: queries, but no timings for this one.
+      useMirrorStore().appendEvents([...request('r1'), companionData(2, update.id, 3_300, update, 'r1')]);
+    });
+    const line = view.target.querySelector('[data-wp-digest-server]')!.textContent!.replace(/\s+/g, ' ');
+    expect(line).not.toMatch(/Server\s*·/);
+    expect(line).toContain('queries');
+    view.unmount();
+  });
+
   it('opens this request\'s payload in the Server tab, selected', async () => {
     const view = await render(RequestsView, () => {
       useMirrorStore().appendEvents([...request('r1'), companionData(2, update.id, 3_300, update, 'r1')]);

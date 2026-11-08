@@ -13,6 +13,7 @@ import type { RequestRow } from '../../viewmodel/requests';
 import CopyButton from '../ui/CopyButton.vue';
 import MaskGlyph from '../ui/MaskGlyph.vue';
 import WpIcon from '../ui/WpIcon.vue';
+import ComponentHeading from './ComponentHeading.vue';
 
 const props = defineProps<{ row: RequestRow; masked: boolean }>();
 
@@ -29,10 +30,24 @@ const htmlTotal = computed(() =>
 );
 const excerptBytes = computed(() => (htmlEntry.value?.htmlExcerpt === undefined ? 0 : new TextEncoder().encode(htmlEntry.value.htmlExcerpt).length));
 const truncated = computed(() => excerptBytes.value < htmlTotal.value);
+/** The component the response is for: the one whose HTML came back, else the first. */
+const component = computed(() => {
+  const id = htmlEntry.value?.componentId ?? success.value?.entries[0]?.componentId ?? props.row.start?.entries[0]?.componentId ?? null;
+  const name =
+    props.row.start?.entries.find((e) => e.componentId === id)?.name ?? success.value?.entries.find((e) => e.componentId === id)?.name ?? null;
+  return { id, name };
+});
 </script>
 
 <template>
-  <div class="min-h-0 flex-1 overflow-auto px-3 py-2" data-wp-response>
+  <div class="min-h-0 flex-1 overflow-auto" data-wp-response>
+    <ComponentHeading :name="component.name" :id="component.id" what="what came back">
+      <template v-if="htmlTotal > 0" #end>
+        <WpIcon name="html" :size="11" class="text-kind-html" />
+        <span class="font-mono text-micro text-text-muted">{{ bytes(htmlTotal) }} HTML</span>
+      </template>
+    </ComponentHeading>
+    <div class="px-3 py-2">
     <div v-if="redirects.length > 0 || downloads.length > 0" class="mb-2 flex flex-col gap-1">
       <p v-for="(redirect, i) in redirects" :key="`r${i}`" class="flex items-center gap-1.5 rounded-control bg-surface-inset px-2 py-1 text-small text-text-secondary" data-wp-redirect>
         <WpIcon name="redirect" :size="12" class="text-kind-html" />A redirect was returned:
@@ -81,5 +96,6 @@ const truncated = computed(() => excerptBytes.value < htmlTotal.value);
       <WpIcon name="html" :size="12" class="text-kind-html" />{{ htmlTotal > 0 ? `${bytes(htmlTotal)} of HTML; the excerpt was not kept (capture limit).` : 'no HTML in this response' }}
     </p>
     <p v-else class="mt-2 text-small text-text-muted">{{ row.terminal ? 'the request failed — no response body' : 'no response yet' }}</p>
+    </div>
   </div>
 </template>
