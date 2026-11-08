@@ -9,6 +9,10 @@ export const ICON_NAMES = [
   'collapse', 'check', 'x', 'warn', 'clock', 'skip', 'stop', 'dot', 'quest',
   'server', 'dom', 'flag', 'edit', 'back', 'info', 'layers', 'link', 'grip',
   'probe', 'lock', 'eye', 'eyeoff', 'repeat', 'pin', 'arrow',
+  // M6.5: what a row or block is.
+  'call', 'update', 'event', 'diff', 'query', 'html', 'exchange', 'timing',
+  'memory', 'job', 'mail', 'notify', 'redirect', 'download', 'navigation', 'pageload',
+  'commit', 'component', 'headers', 'validation', 'slow',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

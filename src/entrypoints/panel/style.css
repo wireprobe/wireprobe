@@ -104,6 +104,18 @@
   --color-prov-dom-border: #e3c79f;
   --color-prov-lifecycle: #5a6670;
   --color-prov-lifecycle-border: #c9d2d9;
+
+  /* Where it came from (M6.5): icon and text tints only, never a filled chip. A separate
+   * family from status and diff, so the three never read as one another. */
+  --color-kind-client: #8a4b0a;
+  --color-kind-client-tint: #fbf1e6;
+  --color-kind-server: #2361c4;
+  --color-kind-server-tint: #e9f0fb;
+  --color-kind-event: #a12d7a;
+  --color-kind-event-tint: #f9ebf4;
+  --color-kind-html: #55616b;
+  --color-kind-html-tint: #eff2f4;
+  --color-phase-act: #0e7c8f;
 }
 
 [data-theme='dark'] {
@@ -165,6 +177,15 @@
   --color-prov-dom-border: #6a5227;
   --color-prov-lifecycle: #98a3ad;
   --color-prov-lifecycle-border: #414a53;
+  --color-kind-client: #e0a85e;
+  --color-kind-client-tint: #2a2014;
+  --color-kind-server: #7fb2f0;
+  --color-kind-server-tint: #172230;
+  --color-kind-event: #e68cc8;
+  --color-kind-event-tint: #2c1826;
+  --color-kind-html: #a1abb4;
+  --color-kind-html-tint: #20252a;
+  --color-phase-act: #35b5c9;
 }
 
 /* ------------------------------------------------------------------------
@@ -292,7 +313,9 @@ body {
 :root {
   --phase-boot: var(--color-prov-lifecycle);
   --phase-upd: var(--color-prov-dom);
-  --phase-act: var(--color-accent);
+  /* Its own value (M6.5): equal to the accent today, so a brand change to the
+   * accent never recolours data. */
+  --phase-act: var(--color-phase-act);
   --phase-ren: var(--color-prov-server);
   --phase-deh: var(--color-value-boolean);
 }
