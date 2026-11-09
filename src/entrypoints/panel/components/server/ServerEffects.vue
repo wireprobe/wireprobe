@@ -26,7 +26,7 @@ const notes = computed(() => effectNotes(props.data));
 <template>
   <section class="min-w-0" data-wp-effects>
     <div
-      class="flex h-6.5 shrink-0 items-center gap-2 border-y border-border-subtle px-3 whitespace-nowrap"
+      class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap"
     >
       <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Effects</span>
       <span class="wp-truncate text-micro tabular-nums text-text-muted">{{

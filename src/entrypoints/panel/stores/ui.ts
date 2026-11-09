@@ -34,7 +34,7 @@ import type { PerformanceSort } from '../viewmodel/server';
 /** The Server tab's query order: slowest first, most executed first, or
  * execution order (`first_seq`), which puts a loop back among its neighbours. */
 export type QuerySort = 'time' | 'count' | 'order';
-export type ServerDetailTab = 'queries' | 'performance';
+export type ServerDetailTab = 'queries' | 'performance' | 'effects';
 export type RequestDetailTab = 'overview' | 'changes' | 'server' | 'response';
 
 export type PanelTab = 'components' | 'events' | 'timeline' | 'requests' | 'server' | 'diagnostics';

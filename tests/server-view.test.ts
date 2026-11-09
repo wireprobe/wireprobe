@@ -95,7 +95,7 @@ describe('Server tab — the payload list', () => {
 });
 
 describe('Server tab — the detail', () => {
-  it('renders queries on the Queries tab, performance and effects on the Performance tab', async () => {
+  it('renders queries, performance and effects each on its own tab', async () => {
     const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
     const tabs = view.target.querySelector('[data-wp-detail-tabs]')!;
     expect(tabs.textContent).toContain('Queries');
@@ -115,7 +115,14 @@ describe('Server tab — the detail', () => {
     expect(text).toContain('Phases are measured boundary to boundary and add up to the total');
     expect(text).toContain('incl. children');
     expect(text).toContain('Net memory change');
-    expect(text).toContain('No jobs, mail or notifications reported for this request.');
+    // Effects are a tab of their own, not a section under Performance.
+    expect(view.target.querySelector('[data-wp-effects]')).toBeNull();
+    expect(tabs.querySelector('[data-wp-detail-tab="effects"]')!.textContent).toContain('0');
+
+    (view.target.querySelector('[data-wp-detail-tab="effects"]') as HTMLButtonElement).click();
+    await nextTick();
+    expect(view.target.querySelector('[data-wp-performance]')).toBeNull();
+    expect(view.text()).toContain('No jobs, mail or notifications reported for this request.');
     view.unmount();
   });
 

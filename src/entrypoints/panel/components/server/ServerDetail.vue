@@ -1,13 +1,15 @@
 <script setup lang="ts">
 /**
  * One payload, in full (M6.3 §1, outcome A, revised 2026-11-01 at the
- * user's call): the environment warning, the summary line, then two tabs.
+ * user's call): the environment warning, the summary line, then three tabs.
  *
  * - Queries: the list; the selected query's Details and the Performance of
  *   the component(s) it ran inside sit beside it when the detail is wide,
  *   below it when it is not.
- * - Performance: every component, then Effects; the selected component's
- *   Details beside the list when the detail is wide, below it when not.
+ * - Performance: every component; the selected component's Details beside
+ *   the list when the detail is wide, below it when not.
+ * - Effects: the jobs, mail and notifications the request dispatched — a tab
+ *   of its own since M6.5 (the user's call), not a section under Performance.
  *
  * Also rendered, inert, as the locked tab's illustration.
  */
@@ -93,7 +95,11 @@ const tab = computed(() => ui.serverDetailTab);
 const tabs = computed((): { id: ServerDetailTab; label: string; count: string }[] => [
   { id: 'queries', label: 'Queries', count: queries.value !== undefined ? String(queries.value.count) : '—' },
   { id: 'performance', label: 'Performance', count: String(components.value) },
+  { id: 'effects', label: 'Effects', count: String(effectCount.value) },
 ]);
+const effectCount = computed(() =>
+  (props.data.components ?? []).reduce((sum, component) => sum + (component.effects ?? []).length, 0),
+);
 
 /** Copy copies what is shown (decision C). */
 const payloadJson = computed(() =>
@@ -196,10 +202,12 @@ const payloadJson = computed(() =>
           <QueryDetails :data="data" :rail="false" />
         </template>
       </template>
+      <div v-else-if="tab === 'effects'" class="min-h-0 min-w-0 flex-1 overflow-auto">
+        <ServerEffects :data="data" />
+      </div>
       <template v-else-if="railBeside">
         <div class="min-h-0 min-w-0 flex-1 overflow-auto">
           <ServerPerformance :data="data" :rail="false" selectable />
-          <ServerEffects :data="data" />
         </div>
         <aside class="flex min-h-0 w-[470px] shrink-0 flex-col overflow-auto border-l border-border-subtle">
           <ComponentDetails :data="data" />
@@ -209,7 +217,6 @@ const payloadJson = computed(() =>
         <ServerPerformance :data="data" :rail="false" selectable />
         <div class="border-t border-border-subtle" />
         <ComponentDetails :data="data" />
-        <ServerEffects :data="data" />
       </template>
     </div>
   </div>

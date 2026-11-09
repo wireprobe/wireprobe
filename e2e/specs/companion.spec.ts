@@ -327,10 +327,12 @@ test('the Server tab renders every block, and labels only past the threshold', a
     await expect(detail.locator('[data-wp-details-sql]')).toBeVisible();
     await expect(detail.locator('[data-wp-performance-focus] [data-wp-perf-row]')).toHaveCount(1);
 
-    // The Performance tab: every component, then Effects.
+    // The Performance tab: every component; Effects is a tab of its own.
     await detail.locator('[data-wp-detail-tab="performance"]').click();
     await expect(detail.locator('[data-wp-perf-row]').first()).toBeVisible();
     await expect(detail.locator('[data-wp-performance]')).toContainText('Net memory change');
+    await expect(detail.locator('[data-wp-effects]')).toHaveCount(0);
+    await detail.locator('[data-wp-detail-tab="effects"]').click();
     await expect(detail.locator('[data-wp-effects]')).toBeVisible();
 
     await page.getByRole('button', { name: 'count cargo' }).click();
@@ -452,6 +454,12 @@ test("the Harbor master's job and mail show as server effects on the request tha
       await expect(effects).toContainText(type);
       await expect(effects).toContainText(name);
     }
+    // The Server tab's own Effects tab, for the newest payload (the mail).
+    await showTab(panel, 'Server');
+    const detail = panel.locator('[data-wp-server-detail]');
+    await detail.locator('[data-wp-detail-tab="effects"]').click();
+    await expect(detail.locator('[data-wp-detail-tab="effects"]')).toContainText('1');
+    await expect(detail.locator('[data-wp-effects]')).toContainText('App\\Mail\\ArrivalNotice');
   } finally {
     await context.close();
   }
