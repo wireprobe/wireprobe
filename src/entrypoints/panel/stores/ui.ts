@@ -186,6 +186,11 @@ export const useUiStore = defineStore('ui', {
     },
     /** Events → Timeline: the commit that dispatched an event, pointed out —
      * the commits filter is turned on if it was off, or the row would be hidden. */
+    /** Timeline: pick a commit (its Details open), or close them. Shares the
+     * highlight Events sets with Show in Timeline. */
+    selectTimelineCommit(commitId: string | null) {
+      this.highlightedCommit = commitId;
+    },
     showInTimeline(commitId: string) {
       if (!this.isTimelineKindOn('commits')) this.toggleTimelineKind('commits');
       this.highlightedCommit = commitId;

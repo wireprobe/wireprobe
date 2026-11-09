@@ -23,6 +23,8 @@ import {
   domEvent,
   eventDispatched,
   lifecycleEvent,
+  morphDone,
+  pageNavigated,
   requestStart,
   requestSuccess,
   type ComponentSnapshot,
@@ -768,13 +770,13 @@ describe('Timeline — a commit with no request link (M6.5 R6)', () => {
     const marker = view.target.querySelector('[data-wp-no-request-link]')!;
     expect(marker.textContent).toBe('no request link');
     expect(marker.getAttribute('title')).toContain('does not report which request carried a commit');
-    expect(view.text()).not.toContain('open request');
+    expect(view.text()).not.toContain('Open request');
     view.unmount();
   });
 
   it('links instead when the runtime reported it, and says nothing before any request completed', async () => {
     const linked = await mount([...commit, ...request(['k1'])]);
-    expect(linked.text()).toContain('open request');
+    expect(linked.text()).toContain('Open request');
     expect(linked.target.querySelector('[data-wp-no-request-link]')).toBeNull();
     linked.unmount();
     const early = await mount(commit);
@@ -832,6 +834,43 @@ describe('Events — an event\'s origin, linked (M6.5)', () => {
     const row = view.target.querySelector('[data-wp-commit-row="k1abcdef"]')!;
     expect(row).not.toBeNull();
     expect(row.className).toContain('bg-surface-selected');
+    view.unmount();
+  });
+});
+
+describe('Timeline — the panel-wide row grammar (M6.6)', () => {
+  const events: NormalizedEvent[] = [
+    pageNavigated(1),
+    commitStart(2, 'k1', 'c1', 'invoice-form'),
+    eventDispatched(3, 'k1', 'c1', 'saved', { id: 1 }),
+    commitSuccess(4, 'k1', 'c1', 2),
+    morphDone(5, 'c1', 3),
+  ];
+  const mount = () => render(TimelineView, () => useMirrorStore().appendEvents(events));
+
+  it('reads a boundary as a navigation, dispatches in the event colour, and draws no pills', async () => {
+    const view = await mount();
+    expect(view.target.querySelector('[data-wp-boundary]')!.textContent).toContain('navigation');
+    expect(view.text()).not.toContain('page navigated');
+    const dispatch = view.target.querySelector('[data-wp-dispatch-row]')!;
+    expect(dispatch.querySelector('span.text-kind-event')!.textContent).toBe('saved');
+    // The old outlined morph / unlinked pills are gone: a muted word in the slot.
+    const morph = [...view.target.querySelectorAll('span')].find((n) => n.textContent === 'morph')!;
+    expect(morph.className).not.toContain('border');
+    view.unmount();
+  });
+
+  it('opens a commit\u2019s Details on a click, and closes them', async () => {
+    const view = await mount();
+    expect(view.target.querySelector('[data-wp-timeline-details]')).toBeNull();
+    view.target.querySelector<HTMLElement>('[data-wp-commit-row="k1"]')!.click();
+    await nextTick();
+    const details = view.target.querySelector('[data-wp-timeline-details]')!;
+    expect(details.textContent).toContain('k1');
+    expect(details.textContent).toContain('Dispatched events');
+    details.querySelector<HTMLButtonElement>('[aria-label="Close the details"]')!.click();
+    await nextTick();
+    expect(view.target.querySelector('[data-wp-timeline-details]')).toBeNull();
     view.unmount();
   });
 });

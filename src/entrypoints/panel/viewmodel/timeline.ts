@@ -359,7 +359,7 @@ const rowText = (row: TimelineRow): string => {
     case 'lifecycle':
       return row.name;
     case 'navigated':
-      return 'page navigated';
+      return 'navigation';
   }
 };
 

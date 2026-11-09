@@ -101,12 +101,6 @@
   --color-value-null: #5a636b;
   --color-value-prop: #1f6197;
   --color-value-stub: #5d666e;
-  --color-prov-server: #2361c4;
-  --color-prov-server-border: #b5ccee;
-  --color-prov-dom: #94550c;
-  --color-prov-dom-border: #e3c79f;
-  --color-prov-lifecycle: #5a6670;
-  --color-prov-lifecycle-border: #c9d2d9;
 
   /* Where it came from (M6.5): icon and text tints only, never a filled chip. A separate
    * family from status and diff, so the three never read as one another. */
@@ -118,6 +112,12 @@
   --color-kind-event-tint: #f9ebf4;
   --color-kind-html: #55616b;
   --color-kind-html-tint: #eff2f4;
+  /* Phase colours own their values (M6.6): Mount/Hydrate, Updates and Render
+   * aliased the event-provenance tokens, which retired with the outlined
+   * provenance badge; the values are unchanged. */
+  --color-phase-boot: #5a6670;
+  --color-phase-upd: #94550c;
+  --color-phase-ren: #2361c4;
   --color-phase-act: #0e7c8f;
 }
 
@@ -175,12 +175,6 @@
   --color-value-null: #9aa3ab;
   --color-value-prop: #a3c3de;
   --color-value-stub: #949da5;
-  --color-prov-server: #7fb2f0;
-  --color-prov-server-border: #35507a;
-  --color-prov-dom: #e0a85e;
-  --color-prov-dom-border: #6a5227;
-  --color-prov-lifecycle: #98a3ad;
-  --color-prov-lifecycle-border: #414a53;
   --color-kind-client: #e0a85e;
   --color-kind-client-tint: #2a2014;
   --color-kind-server: #7fb2f0;
@@ -189,6 +183,9 @@
   --color-kind-event-tint: #2c1826;
   --color-kind-html: #a1abb4;
   --color-kind-html-tint: #20252a;
+  --color-phase-boot: #98a3ad;
+  --color-phase-upd: #e0a85e;
+  --color-phase-ren: #7fb2f0;
   --color-phase-act: #35b5c9;
 }
 
@@ -307,20 +304,21 @@ body {
 /* ------------------------------------------------------------------------
  * Server tab (M6.3, outcome A).
  *
- * Phase colours are ALIASES of existing tokens, never new values: a phase is
- * a sequence, not a category of its own, so it borrows from provenance and
- * value types. Order is fixed; View is a hatched span at the END of Render,
+ * Phase colours are a fixed series: Mount/Hydrate, Updates, Render and
+ * Actions own their values (the first three were the provenance values until
+ * M6.6, Actions the accent until M6.5), Dehydrate borrows a value type. Order
+ * is fixed; View is a hatched span at the END of Render,
  * never a sixth peer, because it is measured inside Render and does not add
  * to the total.
  */
 
 :root {
-  --phase-boot: var(--color-prov-lifecycle);
-  --phase-upd: var(--color-prov-dom);
+  --phase-boot: var(--color-phase-boot);
+  --phase-upd: var(--color-phase-upd);
   /* Its own value (M6.5): equal to the accent today, so a brand change to the
    * accent never recolours data. */
   --phase-act: var(--color-phase-act);
-  --phase-ren: var(--color-prov-server);
+  --phase-ren: var(--color-phase-ren);
   --phase-deh: var(--color-value-boolean);
 }
 
