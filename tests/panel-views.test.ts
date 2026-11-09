@@ -158,6 +158,43 @@ describe('Events view', () => {
     view.unmount();
   });
 
+  it('gives every event the event colour and its source only a glyph and a word (decision B)', async () => {
+    const view = await render(EventsView, setup);
+    expect(view.target.querySelector('[data-wp-events-columns]')!.textContent).toMatch(/Event.*Source.*Origin.*Time/);
+    const rows = [...view.target.querySelectorAll('[data-wp-row]')];
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row.querySelector('span.text-kind-event')!.textContent).toBe('beacon-pinged');
+      expect(row.querySelector('svg.text-kind-event')).not.toBeNull();
+      const source = row.querySelector('[data-wp-source]')!;
+      expect(source.className).not.toContain('border');
+      expect(source.className).toContain('text-text-muted');
+    }
+    expect(rows.map((r) => r.querySelector('[data-wp-source]')!.getAttribute('data-wp-source')).sort()).toEqual(['dom', 'server']);
+    view.unmount();
+  });
+
+  it('says a filter matched nothing, rather than that nothing was captured', async () => {
+    const view = await render(EventsView, () => {
+      setup();
+      useUiStore().eventSearch = 'no-such-event';
+    });
+    expect(view.target.querySelector('[data-wp-events-no-match]')).not.toBeNull();
+    expect(view.text()).not.toContain('No events captured');
+    view.unmount();
+  });
+
+  it('keeps Dispatch again in the foot bar of the detail', async () => {
+    const view = await render(EventsView, () => {
+      setup();
+      useUiStore().selectEvent('server|beacon-pinged|1000|1');
+    });
+    const bar = view.target.querySelector('[data-wp-dispatch-bar]')!;
+    expect(bar.textContent).toContain('Dispatch again');
+    expect(view.target.querySelector('[data-wp-event-summary]')!.textContent).toContain('server-driven');
+    view.unmount();
+  });
+
   it('reveals lifecycle rows once the toggle is on', async () => {
     const view = await render(EventsView, () => {
       setup();
