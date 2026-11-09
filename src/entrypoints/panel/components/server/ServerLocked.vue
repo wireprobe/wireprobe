@@ -82,11 +82,9 @@ const scale = computed(() =>
     >
       <p class="flex items-center gap-2">
         <span
-          v-if="short"
           class="inline-flex h-4.5 shrink-0 items-center gap-1 rounded-control border border-status-neutral-border bg-status-neutral-bg px-1.5 text-micro text-status-neutral-text"
           ><WpIcon name="lock" :size="10" />locked</span
         >
-        <span v-else class="h-[7px] w-[7px] shrink-0 rounded-full bg-status-neutral-text" />
         <span class="font-semibold text-text-primary" :class="short ? 'text-body' : 'text-title'"
           >No companion response observed on this page</span
         >
@@ -187,7 +185,7 @@ const scale = computed(() =>
           <div v-if="!narrow" class="flex w-[280px] shrink-0 border-r border-border-subtle">
             <ServerList :rows="demoRows" :selected-key="demoRows[0]?.key ?? null" :following="true" />
           </div>
-          <ServerDetail :data="DEMO" title="page load" />
+          <ServerDetail :data="DEMO" title="page load" kind="page load" />
         </div>
         <span
           class="absolute bottom-1.5 left-2 rounded-badge border border-border-subtle bg-surface-raised px-[5px] text-micro leading-4 text-text-muted"

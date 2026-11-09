@@ -27,6 +27,7 @@ import {
   type PerformanceSort,
 } from '../../viewmodel/server';
 import { shortId } from '../../viewmodel/format';
+import ComponentHeading from '../ui/ComponentHeading.vue';
 import SegmentedControl from '../ui/SegmentedControl.vue';
 import WpIcon from '../ui/WpIcon.vue';
 import { NARROW_WIDTH, useContainerWidth } from '../ui/use-container-width';
@@ -209,12 +210,48 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
       No components reported for this request.
     </p>
 
+    <!-- Focused (a query's Details): each component on the shared heading,
+         its phases stacked under it. -->
+    <template v-else-if="focus">
+      <section v-for="row in rows" :key="row.key" :data-wp-perf-key="row.key" data-wp-perf-row>
+        <ComponentHeading :name="row.component.name ?? null" :id="row.component.id">
+          <template #end>
+            <span class="flex items-center gap-1 text-micro text-text-muted"
+              ><WpIcon name="memory" :size="11" />Net memory change
+              <span class="font-mono text-text-secondary">{{ row.netBytes === null ? '—' : signedBytes(row.netBytes) }}</span></span
+            >
+            <button
+              type="button"
+              class="wp-focus flex cursor-default items-center gap-1 text-small text-text-link hover:underline"
+              :title="`Open ${row.component.name ?? 'component'} in the Performance tab`"
+              data-wp-perf-select
+              @click.stop="choose(row)"
+            >
+              Performance <WpIcon name="arrow" :size="11" />
+            </button>
+          </template>
+        </ComponentHeading>
+        <div class="max-w-[440px] px-3 pt-1 pb-1.5">
+          <p v-if="row.includesChildren" class="text-micro text-text-muted">incl. children</p>
+          <PhaseTable
+            :timings="row.component.timings"
+            :includes-children="row.includesChildren"
+            :queries="row.component.queries"
+          />
+          <p v-if="validationCount(row) > 0" class="text-micro text-text-muted">
+            {{ validationCount(row) }} validation
+            {{ validationCount(row) === 1 ? 'entry' : 'entries' }} — shown in the Component detail
+          </p>
+        </div>
+      </section>
+    </template>
+
     <template v-else>
       <div
         class="grid items-center gap-x-2 border-b border-border-subtle px-3 text-micro font-semibold tracking-[0.06em] text-text-muted uppercase"
         :class="[grid, small || rail ? 'min-h-5.5 py-1 leading-3' : 'h-5.5 whitespace-nowrap']"
       >
-        <span>Component</span><span v-if="!focus">Phases</span>
+        <span>Component</span><span>Phases</span>
         <span class="text-right">Total (ms){{ !focus && ui.serverPerfSort === 'total' && !small ? ' ↓' : '' }}</span>
         <span class="text-right">Net memory change</span>
       </div>
@@ -282,8 +319,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
             <span v-else class="wp-truncate">{{ row.component.name ?? 'component' }}</span>
           </span>
 
-          <template v-if="focus" />
-          <PhaseBar v-else-if="row.segments.length > 0" :segments="row.segments" />
+          <PhaseBar v-if="row.segments.length > 0" :segments="row.segments" />
           <span v-else class="wp-truncate text-micro text-text-muted" data-wp-timings-unavailable
             >timings unavailable — not reported by the companion for this component</span
           >
@@ -301,19 +337,6 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
             row.netBytes === null ? '—' : signedBytes(row.netBytes)
           }}</span>
 
-          <!-- Focused: the phases stacked under the row. The Performance tab
-               shows them in the Details instead. -->
-          <div v-if="focus" class="col-span-full max-w-[440px] pb-1.5 pl-5 whitespace-normal">
-            <PhaseTable
-              :timings="row.component.timings"
-              :includes-children="row.includesChildren"
-              :queries="row.component.queries"
-            />
-            <p v-if="validationCount(row) > 0" class="text-micro text-text-muted">
-              {{ validationCount(row) }} validation
-              {{ validationCount(row) === 1 ? 'entry' : 'entries' }} — shown in the Component detail
-            </p>
-          </div>
         </div>
       </template>
     </template>

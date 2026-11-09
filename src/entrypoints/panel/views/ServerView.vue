@@ -83,10 +83,8 @@ const nav = useListNav({
   >
     <template #crumb>
       <span class="wp-truncate font-mono text-body font-semibold">{{ title }}</span>
-      <span
-        v-if="following"
-        class="ml-auto mr-1 inline-flex h-4 shrink-0 items-center rounded-badge border border-accent px-[5px] text-micro text-accent-text"
-        >following newest</span
+      <span v-if="following" class="ml-auto mr-1 inline-flex shrink-0 items-center gap-1.5 text-micro text-accent-text"
+        ><span class="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />following newest</span
       >
     </template>
 
@@ -104,7 +102,7 @@ const nav = useListNav({
       />
       <EmptyState
         v-if="rows.length === 0"
-        icon="layers"
+        icon="server"
         title="No payloads retained"
         body="A companion response was observed on this page, but its payloads have left the panel's history. The next request adds one here."
       />
@@ -113,7 +111,7 @@ const nav = useListNav({
     <template #detail>
       <EmptyState
         v-if="selected === null"
-        icon="layers"
+        icon="server"
         title="No payload to show"
         body="The next page load or Livewire request that carries companion data appears here."
       />
@@ -123,6 +121,7 @@ const nav = useListNav({
         :data="selected.event.data"
         :ts="selected.event.ts"
         :title="title"
+        :kind="selected.kind"
         :request-link="requestLink(selected)"
         @open-request="openRequest(selected)"
       />

@@ -622,3 +622,43 @@ describe('Query Details — a withheld statement says why', () => {
     view.unmount();
   });
 });
+
+describe('Server tab — the panel-wide language (M6.6)', () => {
+  it('reads every payload kind the same way: icon and word, never a pill', async () => {
+    const view = await render(ServerView, [
+      companionData(1, BOOT.id, 100, BOOT),
+      companionData(2, UPDATE.id, 100, UPDATE, 'r1'),
+    ]);
+    const kinds = [...view.target.querySelectorAll('[data-wp-payload-kind]')];
+    expect(kinds.map((k) => k.textContent?.trim())).toEqual(['update', 'page load']);
+    for (const kind of kinds) expect(kind.className).not.toContain('border');
+    const header = view.target.querySelector('[data-wp-server-list]')!.textContent!;
+    expect(header).toContain('Component');
+    expect(view.target.querySelector('[data-wp-following]')!.className).not.toContain('border');
+    view.unmount();
+  });
+
+  it('uses the shared strip: icons, counts, an empty tab dimmed', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    const strip = view.target.querySelector('[data-wp-detail-tabs]')!;
+    const tabs = [...strip.querySelectorAll('[data-wp-detail-tab]')];
+    expect(tabs.map((t) => t.getAttribute('data-wp-detail-tab'))).toEqual(['queries', 'performance', 'effects']);
+    for (const tab of tabs) expect(tab.querySelector('svg use')).not.toBeNull();
+    const effects = strip.querySelector('[data-wp-detail-tab="effects"]')!;
+    expect(effects.textContent).toContain('0');
+    expect(effects.className).toContain('text-text-muted');
+    view.unmount();
+  });
+
+  it('heads each component’s queries with the shared component heading, which toggles the group', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    const group = view.target.querySelector<HTMLButtonElement>('[data-wp-query-group]')!;
+    expect(group.hasAttribute('data-wp-component-heading')).toBe(true);
+    expect(group.className).toContain('bg-surface-band');
+    const expanded = group.getAttribute('aria-expanded');
+    group.click();
+    await nextTick();
+    expect(view.target.querySelector('[data-wp-query-group]')!.getAttribute('aria-expanded')).not.toBe(expanded);
+    view.unmount();
+  });
+});

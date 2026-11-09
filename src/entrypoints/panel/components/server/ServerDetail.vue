@@ -34,6 +34,11 @@ import QueryDetails from './QueryDetails.vue';
 import ServerQueries from './ServerQueries.vue';
 import ComponentDetails from './ComponentDetails.vue';
 import type { ServerDetailTab } from '../../stores/ui';
+import type { PayloadKind } from '../../viewmodel/server';
+import type { IconName } from '../ui/icons';
+import SubTabs, { type SubTab } from '../ui/SubTabs.vue';
+
+const KIND_ICON: Record<PayloadKind, IconName> = { 'page load': 'pageload', navigation: 'navigation', update: 'exchange' };
 
 const props = withDefaults(
   defineProps<{
@@ -45,8 +50,10 @@ const props = withDefaults(
     showTitle?: boolean;
     /** An update's request: in the Requests list (`open`), or gone from it. */
     requestLink?: 'open' | 'gone' | null;
+    /** What the payload was: its icon leads the summary. */
+    kind?: PayloadKind;
   }>(),
-  { showTitle: true },
+  { showTitle: true, kind: 'update' },
 );
 
 const emit = defineEmits<{ 'open-request': [] }>();
@@ -70,7 +77,7 @@ const env = computed(() => props.data.app?.env);
 const queries = computed(() => props.data.request?.queries);
 const components = computed(() => props.data.components?.length ?? 0);
 
-type Part = string | { b: string };
+type Part = string | { b: string } | { icon: IconName; tone: string };
 
 /** The summary's facts, each present only when the payload carries it. */
 const facts = computed((): Part[][] => {
@@ -82,7 +89,7 @@ const facts = computed((): Part[][] => {
   if (peak !== undefined) out.push(['peak memory ', { b: bytes(peak) }]);
   const q = queries.value;
   if (q !== undefined) {
-    out.push([{ b: String(q.count) }, ' queries in ', { b: `${ms2(q.time_ms)} ms` }]);
+    out.push([{ icon: 'query', tone: 'text-kind-server' }, { b: String(q.count) }, ' queries in ', { b: `${ms2(q.time_ms)} ms` }]);
     out.push([{ b: String(q.duplicates) }, ' duplicates']);
   } else {
     out.push(['queries —']);
@@ -92,10 +99,25 @@ const facts = computed((): Part[][] => {
 });
 
 const tab = computed(() => ui.serverDetailTab);
-const tabs = computed((): { id: ServerDetailTab; label: string; count: string }[] => [
-  { id: 'queries', label: 'Queries', count: queries.value !== undefined ? String(queries.value.count) : '—' },
-  { id: 'performance', label: 'Performance', count: String(components.value) },
-  { id: 'effects', label: 'Effects', count: String(effectCount.value) },
+/** The shared strip (M6.6): icons in the server tint, an empty tab dimmed. */
+const tabs = computed((): SubTab<ServerDetailTab>[] => [
+  {
+    id: 'queries',
+    label: 'Queries',
+    icon: 'query',
+    tone: 'text-kind-server',
+    count: queries.value !== undefined ? String(queries.value.count) : '—',
+    waiting: queries.value === undefined || queries.value.count === 0,
+  },
+  {
+    id: 'performance',
+    label: 'Performance',
+    icon: 'timing',
+    tone: 'text-kind-server',
+    count: String(components.value),
+    waiting: components.value === 0,
+  },
+  { id: 'effects', label: 'Effects', icon: 'job', count: String(effectCount.value), waiting: effectCount.value === 0 },
 ]);
 const effectCount = computed(() =>
   (props.data.components ?? []).reduce((sum, component) => sum + (component.effects ?? []).length, 0),
@@ -120,14 +142,17 @@ const payloadJson = computed(() =>
       :class="short ? 'h-6 flex-nowrap' : 'min-h-[34px] flex-wrap py-[7px]'"
       data-wp-server-summary
     >
-      <span v-if="titled" class="font-mono text-body font-semibold">{{ title }}</span>
+      <span v-if="titled" class="flex items-center gap-1.5 font-mono text-body font-semibold"
+        ><WpIcon :name="KIND_ICON[kind]" :size="13" class="text-text-muted" />{{ title }}</span
+      >
       <span class="text-micro leading-4 text-text-muted" :class="short ? 'wp-truncate' : ''">
         <template v-for="(fact, f) in facts" :key="f"
           ><template v-if="f > 0"> · </template
           ><template v-for="(part, p) in fact" :key="p"
-            ><b v-if="typeof part !== 'string'" class="font-mono font-normal text-text-secondary">{{
-              part.b
-            }}</b
+            ><WpIcon v-if="typeof part !== 'string' && 'icon' in part" :name="part.icon" :size="11" class="mr-0.5 inline-block align-[-2px]" :class="part.tone" /><b
+              v-else-if="typeof part !== 'string'"
+              class="font-mono font-normal text-text-secondary"
+              >{{ part.b }}</b
             ><template v-else>{{ part }}</template></template
           ></template
         >
@@ -155,31 +180,13 @@ const payloadJson = computed(() =>
       </span>
     </div>
 
-    <div
-      class="flex h-7 shrink-0 items-stretch gap-4 border-b border-border-subtle px-3"
-      role="tablist"
-      aria-label="Server detail"
-      data-wp-detail-tabs
-    >
-      <button
-        v-for="item in tabs"
-        :key="item.id"
-        type="button"
-        role="tab"
-        class="wp-focus flex cursor-default items-center gap-1.5 text-small whitespace-nowrap"
-        :class="
-          tab === item.id
-            ? 'text-accent-text shadow-[inset_0_-2px_0_var(--color-accent)]'
-            : 'text-text-secondary hover:text-text-primary'
-        "
-        :aria-selected="tab === item.id"
-        :data-wp-detail-tab="item.id"
-        @click="ui.setServerDetailTab(item.id)"
-      >
-        {{ item.label }}
-        <span class="font-mono text-micro text-text-muted">{{ item.count }}</span>
-      </button>
-    </div>
+    <SubTabs
+      :tabs="tabs"
+      :model-value="tab"
+      label="Server detail"
+      name="detail"
+      @update:model-value="ui.setServerDetailTab($event)"
+    />
 
     <div
       :ref="(el) => bind(el as Element | null)"

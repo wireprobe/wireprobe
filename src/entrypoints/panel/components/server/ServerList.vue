@@ -4,6 +4,8 @@
  * document produced, newest first, the page load and each `wire:navigate`
  * visit labelled as such. The list
  * follows the newest until a row is picked, then stays (ADR-0008's rule).
+ * Columns as the Requests list's (M6.6): kind icon and word, the component,
+ * Q, the server time; one treatment for every kind, no pills.
  */
 import type { ServerListRow } from '../../viewmodel/server';
 import type { IconName } from '../ui/icons';
@@ -37,11 +39,8 @@ const KIND_ICON: Record<ServerListRow['kind'], IconName> = { 'page load': 'pagel
         >{{ rows.length }} {{ rows.length === 1 ? 'payload' : 'payloads' }} · this page</span
       >
       <span class="ml-auto flex shrink-0 items-center gap-1.5">
-        <span
-          v-if="following"
-          class="inline-flex h-4 items-center rounded-badge border border-accent px-[5px] text-micro text-accent-text"
-          data-wp-following
-          >following newest</span
+        <span v-if="following" class="inline-flex items-center gap-1.5 text-micro text-accent-text" data-wp-following
+          ><span class="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />following newest</span
         >
         <template v-else>
           <WpIcon name="pin" :size="12" class="text-text-muted" />
@@ -58,10 +57,11 @@ const KIND_ICON: Record<ServerListRow['kind'], IconName> = { 'page load': 'pagel
       </span>
     </div>
     <div
-      class="flex h-5.5 shrink-0 items-center gap-2.5 border-b border-border-subtle px-2.5 text-micro font-semibold tracking-[0.06em] text-text-muted uppercase"
+      class="flex h-5.5 shrink-0 items-center gap-2 border-b border-border-subtle pr-1 pl-2.5 text-micro font-semibold tracking-[0.06em] text-text-muted uppercase"
     >
-      <span class="w-[68px]">Payload</span><span class="flex-1" />
-      <span class="w-[46px] text-right">Queries</span><span class="w-[72px] text-right">Server</span>
+      <span class="w-3 shrink-0" /><span class="w-[68px] shrink-0">Payload</span><span class="flex-1">Component</span>
+      <span class="w-[46px] text-right" title="Queries">Q</span><span class="w-[72px] text-right">Server</span
+      ><span class="-ml-2 w-5 shrink-0" />
     </div>
     <div class="min-h-0 flex-1 overflow-auto" @keydown="onKeydown?.($event)">
       <div
@@ -81,16 +81,8 @@ const KIND_ICON: Record<ServerListRow['kind'], IconName> = { 'page load': 'pagel
         class="wp-focus flex h-6 min-w-0 flex-1 cursor-default items-center gap-2 pl-2.5 text-left text-small"
         @click="emit('select', row.key)"
       >
-        <WpIcon :name="KIND_ICON[row.kind]" :size="12" class="shrink-0 text-text-muted" />
-        <span class="w-[68px] shrink-0">
-          <span
-            v-if="row.kind !== 'update'"
-            class="inline-flex h-4 items-center rounded-badge border border-status-neutral-border px-[5px] text-micro whitespace-nowrap text-status-neutral-text"
-            data-wp-payload-kind
-            >{{ row.kind }}</span
-          >
-          <span v-else class="font-mono text-text-secondary" data-wp-payload-kind>update</span>
-        </span>
+        <WpIcon :name="KIND_ICON[row.kind]" :size="12" class="w-3 shrink-0 text-text-muted" />
+        <span class="w-[68px] shrink-0 whitespace-nowrap text-text-secondary" data-wp-payload-kind>{{ row.kind }}</span>
         <span class="wp-truncate flex-1 font-mono" :title="row.title">{{ row.title }}</span>
         <span class="flex w-[46px] shrink-0 items-center justify-end gap-1 font-mono">
           <WpIcon

@@ -35,6 +35,7 @@ import {
   type RowLabel,
 } from '../../viewmodel/server';
 import { shortId } from '../../viewmodel/format';
+import ComponentHeading from '../ui/ComponentHeading.vue';
 import MaskTag from '../ui/MaskTag.vue';
 import SegmentedControl from '../ui/SegmentedControl.vue';
 import WpIcon from '../ui/WpIcon.vue';
@@ -517,36 +518,30 @@ function sortLabel(value: string): void {
             </div>
 
             <template v-for="group in section.groups" :key="group.key">
-              <button
+              <!-- Each component's queries open on the shared component heading;
+                   the band is the group's toggle. -->
+              <ComponentHeading
                 v-if="section.kind === 'components'"
-                type="button"
-                class="wp-focus flex h-6 w-full cursor-default items-center gap-2 border-t border-border-subtle bg-surface-raised px-3 text-left whitespace-nowrap"
-                :aria-expanded="group.rows.length > 0 && !collapsedGroups.has(group.key)"
-                :disabled="group.rows.length === 0"
-                data-wp-query-group
-                @click="collapsedGroups = flip(collapsedGroups, group.key)"
-              >
-                <WpIcon
-                  :name="group.rows.length > 0 && !collapsedGroups.has(group.key) ? 'cd' : 'cr'"
-                  :size="12"
-                  class="text-text-muted"
-                />
-                <span class="wp-truncate font-mono text-small font-semibold">{{ group.name }}</span>
-                <span v-if="group.componentId" class="font-mono text-micro text-text-muted">{{
-                  shortId(group.componentId)
-                }}</span>
-                <span class="text-micro text-text-muted">{{
+                :name="group.name"
+                :id="group.componentId ?? null"
+                :what="
                   group.rows.length === 0
                     ? 'ran no queries'
                     : `${group.rows.length} ${group.rows.length === 1 ? 'row' : 'rows'}${group.truncated ? ' listed' : ''}`
-                }}</span>
-                <span
-                  v-if="group.truncated"
-                  class="inline-flex h-4 items-center rounded-badge border border-status-neutral-border px-[5px] text-micro text-status-neutral-text"
-                  title="The companion cut a list in this component to its cap — the rows shown are the ones it kept"
-                  >truncated</span
-                >
-              </button>
+                "
+                :expanded="group.rows.length > 0 && !collapsedGroups.has(group.key)"
+                :disabled="group.rows.length === 0"
+                data-wp-query-group
+                @toggle="collapsedGroups = flip(collapsedGroups, group.key)"
+              >
+                <template v-if="group.truncated" #facts>
+                  <span
+                    class="inline-flex h-4 items-center rounded-badge border border-status-neutral-border px-[5px] text-micro text-status-neutral-text"
+                    title="The companion cut a list in this component to its cap — the rows shown are the ones it kept"
+                    >truncated</span
+                  >
+                </template>
+              </ComponentHeading>
 
               <template v-if="!collapsedGroups.has(group.key)">
                 <template v-for="item in group.rows" :key="item.key">
