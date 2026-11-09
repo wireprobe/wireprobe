@@ -103,8 +103,23 @@ const serverParts = computed(() => {
   }
   const net = server.value?.memory?.net_bytes;
   if (net !== undefined) parts.push({ text: signedBytes(net), icon: 'memory', iconClass: 'text-text-muted' });
+  // Server effects (the companion's: jobs, mail, notifications), counted by type —
+  // the request's when it carried one component, else this component's own.
+  const effects =
+    props.count === 1
+      ? (props.companion?.data.components ?? []).flatMap((c) => c.effects ?? [])
+      : (server.value?.effects ?? []);
+  const byType = new Map<string, number>();
+  for (const effect of effects) byType.set(effect.type, (byType.get(effect.type) ?? 0) + 1);
+  for (const [type, n] of byType) {
+    parts.push({ text: effectCount(type, n), icon: EFFECT_ICON[type] ?? 'server', iconClass: 'text-kind-server' });
+  }
   return parts;
 });
+
+const EFFECT_ICON: Record<string, IconName> = { job: 'job', mail: 'mail', notification: 'notify' };
+const effectCount = (type: string, n: number): string =>
+  type === 'job' ? `${n} ${n === 1 ? 'job' : 'jobs'}` : type === 'notification' ? `${n} ${n === 1 ? 'notification' : 'notifications'}` : `${n} ${type}`;
 
 const MAX_DIGEST = 5;
 </script>
@@ -197,7 +212,7 @@ const MAX_DIGEST = 5;
             <p v-if="events.length === 0" class="text-text-muted">—</p>
             <p v-for="(line, i) in events" :key="i" class="wp-truncate text-text-secondary"><MaskedText :text="line" :masked="masked" /></p>
           </div>
-          <p class="mt-1.5 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="server" :size="11" class="text-kind-server" />Effects</p>
+          <p class="mt-1.5 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="server" :size="11" class="text-kind-server" />Livewire effects</p>
           <div class="mt-1 rounded-control bg-surface-inset py-1 pl-1">
             <p v-if="effects.length === 0 && htmlBytes === null" class="px-1 font-mono text-micro text-text-muted">—</p>
             <StateNode

@@ -231,6 +231,17 @@ describe('Requests detail — the Server sub-tab', () => {
     view.unmount();
   });
 
+  it('counts the server effects on the Overview server line, and names the response\'s own effects Livewire effects', async () => {
+    const provision = fixture('v3-update-provision.json');
+    const view = await render(RequestsView, () => {
+      useMirrorStore().appendEvents([...request('r1'), companionData(2, provision.id, 3_300, provision, 'r1')]);
+    });
+    const line = view.target.querySelector('[data-wp-digest-server]')!.textContent!.replace(/\s+/g, ' ');
+    expect(line).toContain('1 job');
+    expect(view.target.querySelector('[data-wp-returned]')!.textContent).toContain('Livewire effects');
+    view.unmount();
+  });
+
   it('opens this request\'s payload in the Server tab, selected', async () => {
     const view = await render(RequestsView, () => {
       useMirrorStore().appendEvents([...request('r1'), companionData(2, update.id, 3_300, update, 'r1')]);

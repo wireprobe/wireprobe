@@ -450,6 +450,9 @@ test("the Harbor master's job and mail show as server effects on the request tha
       ['notify', 'mail', 'App\\Mail\\ArrivalNotice'],
     ] as const) {
       await panel.locator('[data-wp-row]', { hasText: call }).first().click();
+      // Overview counts it on the server line ("1 job", "1 mail").
+      await panel.locator('[data-wp-request-tab="overview"]').click();
+      await expect(panel.locator('[data-wp-digest-server]')).toContainText(`1 ${type}`);
       await panel.locator('[data-wp-request-tab="server"]').click();
       await expect(effects).toContainText(type);
       await expect(effects).toContainText(name);
