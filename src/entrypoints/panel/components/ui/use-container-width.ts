@@ -13,8 +13,17 @@ import { onBeforeUnmount, ref, type Ref } from 'vue';
 
 /** Below this, master-detail stacks instead of shrinking into unusability. */
 export const NARROW_WIDTH = 560;
-/** Below this, the header keeps only its glyph, dot and tabs. */
-export const COMPACT_HEADER_WIDTH = 720;
+/**
+ * The header strip's steps (M6.6), as the main tabs gained icons: below
+ * COMPACT the brand word and the status text move to tooltips; below
+ * ICON_TABS inactive tabs keep only their icon (label and count in the
+ * tooltip and the accessible name) and Mask values becomes its eye; below
+ * TINY the active tab drops its count and the theme switch is one button.
+ * All six tabs stay on screen at every step — no sideways scroll.
+ */
+export const COMPACT_HEADER_WIDTH = 1130;
+export const ICON_TABS_WIDTH = 970;
+export const TINY_HEADER_WIDTH = 420;
 /**
  * A detail pane carries a side rail ONLY above this width. Below it the
  * rail's sections join the single column at full width, so the pane's height

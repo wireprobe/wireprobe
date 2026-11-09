@@ -21,9 +21,11 @@ import WpButton from './components/ui/WpButton.vue';
 import WpIcon from './components/ui/WpIcon.vue';
 import {
   COMPACT_HEADER_WIDTH,
-  NARROW_WIDTH,
+  ICON_TABS_WIDTH,
+  TINY_HEADER_WIDTH,
   useContainerWidth,
 } from './components/ui/use-container-width';
+import type { IconName } from './components/ui/icons';
 import { highlights, panel, watched } from './port';
 import { useCommandsStore } from './stores/commands';
 import { useConnectionStore } from './stores/connection';
@@ -50,9 +52,26 @@ const ui = useUiStore();
 // docked to the bottom and 400px docked to the side.
 const { width: shellWidth, bind: bindShell } = useContainerWidth();
 const compactHeader = computed(() => shellWidth.value < COMPACT_HEADER_WIDTH);
-const narrowHeader = computed(() => shellWidth.value < NARROW_WIDTH);
+const iconTabs = computed(() => shellWidth.value < ICON_TABS_WIDTH);
+const tinyHeader = computed(() => shellWidth.value < TINY_HEADER_WIDTH);
+
+/** Each main tab's icon (M6.6, decision E). Timeline takes `clock`: `timing`
+ * is the Server tab's Performance icon, in the server tint. */
+const TAB_ICON: Record<PanelTab, IconName> = {
+  components: 'component',
+  events: 'event',
+  timeline: 'clock',
+  requests: 'exchange',
+  server: 'server',
+  diagnostics: 'info',
+};
+/** A tab's name for its tooltip and accessible name when only its icon shows. */
+const tabName = (id: PanelTab, label: string): string =>
+  isLocked(id) ? `${label}, locked` : counts.value[id] > 0 ? `${label}, ${counts.value[id]}` : label;
 
 // --- connection presentation ----------------------------------------------
+
+const currentTheme = computed(() => ui.prefs.themeOverride ?? ui.theme);
 
 const statusLabel = computed(() => {
   if (connection.syncing) return 'Syncing…';
@@ -319,7 +338,7 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
           <span v-if="tab.id === 'diagnostics'" class="my-1.5 mx-1 w-px bg-border-subtle" />
           <button
             type="button"
-            class="wp-focus wp-focus-app wp-transition flex shrink-0 cursor-default items-center gap-1.5 px-[11px] text-body"
+            class="wp-focus wp-focus-app wp-transition flex shrink-0 cursor-default items-center gap-1.5 px-2 text-body"
             :class="[
               ui.activeTab === tab.id
                 ? 'text-accent-text shadow-[inset_0_-2px_0_var(--color-accent)]'
@@ -328,18 +347,25 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
                   : 'text-text-secondary hover:text-text-primary',
             ]"
             :aria-current="ui.activeTab === tab.id ? 'page' : undefined"
+            :title="iconTabs && ui.activeTab !== tab.id ? tabName(tab.id, tab.label) : undefined"
             :data-wp-tab="tab.id"
             @click="ui.setTab(tab.id)"
           >
-            {{ tab.label }}
+            <WpIcon :name="TAB_ICON[tab.id]" :size="13" />
+            <!-- Icon-only, the label stays as the button's text for readers and tests. -->
+            <span :class="iconTabs && ui.activeTab !== tab.id ? 'sr-only' : ''">{{ tab.label }}</span>
             <WpIcon
               v-if="isLocked(tab.id)"
               name="lock"
-              :size="11"
+              :size="iconTabs && ui.activeTab !== tab.id ? 9 : 11"
               :class="ui.activeTab === tab.id ? 'text-accent-text' : 'text-text-muted'"
               data-wp-tab-locked
             />
-            <CountBadge v-else :count="counts[tab.id]" :active="ui.activeTab === tab.id" />
+            <CountBadge
+              v-else-if="!(iconTabs && ui.activeTab !== tab.id) && !(tinyHeader && ui.activeTab === tab.id)"
+              :count="counts[tab.id]"
+              :active="ui.activeTab === tab.id"
+            />
           </button>
           <span v-if="index === -1" />
         </template>
@@ -354,9 +380,17 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
           <PulseDot tone="bg-accent" :size="6" pulse />
           <template v-if="!compactHeader">auto-refreshing </template>{{ ui.autoRefreshing.length }}
         </span>
-        <MaskToggle :compact="narrowHeader" />
+        <MaskToggle :compact="iconTabs" />
+        <WpButton
+          v-if="!ui.themeFollowsDevtools && tinyHeader"
+          variant="secondary"
+          :title="`Panel theme: ${currentTheme} — switch`"
+          data-wp-theme-button
+          @click="ui.setThemeOverride(currentTheme === 'light' ? 'dark' : 'light')"
+          >{{ currentTheme === 'light' ? 'Light' : 'Dark' }}</WpButton
+        >
         <SegmentedControl
-          v-if="!ui.themeFollowsDevtools"
+          v-else-if="!ui.themeFollowsDevtools"
           label="Panel theme"
           :model-value="ui.prefs.themeOverride ?? ui.theme"
           :options="[

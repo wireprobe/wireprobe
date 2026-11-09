@@ -202,7 +202,7 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
         <div class="min-h-0 flex-1 overflow-auto" @keydown="nav.onKeydown">
           <EmptyState
             v-if="rows.length === 0"
-            icon="layers"
+            icon="exchange"
             title="No requests yet"
             body="Each update the page sends appears here with what it called, its sizes, timing and per-component detail."
           />
@@ -263,7 +263,7 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
     <template #detail>
       <EmptyState
         v-if="!selected"
-        icon="layers"
+        icon="exchange"
         title="Select a request"
         body="Pick a request to see what it sent, what changed, what the server did and what came back."
       />
