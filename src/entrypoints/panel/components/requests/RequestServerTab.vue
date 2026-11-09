@@ -14,7 +14,7 @@ import type { QuerySummary } from '../../viewmodel/request-detail';
 import { ms2, signedBytes } from '../../viewmodel/server';
 import PhaseTable from '../server/PhaseTable.vue';
 import WpIcon from '../ui/WpIcon.vue';
-import ComponentHeading from './ComponentHeading.vue';
+import ComponentHeading from '../ui/ComponentHeading.vue';
 import { RAIL_BESIDE_WIDTH, useContainerWidth } from '../ui/use-container-width';
 import type { IconName } from '../ui/icons';
 

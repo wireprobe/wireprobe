@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
- * The one heading every Requests sub-tab opens a component with (M6.5): the
- * component icon, its name and short id, then what this sub-tab says about it
- * (`what`), and its facts on the right. The same row in Overview, Changes,
- * Server and Response, so moving between sub-tabs never changes the frame.
+ * The one heading a component opens with, wherever the panel shows one (M6.5,
+ * shared since M6.6): the component icon, its name and short id, then what
+ * this view says about it (`what`), and its facts on the right. The same row
+ * in every tab, so moving between views never changes how a component reads.
  * Every heading sits on the same band (`surface-band`), so a heading always
  * stands apart from the value boxes under it.
  */
 import { shortId } from '../../viewmodel/format';
-import WpIcon from '../ui/WpIcon.vue';
+import WpIcon from './WpIcon.vue';
 
 withDefaults(defineProps<{ name: string | null; id?: string | null; what?: string }>(), {
   id: null,

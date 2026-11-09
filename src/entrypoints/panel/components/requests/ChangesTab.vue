@@ -21,7 +21,7 @@ import {
 import type { DiffKind } from '../../viewmodel/requests';
 import MaskGlyph from '../ui/MaskGlyph.vue';
 import WpIcon from '../ui/WpIcon.vue';
-import ComponentHeading from './ComponentHeading.vue';
+import ComponentHeading from '../ui/ComponentHeading.vue';
 import { useContainerWidth } from '../ui/use-container-width';
 
 const props = defineProps<{ requestId: string; changes: ComponentChanges[]; masked: boolean }>();

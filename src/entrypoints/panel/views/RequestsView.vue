@@ -29,7 +29,7 @@ import EnvBanner from '../components/server/EnvBanner.vue';
 import ChangesTab from '../components/requests/ChangesTab.vue';
 import OverviewTab from '../components/requests/OverviewTab.vue';
 import RequestServerTab from '../components/requests/RequestServerTab.vue';
-import RequestSubTabs, { type RequestSubTab } from '../components/requests/RequestSubTabs.vue';
+import SubTabs, { type SubTab } from '../components/ui/SubTabs.vue';
 import ResponseTab from '../components/requests/ResponseTab.vue';
 import { useMirrorStore } from '../stores/mirror';
 import { useUiStore, type RequestDetailTab } from '../stores/ui';
@@ -136,10 +136,10 @@ const htmlBytes = computed(() => {
   return total > 0 ? total : null;
 });
 
-const tabs = computed((): RequestSubTab[] => {
+const tabs = computed((): SubTab<RequestDetailTab>[] => {
   const row = selected.value;
   const waiting = !row?.terminal || row.terminal.type !== 'request:success';
-  const list: RequestSubTab[] = [
+  const list: SubTab<RequestDetailTab>[] = [
     { id: 'overview', label: 'Overview', icon: 'exchange', count: String(row?.start?.entries.length ?? 0) },
     { id: 'changes', label: 'Changes', icon: 'diff', waiting, ...(waiting ? {} : { diff: changeCounts(changes.value) }) },
   ];
@@ -313,7 +313,7 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
         >
           <WpIcon name="eyeoff" :size="12" />Values masked<span class="text-text-secondary">· names, paths and sizes still shown</span>
         </div>
-        <RequestSubTabs :tabs="tabs" :model-value="tab" @update:model-value="ui.setRequestDetailTab($event)" />
+        <SubTabs :tabs="tabs" :model-value="tab" label="Request detail" name="request" @update:model-value="ui.setRequestDetailTab($event)" />
 
         <div class="flex min-h-0 flex-1 flex-col" role="tabpanel">
           <OverviewTab

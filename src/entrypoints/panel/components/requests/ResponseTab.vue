@@ -15,7 +15,7 @@ import type { RequestRow } from '../../viewmodel/requests';
 import CopyButton from '../ui/CopyButton.vue';
 import MaskGlyph from '../ui/MaskGlyph.vue';
 import WpIcon from '../ui/WpIcon.vue';
-import ComponentHeading from './ComponentHeading.vue';
+import ComponentHeading from '../ui/ComponentHeading.vue';
 
 const props = defineProps<{ row: RequestRow; masked: boolean }>();
 

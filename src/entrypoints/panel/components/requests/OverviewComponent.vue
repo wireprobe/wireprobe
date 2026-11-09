@@ -24,7 +24,7 @@ import StateNode from '../StateNode.vue';
 import MaskedText from '../ui/MaskedText.vue';
 import WpIcon from '../ui/WpIcon.vue';
 import type { IconName } from '../ui/icons';
-import ComponentHeading from './ComponentHeading.vue';
+import ComponentHeading from '../ui/ComponentHeading.vue';
 import type { RequestDetailTab } from '../../stores/ui';
 
 const props = defineProps<{

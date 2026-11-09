@@ -1,50 +1,52 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends string">
 /**
- * The Requests detail's sub-tabs (M6.5, outcome B modernized): the Server
- * tab's strip, each tab with its icon and a count. Changes counts in the diff
- * colours (`~4 +1`); a tab with nothing to show yet (a pending request) is
- * dimmed with no count. Below 400 px of pane the strip becomes one select
- * that keeps the current tab's icon.
+ * A detail's sub-tabs (M6.5 outcome B modernized; shared since M6.6): each tab
+ * with its icon and a count. A diff count reads in the diff colours
+ * (`~4 +1`); a tab with nothing to show yet is dimmed with no count. Below
+ * 400 px of pane the strip becomes one select that keeps the current tab's
+ * icon.
+ *
+ * `name` keeps each detail's selectors its own: `data-wp-<name>-tabs` on the
+ * strip, `data-wp-<name>-tab="<id>"` on a tab, `data-wp-<name>-tab-select`
+ * on the narrow select.
  */
 import { computed } from 'vue';
-import type { RequestDetailTab } from '../../stores/ui';
-import type { IconName } from '../ui/icons';
-import WpIcon from '../ui/WpIcon.vue';
-import { useContainerWidth } from '../ui/use-container-width';
+import type { IconName } from './icons';
+import WpIcon from './WpIcon.vue';
+import { useContainerWidth } from './use-container-width';
 
-export interface RequestSubTab {
-  id: RequestDetailTab;
+export interface SubTab<Id extends string = string> {
+  id: Id;
   label: string;
   icon: IconName;
   /** A kind tint for the icon (`text-kind-server`), or none. */
   tone?: string;
   count?: string | null;
   diff?: { changed: number; added: number; removed: number };
-  /** Nothing to show yet (no response). */
+  /** Nothing to show yet. */
   waiting?: boolean;
 }
 
-const props = defineProps<{ tabs: RequestSubTab[]; modelValue: RequestDetailTab }>();
-const emit = defineEmits<{ 'update:modelValue': [RequestDetailTab] }>();
+const props = defineProps<{ tabs: SubTab<T>[]; modelValue: T; label: string; name: string }>();
+const emit = defineEmits<{ 'update:modelValue': [T] }>();
 
 const SELECT_BELOW = 400;
 const { width, bind } = useContainerWidth();
 const narrow = computed(() => width.value < SELECT_BELOW);
 const current = computed(() => props.tabs.find((tab) => tab.id === props.modelValue) ?? props.tabs[0]);
 
+const stripAttr = computed(() => ({ [`data-wp-${props.name}-tabs`]: '' }));
+const tabAttr = (id: T) => ({ [`data-wp-${props.name}-tab`]: id });
+const selectAttr = computed(() => ({ [`data-wp-${props.name}-tab-select`]: '' }));
+
 function onSelect(event: Event): void {
-  emit('update:modelValue', (event.target as HTMLSelectElement).value as RequestDetailTab);
+  emit('update:modelValue', (event.target as HTMLSelectElement).value as T);
 }
 </script>
 
 <template>
-  <div :ref="(el) => bind(el as Element | null)" class="shrink-0 border-b border-border-subtle" data-wp-request-tabs>
-    <div
-      v-if="!narrow"
-      class="flex h-7 items-stretch gap-4 px-3"
-      role="tablist"
-      aria-label="Request detail"
-    >
+  <div :ref="(el) => bind(el as Element | null)" class="shrink-0 border-b border-border-subtle" v-bind="stripAttr">
+    <div v-if="!narrow" class="flex h-7 items-stretch gap-4 px-3" role="tablist" :aria-label="label">
       <button
         v-for="tab in tabs"
         :key="tab.id"
@@ -59,7 +61,7 @@ function onSelect(event: Event): void {
               : 'text-text-secondary hover:text-text-primary'
         "
         :aria-selected="modelValue === tab.id"
-        :data-wp-request-tab="tab.id"
+        v-bind="tabAttr(tab.id)"
         @click="emit('update:modelValue', tab.id)"
       >
         <WpIcon :name="tab.icon" :size="13" :class="tab.tone" />
@@ -77,11 +79,11 @@ function onSelect(event: Event): void {
     </div>
     <label v-else class="flex h-7 items-center gap-2 px-2 text-small">
       <WpIcon v-if="current" :name="current.icon" :size="13" :class="current.tone" />
-      <span class="sr-only">Request detail</span>
+      <span class="sr-only">{{ label }}</span>
       <select
         class="wp-focus min-w-0 flex-1 rounded-control border border-border-strong bg-surface-panel px-1 text-small text-text-primary"
         :value="modelValue"
-        data-wp-request-tab-select
+        v-bind="selectAttr"
         @change="onSelect"
       >
         <option v-for="tab in tabs" :key="tab.id" :value="tab.id">
