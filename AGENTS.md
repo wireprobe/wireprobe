@@ -32,7 +32,8 @@ pnpm install
 pnpm dev            # WXT dev mode (Chrome), HMR for panel
 pnpm build          # production build: chrome + firefox outputs
 pnpm test           # Vitest unit tests
-pnpm e2e            # Playwright, native on host, against the demo container (requires scripts/demo up)
+pnpm e2e            # Playwright, native on host, against the demo container (requires scripts/demo up);
+                    # Chrome runs under Xvfb, off the desktop — E2E_HEADED=1 to watch it
 # load the built extension into a real browser, against a running demo:
 pnpm run:chrome     # Chrome  + the v3 demo    (scripts/run-extension chrome v3)
 pnpm run:chrome:v4  # Chrome  + the v4 demo

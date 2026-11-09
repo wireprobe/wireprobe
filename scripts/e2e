@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Runs the Playwright suite. The extension lane needs a headed Chrome (an
+# unpacked extension does not load headless), so by default it gets a virtual
+# display from Xvfb and the windows never reach the desktop — the same way CI
+# runs it. E2E_HEADED=1 runs on the current display instead, to watch a run.
+#
+#   scripts/e2e [playwright args…]     e.g. scripts/e2e --project=extension
+#   E2E_HEADED=1 scripts/e2e …
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+# `pnpm e2e -- --project=x` hands the `--` through; Playwright does not want it.
+if [[ "${1:-}" == "--" ]]; then shift; fi
+
+run=(pnpm --filter wireprobe-e2e exec playwright test "$@")
+
+if [[ "${E2E_HEADED:-}" == "1" ]]; then
+  exec "${run[@]}"
+fi
+
+if ! command -v xvfb-run >/dev/null 2>&1; then
+  echo "scripts/e2e: xvfb-run not found — install Xvfb (Debian/Ubuntu: apt install xvfb)," >&2
+  echo "or run on the current display with E2E_HEADED=1." >&2
+  exit 1
+fi
+
+exec xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" "${run[@]}"

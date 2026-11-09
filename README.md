@@ -47,7 +47,9 @@ DEMO_PORT=8081 DEMO_LIVEWIRE=4 pnpm e2e  # ... against the v4 demo
 ```
 
 Playwright runs natively on the host against the demo container, so bring the
-matching demo up first. Both lanes run in CI.
+matching demo up first. The extension needs a headed Chrome, which runs on a
+virtual display (Xvfb) so no window reaches the desktop; `E2E_HEADED=1 pnpm e2e`
+runs it on the current display instead, to watch. Both lanes run in CI.
 
 ## License
 
