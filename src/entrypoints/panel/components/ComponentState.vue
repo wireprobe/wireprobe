@@ -29,7 +29,7 @@ import { attachValidation, latestValidation } from '../viewmodel/validation';
 import { isNonLocalEnv } from '../viewmodel/server';
 import IconButton from './ui/IconButton.vue';
 import SearchField from './ui/SearchField.vue';
-import SectionHeader from './ui/SectionHeader.vue';
+import MaskTag from './ui/MaskTag.vue';
 
 const props = defineProps<{
   component: ComponentSnapshot;
@@ -73,7 +73,14 @@ const meta = computed(
 
 <template>
   <EnvBanner v-if="validation && isNonLocalEnv(serverEnv)" :env="serverEnv" />
-  <SectionHeader title="State" :meta="meta" :masked="ui.prefs.maskValues">
+  <!-- The State tab's toolbar (M6.6): the tab names the view, so the row
+       carries only its facts and its controls. -->
+  <div
+    class="flex min-h-7 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border-subtle px-3 py-1"
+    data-wp-state-toolbar
+  >
+    <span class="text-micro tabular-nums text-text-muted">{{ meta }}</span>
+    <MaskTag v-if="ui.prefs.maskValues" />
     <span
       v-if="validation"
       class="shrink-0 text-micro text-status-error-text"
@@ -119,8 +126,9 @@ const meta = computed(
         label="What keeps these values current"
         @click="ui.toggleStateExplainer()"
       />
+      <slot name="toolbar-end" />
     </span>
-  </SectionHeader>
+  </div>
 
   <div class="min-h-0 flex-1 overflow-auto py-1 pl-2">
     <!-- What freshness DEPENDS ON — never a claim about the value on screen.

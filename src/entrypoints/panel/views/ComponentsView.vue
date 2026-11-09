@@ -18,10 +18,10 @@ import CopyButton from '../components/ui/CopyButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import IconButton from '../components/ui/IconButton.vue';
 import SearchField from '../components/ui/SearchField.vue';
-import SectionHeader from '../components/ui/SectionHeader.vue';
+import ComponentHeading from '../components/ui/ComponentHeading.vue';
+import SubTabs, { type SubTab } from '../components/ui/SubTabs.vue';
 import { maskJson } from '../viewmodel/mask';
 import SplitPane from '../components/ui/SplitPane.vue';
-import StackedSplit from '../components/ui/StackedSplit.vue';
 import TextInput from '../components/ui/TextInput.vue';
 import WpButton from '../components/ui/WpButton.vue';
 import WpIcon from '../components/ui/WpIcon.vue';
@@ -32,11 +32,11 @@ import { highlights, panel } from '../port';
 import { useCommandsStore } from '../stores/commands';
 import { useConnectionStore } from '../stores/connection';
 import { useMirrorStore } from '../stores/mirror';
-import { useUiStore } from '../stores/ui';
+import { useUiStore, type ComponentDetailTab } from '../stores/ui';
 import { canDispatchCommands, parseCallParams } from '../viewmodel/editing';
 import { deriveUncommitted } from '../viewmodel/uncommitted';
 import { shortId } from '../viewmodel/format';
-import { NARROW_WIDTH, useContainerWidth } from '../components/ui/use-container-width';
+import { useContainerWidth } from '../components/ui/use-container-width';
 import { useListNav } from '../components/ui/use-list-nav';
 import { collapseTree, filterTree, flattenTree, hasChildren } from '../viewmodel/tree';
 
@@ -52,7 +52,12 @@ const connection = useConnectionStore();
 // narrower than it was: since M5.2 it carries only the call form, because
 // Alpine scopes moved into the main column where their selectors are legible.
 const { width: detailWidth, bind: bindDetail } = useContainerWidth();
-const stackRail = computed(() => detailWidth.value < NARROW_WIDTH);
+/** Below this, the heading's actions keep their icons and the full id gives way to the short one. */
+const COMPACT_HEADING_WIDTH = 900;
+const compactHeading = computed(() => detailWidth.value > 0 && detailWidth.value < COMPACT_HEADING_WIDTH);
+/** A docked-side detail: the root-element descriptor leaves the heading, the call bar takes two lines. */
+const NARROW_DETAIL_WIDTH = 600;
+const narrowDetail = computed(() => detailWidth.value > 0 && detailWidth.value < NARROW_DETAIL_WIDTH);
 
 interface CallDraft {
   method: string;
@@ -139,6 +144,22 @@ const uncommitted = computed(() =>
 );
 
 const canDispatch = computed(() => canDispatchCommands(connection.status, connection.syncing));
+
+/** The detail's views; Alpine only when the component has scopes. */
+const detailTabs = computed((): SubTab<ComponentDetailTab>[] => {
+  const component = selected.value;
+  if (component === null) return [];
+  const tabs: SubTab<ComponentDetailTab>[] = [
+    { id: 'state', label: 'State', icon: 'state', count: String(Object.keys(component.state).length) },
+  ];
+  if (component.alpine && component.alpine.count > 0) {
+    tabs.push({ id: 'alpine', label: 'Alpine scopes', icon: 'scope', count: String(component.alpine.count) });
+  }
+  return tabs;
+});
+const detailTab = computed((): ComponentDetailTab =>
+  detailTabs.value.some((tab) => tab.id === ui.componentDetailTab) ? ui.componentDetailTab : 'state',
+);
 
 const stateJson = computed(() => {
   if (!selected.value) return '';
@@ -322,6 +343,14 @@ function callMethod(): void {
         </div>
       </div>
 
+      <!-- Columns, as every list in the panel (M6.6 outcome A). -->
+      <div
+        v-if="rows.length > 0"
+        class="flex h-5.5 shrink-0 items-center gap-1.5 border-b border-border-subtle pr-2 pl-[44px] text-micro font-semibold tracking-[0.06em] text-text-muted uppercase"
+        data-wp-components-columns
+      >
+        <span class="flex-1">Component</span><span>Id</span>
+      </div>
       <div
         class="min-h-0 flex-1 overflow-auto"
         @pointerleave="ui.setHovered(null)"
@@ -329,7 +358,7 @@ function callMethod(): void {
       >
         <EmptyState
           v-if="mirror.components.length === 0"
-          icon="corners"
+          icon="component"
           title="No Livewire components found"
           :body="emptyBody"
           :link-label="unregisteredRoots > 0 ? 'Troubleshooting' : 'Getting started'"
@@ -368,6 +397,7 @@ function callMethod(): void {
             <WpIcon :name="ui.isComponentCollapsed(row.component.id) ? 'cr' : 'cd'" :size="12" />
           </span>
           <span v-else class="w-3 shrink-0" />
+          <WpIcon name="component" :size="12" class="shrink-0 text-text-muted" />
           <span class="wp-truncate">{{ row.component.name }}</span>
           <WpIcon
             v-if="ui.hoveredComponentId === row.component.id"
@@ -386,42 +416,49 @@ function callMethod(): void {
     <template #detail>
       <EmptyState
         v-if="!selected"
-        icon="corners"
+        icon="component"
         title="Select a component"
         body="Pick a component on the left to inspect its live state, call its methods, and highlight it on the page."
       />
-      <template v-else>
-        <div class="shrink-0 border-b border-border-subtle px-2.5 py-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="wp-truncate font-mono text-emphasis font-semibold">{{ selected.name }}</span>
+      <div v-else :ref="(el) => bindDetail(el as Element | null)" class="flex min-h-0 flex-1 flex-col">
+        <!-- The shared component heading (M6.6 outcome A): the component reads
+             the same here as in Requests and Server. Its actions sit in the
+             heading's end slot; a narrow detail keeps their icons and moves the
+             words to the tooltip, except Auto-refresh, which is a mode. -->
+        <ComponentHeading :name="selected.name" data-wp-component-detail-heading>
+          <template #facts>
             <CopyButton :value="selected.name" label="Copy component name" />
+            <span class="wp-truncate font-mono text-micro text-text-muted" :title="selected.id">{{
+              compactHeading ? shortId(selected.id) : selected.id
+            }}</span>
+            <CopyButton :value="selected.id" label="Copy component id" />
+            <span v-if="!compactHeading" class="text-micro text-text-muted">· client state</span>
             <span
-              v-if="selected.descriptor"
-              class="rounded-badge bg-surface-inset px-1.5 font-mono text-micro text-text-secondary"
+              v-if="selected.descriptor && !narrowDetail"
+              class="wp-truncate rounded-badge bg-surface-inset px-1.5 font-mono text-micro text-text-secondary"
+              title="The component's root element"
               >{{ selected.descriptor }}</span
             >
-
-            <span
-              class="ml-auto flex flex-wrap items-center gap-1"
-              role="group"
-              aria-label="Component actions"
-            >
+          </template>
+          <template #end>
+            <span class="flex shrink-0 items-center gap-1" role="group" aria-label="Component actions">
               <WpButton
                 variant="ghost"
                 :disabled="!canDispatch"
                 title="Re-render on the server — this SENDS any uncommitted changes"
                 @click="refreshComponent"
               >
-                <WpIcon name="refresh" :size="13" />Refresh
+                <WpIcon name="refresh" :size="13" /><span :class="compactHeading ? 'sr-only' : ''">Refresh</span>
               </WpButton>
-              <WpButton variant="ghost" @click="locate">
-                <WpIcon name="locate" :size="13" />Locate
+              <WpButton variant="ghost" title="Scroll the page to this component and flash it" @click="locate">
+                <WpIcon name="locate" :size="13" /><span :class="compactHeading ? 'sr-only' : ''">Locate</span>
               </WpButton>
               <WpButton
                 :variant="ui.pinnedHighlightId === selected.id ? 'primary' : 'secondary'"
+                title="Keep this component outlined on the page"
                 @click="ui.togglePinnedHighlight(selected.id)"
               >
-                <WpIcon name="corners" :size="13" />Highlight
+                <WpIcon name="corners" :size="13" /><span :class="compactHeading ? 'sr-only' : ''">Highlight</span>
               </WpButton>
               <WpButton
                 :variant="isAutoRefreshing ? 'primary' : 'secondary'"
@@ -436,147 +473,115 @@ function callMethod(): void {
                 Auto-refresh
               </WpButton>
             </span>
-          </div>
+          </template>
+        </ComponentHeading>
 
-          <div class="mt-1 flex flex-wrap items-center gap-2">
-            <span class="wp-truncate font-mono text-micro text-text-muted">{{ selected.id }}</span>
-            <CopyButton :value="selected.id" label="Copy component id" />
-            <CopyButton
-              :value="stateJson"
-              :label="ui.prefs.maskValues ? 'Copy state JSON as shown, values masked' : 'Copy state JSON'"
-              :text="ui.prefs.maskValues ? 'Copy state JSON — as shown, masked' : 'Copy state JSON'"
-            />
-          </div>
-
-          <p
-            v-if="refusedAtCap"
-            class="mt-1.5 flex items-start gap-1 text-micro leading-[1.4] text-status-warning-text"
-          >
-            <WpIcon name="warn" :size="10" class="mt-0.5" />
-            At the cap — {{ MAX_CONCURRENT }} components already auto-refreshing. Turn one off
-            first.
-          </p>
-        </div>
-
-        <div
-          :ref="(el) => bindDetail(el as Element | null)"
-          class="flex min-h-0 flex-1"
-          :class="stackRail ? 'flex-col overflow-auto' : ''"
+        <p
+          v-if="refusedAtCap"
+          class="flex shrink-0 items-start gap-1 border-b border-border-subtle px-3 py-1 text-micro leading-[1.4] text-status-warning-text"
         >
-          <!-- State over Alpine scopes, sharing the column's height through a
-               divider the reader sets. Both want the full width: a Livewire
-               property path and an Alpine element selector are both long, and
-               neither reads in a 330px rail. Below a container-height
-               threshold the split becomes one scroll — see StackedSplit. -->
-          <StackedSplit
-            v-if="selected.alpine && selected.alpine.count > 0"
-            class="min-w-0 flex-1"
-            label="the state and Alpine panes"
-            :model-value="ui.prefs.splitComponentState"
-            :collapsed="ui.prefs.alpineCollapsed"
-            :force-stacked="stackRail"
-            @update:model-value="ui.setSplit('splitComponentState', $event)"
-          >
-            <template #top>
-              <section class="flex min-h-0 min-w-0 flex-1 flex-col">
-                <ComponentState :component="selected" :uncommitted="uncommitted" />
-              </section>
+          <WpIcon name="warn" :size="10" class="mt-0.5" />
+          At the cap — {{ MAX_CONCURRENT }} components already auto-refreshing. Turn one off first.
+        </p>
+
+        <!-- State and Alpine scopes as sub-tabs: each gets the whole pane. The
+             Alpine tab exists only when the component has scopes — absence is
+             not an empty state to show (M4 §6f). -->
+        <SubTabs
+          :tabs="detailTabs"
+          :model-value="detailTab"
+          label="Component detail"
+          name="component"
+          @update:model-value="ui.setComponentDetailTab($event)"
+        />
+
+        <section v-if="detailTab === 'state'" class="flex min-h-0 min-w-0 flex-1 flex-col" role="tabpanel">
+          <ComponentState :component="selected" :uncommitted="uncommitted">
+            <template #toolbar-end>
+              <span class="mx-0.5 h-4 w-px bg-border-subtle" />
+              <CopyButton
+                :value="stateJson"
+                :label="ui.prefs.maskValues ? 'Copy state JSON as shown, values masked' : 'Copy state JSON'"
+                :text="ui.prefs.maskValues ? 'Copy state JSON — as shown, masked' : 'Copy state JSON'"
+              />
             </template>
-            <template #bottom>
-              <AlpineScopes :component-id="selected.id" :forest="selected.alpine" />
-            </template>
-          </StackedSplit>
+          </ComponentState>
+        </section>
+        <section v-else-if="selected.alpine" class="flex min-h-0 min-w-0 flex-1 flex-col" role="tabpanel">
+          <AlpineScopes :component-id="selected.id" :forest="selected.alpine" />
+        </section>
 
-          <!-- No Alpine on this component: absence is not an empty state to
-               display (M4 §6f), so State simply takes the whole column. -->
-          <section v-else class="flex min-h-0 min-w-0 flex-1 flex-col">
-            <ComponentState :component="selected" :uncommitted="uncommitted" />
-          </section>
-
-          <aside
-            class="flex flex-col"
-            :class="
-              stackRail
-                ? 'w-full shrink-0 border-t border-border-subtle'
-                : 'w-[260px] shrink-0 border-l border-border-subtle'
-            "
-          >
-            <SectionHeader title="Call a method" />
-            <div class="shrink-0 px-2.5 py-2" role="group" aria-label="Custom method call">
-              <div class="flex items-end gap-1.5">
-                <TextInput
-                  v-model="activeMethod"
-                  name="method"
-                  label="Method name"
-                  placeholder="save"
-                  :demoted="!canDispatch"
-                />
-                <TextInput
-                  v-model="activeParamsText"
-                  name="params"
-                  label="Parameters, a JSON array"
-                  placeholder="[]"
-                  :invalid="activeCallError !== null"
-                  :demoted="!canDispatch"
-                  @submit="callMethod"
-                />
-                <WpButton variant="primary" :disabled="!canDispatch" @click="callMethod"
-                  >Call</WpButton
-                >
-              </div>
-              <p class="mt-1.5 text-micro text-text-muted">
-                Params: a JSON array — one entry per argument.
-              </p>
-              <p
-                v-if="activeCallError"
-                class="mt-1 flex items-center gap-1 text-micro text-status-error-text"
-              >
-                <WpIcon name="x" :size="10" />{{ activeCallError }}
-              </p>
-              <p
-                v-else-if="latestCustomCall?.status === 'pending'"
-                class="mt-1 flex items-center gap-1 text-micro italic text-text-muted"
-              >
-                <WpIcon name="clock" :size="10" class="text-status-pending-text" />calling…
-              </p>
-              <p
-                v-else-if="latestCustomCall?.status === 'error'"
-                class="mt-1 flex items-center gap-1 text-micro text-status-error-text"
-              >
-                <WpIcon name="x" :size="10" />{{ latestCustomCall.error }}
-              </p>
-              <p
-                v-else-if="latestCustomCall?.status === 'indeterminate'"
-                class="mt-1 flex items-center gap-1 text-micro text-text-muted"
-              >
-                <WpIcon name="quest" :size="10" class="text-status-neutral-text" />unconfirmed — the
-                call may not have run
-              </p>
-
-              <p
-                v-if="latestRefresh?.status === 'pending'"
-                class="mt-1 flex items-center gap-1 text-micro italic text-text-muted"
-              >
-                <WpIcon name="clock" :size="10" class="text-status-pending-text" />refreshing…
-              </p>
-              <p
-                v-else-if="latestRefresh?.status === 'error'"
-                class="mt-1 flex items-center gap-1 text-micro text-status-error-text"
-              >
-                <WpIcon name="x" :size="10" />{{ latestRefresh.error }}
-              </p>
-              <p
-                v-else-if="latestRefresh?.status === 'indeterminate'"
-                class="mt-1 flex items-center gap-1 text-micro text-text-muted"
-              >
-                <WpIcon name="quest" :size="10" class="text-status-neutral-text" />refresh
-                unconfirmed
-              </p>
-            </div>
-
-          </aside>
+        <!-- Call a method: an action bar at the foot of the detail, the same at
+             every width, so it stays at hand whichever view is open. Its outcome
+             lines sit just above it. -->
+        <div
+          class="shrink-0 border-t border-border-subtle bg-surface-raised px-3 py-1.5"
+          role="group"
+          aria-label="Custom method call"
+          data-wp-call-bar
+        >
+          <div class="flex flex-col gap-0.5 empty:hidden">
+            <p v-if="activeCallError" class="flex items-center gap-1 text-micro text-status-error-text">
+              <WpIcon name="x" :size="10" />{{ activeCallError }}
+            </p>
+            <p
+              v-else-if="latestCustomCall?.status === 'pending'"
+              class="flex items-center gap-1 text-micro italic text-text-muted"
+            >
+              <WpIcon name="clock" :size="10" class="text-status-pending-text" />calling…
+            </p>
+            <p v-else-if="latestCustomCall?.status === 'error'" class="flex items-center gap-1 text-micro text-status-error-text">
+              <WpIcon name="x" :size="10" />{{ latestCustomCall.error }}
+            </p>
+            <p
+              v-else-if="latestCustomCall?.status === 'indeterminate'"
+              class="flex items-center gap-1 text-micro text-text-muted"
+            >
+              <WpIcon name="quest" :size="10" class="text-status-neutral-text" />unconfirmed — the call may not
+              have run
+            </p>
+            <p v-if="latestRefresh?.status === 'pending'" class="flex items-center gap-1 text-micro italic text-text-muted">
+              <WpIcon name="clock" :size="10" class="text-status-pending-text" />refreshing…
+            </p>
+            <p v-else-if="latestRefresh?.status === 'error'" class="flex items-center gap-1 text-micro text-status-error-text">
+              <WpIcon name="x" :size="10" />{{ latestRefresh.error }}
+            </p>
+            <p
+              v-else-if="latestRefresh?.status === 'indeterminate'"
+              class="flex items-center gap-1 text-micro text-text-muted"
+            >
+              <WpIcon name="quest" :size="10" class="text-status-neutral-text" />refresh unconfirmed
+            </p>
+          </div>
+          <div class="flex flex-wrap items-end gap-x-2 gap-y-1">
+            <span class="flex h-6 items-center gap-1.5 text-micro font-semibold tracking-[0.08em] whitespace-nowrap text-text-muted uppercase"
+              ><WpIcon name="call" :size="12" class="text-kind-client" />Call a method</span
+            >
+            <span class="flex min-w-0 flex-1 items-end gap-1.5" :class="narrowDetail ? 'basis-full' : ''">
+              <TextInput
+                v-model="activeMethod"
+                name="method"
+                label="Method name"
+                placeholder="save"
+                :demoted="!canDispatch"
+              />
+              <TextInput
+                v-model="activeParamsText"
+                name="params"
+                label="Parameters, a JSON array"
+                placeholder="[]"
+                :invalid="activeCallError !== null"
+                :demoted="!canDispatch"
+                @submit="callMethod"
+              />
+              <WpButton variant="primary" :disabled="!canDispatch" @click="callMethod">Call</WpButton>
+            </span>
+            <span v-if="!compactHeading" class="flex h-6 items-center text-micro text-text-muted"
+              >Params: a JSON array — one entry per argument.</span
+            >
+          </div>
         </div>
-      </template>
+      </div>
     </template>
   </SplitPane>
 </template>

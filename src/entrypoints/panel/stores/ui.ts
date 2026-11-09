@@ -35,6 +35,8 @@ import type { PerformanceSort } from '../viewmodel/server';
  * execution order (`first_seq`), which puts a loop back among its neighbours. */
 export type QuerySort = 'time' | 'count' | 'order';
 export type ServerDetailTab = 'queries' | 'performance' | 'effects';
+/** The Components detail's views (M6.6 outcome A). Not a pref: like the other details' tabs. */
+export type ComponentDetailTab = 'state' | 'alpine';
 export type RequestDetailTab = 'overview' | 'changes' | 'server' | 'response';
 
 export type PanelTab = 'components' | 'events' | 'timeline' | 'requests' | 'server' | 'diagnostics';
@@ -79,6 +81,7 @@ export const useUiStore = defineStore('ui', {
     selectedChange: null as { request: string; component: string; property: string } | null,
     /** The Server detail's tab — this session only, never a pref. */
     serverDetailTab: 'queries' as ServerDetailTab,
+    componentDetailTab: 'state' as ComponentDetailTab,
     /** The query picked on the Queries tab, for the payload it was picked in. */
     selectedServerQuery: null as { payload: string; key: string } | null,
     /** The component picked on the Performance tab, for the payload it was picked in. */
@@ -203,6 +206,9 @@ export const useUiStore = defineStore('ui', {
       this.collapsedServerComponents = this.collapsedServerComponents.includes(componentId)
         ? this.collapsedServerComponents.filter((id) => id !== componentId)
         : [...this.collapsedServerComponents, componentId];
+    },
+    setComponentDetailTab(tab: ComponentDetailTab) {
+      this.componentDetailTab = tab;
     },
     setServerDetailTab(tab: ServerDetailTab) {
       this.serverDetailTab = tab;

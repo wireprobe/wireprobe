@@ -36,7 +36,7 @@ const snapshot = (alpine = true): ComponentSnapshot => ({
   } : {}),
 });
 
-async function render(component: ComponentSnapshot): Promise<{
+async function render(component: ComponentSnapshot, tab: 'state' | 'alpine' = 'state'): Promise<{
   text: () => string;
   buttons: () => HTMLButtonElement[];
   ui: ReturnType<typeof useUiStore>;
@@ -48,6 +48,8 @@ async function render(component: ComponentSnapshot): Promise<{
   useMirrorStore().components = [component];
   const ui = useUiStore();
   ui.select(component.id);
+  // Since M6.6 State and Alpine scopes are sub-tabs: the Alpine tests open theirs.
+  ui.setComponentDetailTab(tab);
   const target = document.createElement('div');
   const app = createApp(ComponentsView, { toggleAutoRefresh: () => {} });
   app.use(pinia);
@@ -104,7 +106,7 @@ describe('Components state filter', () => {
 
 describe('Components Alpine-in-context section', () => {
   it('renders the scope with its name, selector, binding and budget markers', async () => {
-    const rendered = await render(snapshot());
+    const rendered = await render(snapshot(), 'alpine');
     expect(rendered.text()).toContain('Alpine scopes');
     expect(rendered.text()).toContain('invoiceDetails'); // the x-data name
     expect(rendered.text()).toContain('div#scope'); // the element selector
@@ -115,7 +117,7 @@ describe('Components Alpine-in-context section', () => {
   });
 
   it('keeps the capture disclosures behind the info toggle — right, and read once', async () => {
-    const rendered = await render(snapshot());
+    const rendered = await render(snapshot(), 'alpine');
     expect(rendered.text()).not.toContain('getters run during capture');
 
     rendered.ui.toggleAlpineExplainer();
@@ -143,7 +145,7 @@ describe('Components Alpine-in-context section', () => {
     const rendered = await render({
       ...snapshot(false),
       alpine: { count: 2, degraded: 'none' as const, scopes: [parent, child] },
-    } as ComponentSnapshot);
+    } as ComponentSnapshot, 'alpine');
     expect(rendered.text()).toContain('invoiceClient');
     expect(rendered.text()).not.toContain('inherited from');
     rendered.unmount();
@@ -162,7 +164,7 @@ describe('Components Alpine-in-context section', () => {
     const rendered = await render({
       ...snapshot(false),
       alpine: { count: 2, degraded: 'partial' as const, scopes: [parent, child] },
-    } as ComponentSnapshot);
+    } as ComponentSnapshot, 'alpine');
     expect(rendered.text()).toContain('15 inherited from invoiceDetails');
     expect(rendered.text()).toContain('values were omitted');
     expect(rendered.text()).not.toContain('Show 15 inherited');
@@ -180,7 +182,7 @@ describe('Components Alpine-in-context section', () => {
       return true;
     };
     try {
-      const rendered = await render(snapshot());
+      const rendered = await render(snapshot(), 'alpine');
       // Locate is a command, so it is gated on a live connection like the rest.
       useConnectionStore().status = 'connected';
       await rendered.tick();
@@ -198,8 +200,41 @@ describe('Components Alpine-in-context section', () => {
   });
 
   it('renders no Alpine section at all when the optional field is absent', async () => {
-    const rendered = await render(snapshot(false));
+    const rendered = await render(snapshot(false), 'alpine');
     expect(rendered.text()).not.toContain('Alpine scopes');
     rendered.unmount();
+  });
+});
+
+describe('Components detail — the panel-wide frame (M6.6)', () => {
+  it('opens on the shared component heading, with its actions in the end slot', async () => {
+    const rendered = await render(snapshot());
+    const actions = rendered.buttons().find((b) => b.textContent?.trim() === 'Locate')!;
+    expect(actions.closest('[data-wp-component-detail-heading]')).not.toBeNull();
+    expect(actions.closest('[data-wp-component-detail-heading]')!.className).toContain('bg-surface-band');
+    expect(rendered.text()).toContain('Refresh');
+    expect(rendered.text()).toContain('Auto-refresh');
+    rendered.unmount();
+  });
+
+  it('offers State and Alpine scopes as sub-tabs, Alpine only when the component has scopes', async () => {
+    const withScopes = await render(snapshot());
+    const tabsWith = withScopes.buttons().filter((b) => b.hasAttribute('data-wp-component-tab'));
+    expect(tabsWith.map((b) => b.getAttribute('data-wp-component-tab'))).toEqual(['state', 'alpine']);
+    withScopes.unmount();
+
+    const without = await render(snapshot(false));
+    const tabsWithout = without.buttons().filter((b) => b.hasAttribute('data-wp-component-tab'));
+    expect(tabsWithout.map((b) => b.getAttribute('data-wp-component-tab'))).toEqual(['state']);
+    without.unmount();
+  });
+
+  it('keeps Call a method in the foot bar, whichever view is open', async () => {
+    for (const tab of ['state', 'alpine'] as const) {
+      const rendered = await render(snapshot(), tab);
+      expect(rendered.text()).toContain('Call a method');
+      expect(rendered.buttons().some((b) => b.textContent?.trim() === 'Call')).toBe(true);
+      rendered.unmount();
+    }
   });
 });
