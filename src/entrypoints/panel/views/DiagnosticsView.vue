@@ -9,14 +9,20 @@
  * It is also the one place the panel admits a degradation about itself: when
  * web storage is unavailable, UI preferences live in memory only and will not
  * survive a panel reopen. Saying so beats silently forgetting settings.
+ *
+ * M6.6 (outcome A): a summary line, section heads with icons, each section's
+ * rows in one inset box, columns at wide widths in DOM order, severity only on
+ * a value that is a problem, and a glyph per connection-log entry.
  */
 import { computed } from 'vue';
 import type { RuntimeCoverageKey } from '../../../protocol';
 import { DICTIONARY_RELEASES, resolveRuntimeRelease } from '../viewmodel/runtime-release';
 import CalloutBanner from '../components/ui/CalloutBanner.vue';
 import CopyButton from '../components/ui/CopyButton.vue';
-import PulseDot from '../components/ui/PulseDot.vue';
-import SectionHeader from '../components/ui/SectionHeader.vue';
+import DiagnosticsRow from '../components/DiagnosticsRow.vue';
+import WpIcon from '../components/ui/WpIcon.vue';
+import type { IconName } from '../components/ui/icons';
+import type { StatusTone } from '../components/ui/types';
 import EnvBanner from '../components/server/EnvBanner.vue';
 import { isNonLocalEnv } from '../viewmodel/server';
 import { useConnectionStore } from '../stores/connection';
@@ -186,6 +192,31 @@ const extensionRows = computed(() => [
   },
 ]);
 
+/** Layout classes shared by every section. */
+const HEAD = 'flex h-6.5 items-center gap-1.5 text-micro font-semibold tracking-[0.08em] text-text-muted uppercase';
+const META = 'ml-1 font-normal tracking-normal normal-case tabular-nums';
+const BOX = 'rounded-card bg-surface-inset px-2 py-1';
+
+/** Severity only where the value itself is a problem. */
+function companionTone(row: { label: string; value: string; note: string | null }): StatusTone | null {
+  if (row.label === 'contract') return row.note === 'accepted' ? null : 'error';
+  if (row.label === 'truncation') return row.value === 'none' ? null : 'warning';
+  if (row.label === 'caps hit' || row.label === 'not read') return 'warning';
+  return null;
+}
+
+/** What happened, by glyph; only the two failures carry a tone. */
+function logGlyph(text: string): { icon: IconName; tone: string } {
+  if (text.startsWith('synced')) return { icon: 'repeat', tone: 'text-text-muted' };
+  if (text.startsWith('session replaced') || text.startsWith('page reloaded')) return { icon: 'pageload', tone: 'text-text-muted' };
+  if (text.startsWith('page navigated')) return { icon: 'navigation', tone: 'text-text-muted' };
+  if (text.startsWith('manual retry')) return { icon: 'refresh', tone: 'text-text-muted' };
+  if (text.startsWith('background unresponsive')) return { icon: 'warn', tone: 'text-status-warning-text' };
+  if (text.startsWith('page inaccessible')) return { icon: 'x', tone: 'text-status-error-text' };
+  if (text.startsWith('Livewire v2')) return { icon: 'quest', tone: 'text-text-muted' };
+  return { icon: 'dot', tone: 'text-text-muted' };
+}
+
 const companionRows = computed(() =>
   companionDiagnostics(mirror.companion, { time: absoluteTime, bytes }),
 );
@@ -200,6 +231,7 @@ const rows = computed(() => [
     value: livewireVersion.value.value,
     note: livewireVersion.value.note,
     copy: null,
+    tone: mirror.livewireVersion === 'legacy' ? ('unsupported' as StatusTone) : null,
   },
   ...(livewireRelease.value === null
     ? []
@@ -228,6 +260,7 @@ const rows = computed(() => [
       mirror.scan === null ? '—' : `${mirror.scan.domRoots} / ${mirror.scan.registered}`,
     note: mirror.scan === null ? null : 'wire:id roots / registered',
     copy: null,
+    tone: mirror.scan !== null && mirror.scan.domRoots > mirror.scan.registered ? ('warning' as StatusTone) : null,
   },
   { label: 'buffered events', value: String(mirror.events.length), note: null, copy: null },
   { label: 'buffered size', value: bytes(mirror.eventBytes), note: null, copy: null },
@@ -242,119 +275,141 @@ const rows = computed(() => [
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col overflow-auto bg-surface-panel">
-    <SectionHeader title="Session" :meta="`${rows.length} entries`" />
-    <div class="px-2.5 py-1">
-      <div v-for="row in rows" :key="row.label" class="flex h-5.5 items-center gap-2">
-        <span class="w-[130px] shrink-0 text-small text-text-secondary">{{ row.label }}</span>
-        <span class="shrink-0 font-mono text-small tabular-nums">{{ row.value }}</span>
-        <span v-if="row.note" class="wp-truncate text-small text-text-muted">{{ row.note }}</span>
-        <CopyButton
-          v-if="row.copy"
-          :value="row.copy"
-          :label="`Copy ${row.label}`"
-          class="ml-auto"
-        />
-      </div>
-    </div>
-
-    <CalloutBanner v-if="!ui.prefsPersistent" tone="degraded" class="mx-2.5 mb-2">
-      Web storage is unavailable in this window, so panel preferences (split positions, filters,
-      timestamp format) apply for this session only.
-    </CalloutBanner>
-
-    <SectionHeader title="Extension" />
-    <div class="px-2.5 py-1">
-      <div v-for="row in extensionRows" :key="row.label" class="flex h-5.5 items-center gap-2">
-        <span class="w-[130px] shrink-0 text-small text-text-secondary">{{ row.label }}</span>
-        <span class="shrink-0 font-mono text-small tabular-nums">{{ row.value }}</span>
-        <span v-if="row.note" class="wp-truncate text-small text-text-muted">{{ row.note }}</span>
-      </div>
-    </div>
-
-    <SectionHeader title="Companion" />
-    <EnvBanner v-if="isNonLocalEnv(companionEnv)" :env="companionEnv" />
-    <div class="px-2.5 py-1" data-wp-companion>
-      <div v-for="row in companionRows" :key="row.label" class="flex h-5.5 items-center gap-2">
-        <span class="w-[130px] shrink-0 text-small text-text-secondary">{{ row.label }}</span>
-        <span class="shrink-0 font-mono text-small tabular-nums">{{ row.value }}</span>
-        <span v-if="row.note" class="wp-truncate text-small text-text-muted">{{ row.note }}</span>
-      </div>
-      <!-- Every note the last payload carried, in its own words: a code this
-           build does not know still shows its text instead of vanishing. -->
-      <div
-        v-for="(note, index) in companionNotes"
-        :key="`${note.code}-${index}`"
-        class="flex h-5.5 items-center gap-2"
+    <!-- One document, not items to pick: a summary line where the other tabs
+         have their list, then the sections in today's order. -->
+    <div class="flex h-[34px] shrink-0 items-center gap-2 border-b border-border-subtle px-3" data-wp-diagnostics-summary>
+      <WpIcon name="info" :size="13" class="text-text-muted" />
+      <span class="text-body font-semibold">Diagnostics</span>
+      <span class="wp-truncate text-micro text-text-muted"
+        >session, extension, companion and runtime facts, and the connection log</span
       >
-        <span class="w-[130px] shrink-0 text-small text-text-secondary">note</span>
-        <span class="shrink-0 font-mono text-small">{{ note.code }}</span>
-        <span class="wp-truncate text-small text-text-muted" :title="note.reason">{{
-          note.reason
-        }}</span>
-      </div>
-      <!-- Not observed: the same possibilities the locked tab lists, and the
-           one command that can tell them apart. Never a diagnosis. -->
-      <div v-if="!mirror.companionObserved" class="py-1.5" data-wp-not-observed-causes>
-        <p class="text-small text-text-secondary">Possible causes:</p>
-        <ul class="mt-0.5 flex flex-col gap-0.5">
-          <li
-            v-for="(cause, index) in NOT_OBSERVED_CAUSES"
-            :key="index"
-            class="flex gap-2 text-small text-text-secondary"
-          >
-            <span class="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-text-muted" />
+    </div>
+
+    <!-- Columns at wide widths, filled in DOM order, so select-all and paste
+         still give the sections in this order. -->
+    <div class="columns-[400px] gap-x-3 px-3 pt-1 pb-3">
+      <section class="break-inside-avoid pb-1" data-wp-diagnostics-session>
+        <h3 :class="HEAD"><WpIcon name="pageload" :size="12" />Session<span :class="META">{{ rows.length }} entries</span></h3>
+        <div :class="BOX">
+          <DiagnosticsRow
+            v-for="row in rows"
+            :key="row.label"
+            :label="row.label"
+            :value="row.value"
+            :note="row.note"
+            :tone="row.tone"
+            :copy="row.copy"
+          />
+        </div>
+        <CalloutBanner v-if="!ui.prefsPersistent" tone="degraded" class="mt-2">
+          Web storage is unavailable in this window, so panel preferences (split positions, filters,
+          timestamp format) apply for this session only.
+        </CalloutBanner>
+      </section>
+
+      <section class="break-inside-avoid pb-1">
+        <h3 :class="HEAD"><WpIcon name="probe" :size="12" />Extension</h3>
+        <div :class="BOX">
+          <DiagnosticsRow v-for="row in extensionRows" :key="row.label" :label="row.label" :value="row.value" :note="row.note" />
+        </div>
+      </section>
+
+      <section class="break-inside-avoid pb-1">
+        <h3 :class="HEAD"><WpIcon name="server" :size="12" />Companion</h3>
+        <EnvBanner v-if="isNonLocalEnv(companionEnv)" :env="companionEnv" class="mb-1" />
+        <div :class="BOX" data-wp-companion>
+          <DiagnosticsRow
+            v-for="row in companionRows"
+            :key="row.label"
+            :label="row.label"
+            :value="row.value"
+            :note="row.note"
+            :tone="companionTone(row)"
+          />
+          <!-- Every note the last payload carried, in its own words: a code this
+               build does not know still shows its text instead of vanishing. -->
+          <DiagnosticsRow
+            v-for="(note, index) in companionNotes"
+            :key="`${note.code}-${index}`"
+            label="note"
+            :value="note.code"
+            :note="note.reason"
+          />
+          <!-- Not observed: the same possibilities the locked tab lists, and the
+               one command that can tell them apart. Never a diagnosis. -->
+          <div v-if="!mirror.companionObserved" class="py-1.5" data-wp-not-observed-causes>
+            <p class="text-small text-text-secondary">Possible causes:</p>
+            <ul class="mt-0.5 flex flex-col gap-0.5">
+              <li
+                v-for="(cause, index) in NOT_OBSERVED_CAUSES"
+                :key="index"
+                class="flex gap-2 text-small text-text-secondary"
+              >
+                <span class="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-text-muted" />
+                <span
+                  ><template v-for="(part, p) in cause" :key="p"
+                    ><code v-if="typeof part !== 'string'" class="font-mono">{{ part.code }}</code
+                    ><template v-else>{{ part }}</template></template
+                  ></span
+                >
+              </li>
+            </ul>
+            <p class="mt-1 flex items-center gap-2 text-small text-text-secondary">
+              The app can tell you which:
+              <code class="font-mono text-text-primary">{{ STATUS_COMMAND }}</code>
+              <CopyButton :value="STATUS_COMMAND" label="Copy command" />
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="break-inside-avoid pb-1">
+        <h3 :class="HEAD">
+          <WpIcon name="quest" :size="12" />Runtime coverage<span :class="META">{{
+            coverageRows.length === 0 ? 'nothing reported' : String(coverageRows.length)
+          }}</span>
+        </h3>
+        <div :class="BOX">
+          <!-- Deliberately not "everything works": an empty set means nothing has
+               SHOWN a capability to be missing, which also covers "not learned
+               yet". Promising the complement is the one thing this block must
+               never do. -->
+          <p v-if="coverageRows.length === 0" class="py-1 text-body text-text-secondary">
+            Nothing on this runtime has been observed to be unavailable.
+          </p>
+          <DiagnosticsRow
+            v-for="row in coverageRows"
+            :key="row.label"
+            :label="row.label"
+            value="unavailable"
+            :note="row.note"
+            tone="unsupported"
+          />
+        </div>
+      </section>
+
+      <section class="break-inside-avoid pb-1">
+        <h3 :class="HEAD">
+          <WpIcon name="repeat" :size="12" />Connection log<span :class="META">{{ connection.lifecycle.length }}</span>
+        </h3>
+        <div :class="BOX">
+          <p v-if="connection.lifecycle.length === 0" class="py-1 text-body text-text-secondary">
+            Nothing logged yet — the connection has been quiet.
+          </p>
+          <div v-for="entry in logEntries" :key="entry.index" class="flex h-5.5 items-center gap-2">
+            <span class="w-[72px] shrink-0 font-mono text-micro tabular-nums text-text-muted">{{
+              absoluteTime(entry.ts)
+            }}</span>
+            <WpIcon :name="logGlyph(entry.text).icon" :size="11" class="shrink-0" :class="logGlyph(entry.text).tone" />
             <span
-              ><template v-for="(part, p) in cause" :key="p"
-                ><code v-if="typeof part !== 'string'" class="font-mono">{{ part.code }}</code
-                ><template v-else>{{ part }}</template></template
-              ></span
+              class="wp-truncate text-small text-text-secondary"
+              :class="entry.hint ? 'cursor-help' : ''"
+              :title="entry.hint"
+              >{{ entry.text }}</span
             >
-          </li>
-        </ul>
-        <p class="mt-1 flex items-center gap-2 text-small text-text-secondary">
-          The app can tell you which:
-          <code class="font-mono text-text-primary">{{ STATUS_COMMAND }}</code>
-          <CopyButton :value="STATUS_COMMAND" label="Copy command" />
-        </p>
-      </div>
-    </div>
-
-    <SectionHeader
-      title="Runtime coverage"
-      :meta="coverageRows.length === 0 ? 'nothing reported' : String(coverageRows.length)"
-    />
-    <div class="px-2.5 py-1">
-      <!-- Deliberately not "everything works": an empty set means nothing has
-           SHOWN a capability to be missing, which also covers "not learned
-           yet". Promising the complement is the one thing this block must
-           never do. -->
-      <p v-if="coverageRows.length === 0" class="py-2 text-body text-text-secondary">
-        Nothing on this runtime has been observed to be unavailable.
-      </p>
-      <div v-for="row in coverageRows" :key="row.label" class="flex h-5.5 items-center gap-2">
-        <span class="w-[130px] shrink-0 text-small text-text-secondary">{{ row.label }}</span>
-        <span class="shrink-0 font-mono text-small">unavailable</span>
-        <span class="wp-truncate text-small text-text-muted">{{ row.note }}</span>
-      </div>
-    </div>
-
-    <SectionHeader title="Connection log" :meta="String(connection.lifecycle.length)" />
-    <div class="px-2.5 py-1">
-      <p v-if="connection.lifecycle.length === 0" class="py-2 text-body text-text-secondary">
-        Nothing logged yet — the connection has been quiet.
-      </p>
-      <div v-for="entry in logEntries" :key="entry.index" class="flex h-5.5 items-center gap-2">
-        <span class="w-[82px] shrink-0 font-mono text-micro tabular-nums text-text-muted">{{
-          absoluteTime(entry.ts)
-        }}</span>
-        <PulseDot tone="bg-status-neutral-text" :size="6" />
-        <span
-          class="wp-truncate text-small text-text-secondary"
-          :class="entry.hint ? 'cursor-help' : ''"
-          :title="entry.hint"
-          >{{ entry.text }}</span
-        >
-      </div>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 </template>

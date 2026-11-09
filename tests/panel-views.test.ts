@@ -20,6 +20,7 @@ import {
   actionStart,
   commitStart,
   commitSuccess,
+  companionState,
   domEvent,
   eventDispatched,
   lifecycleEvent,
@@ -871,6 +872,34 @@ describe('Timeline — the panel-wide row grammar (M6.6)', () => {
     details.querySelector<HTMLButtonElement>('[aria-label="Close the details"]')!.click();
     await nextTick();
     expect(view.target.querySelector('[data-wp-timeline-details]')).toBeNull();
+    view.unmount();
+  });
+});
+
+describe('Diagnostics — the panel-wide frame (M6.6)', () => {
+  it('keeps a normal value plain and turns only a problem into a severity chip', async () => {
+    const view = await render(DiagnosticsView, () => {
+      useMirrorStore().appendEvents([companionState(1, { observed: true, v: 1, truncated: true, lastSeenTs: 1 })]);
+    });
+    const companion = view.target.querySelector('[data-wp-companion]')!;
+    const rowOf = (label: string) =>
+      [...companion.querySelectorAll('[data-wp-diagnostics-row]')].find((r) => r.textContent?.startsWith(label))!;
+    expect(rowOf('contract').querySelector('[title]')?.className ?? '').not.toContain('bg-status-');
+    const truncation = rowOf('truncation');
+    expect(truncation.querySelector('.bg-status-warning-bg')!.textContent).toContain('cut to fit');
+    view.unmount();
+  });
+
+  it('marks each connection-log entry with a glyph for what happened, in the same order', async () => {
+    const view = await render(DiagnosticsView, () => {
+      const connection = useConnectionStore();
+      connection.log('synced (throughSeq 1)');
+      connection.log('page inaccessible or not connected — open or reload a supported page');
+    });
+    const text = view.text();
+    expect(text.indexOf('page inaccessible')).toBeLessThan(text.indexOf('synced'));
+    expect(view.target.querySelector('svg.text-status-error-text use')!.getAttribute('href')).toBe('#i-x');
+    expect(view.target.querySelector('[data-wp-diagnostics-summary]')!.textContent).toContain('Diagnostics');
     view.unmount();
   });
 });
