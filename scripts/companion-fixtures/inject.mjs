@@ -34,6 +34,31 @@ export function isUpdateRequest(method, url) {
 }
 
 /**
+ * The update payload for one request: `fixtures.byCall[method]` when the
+ * request calls a method named there (the first such call wins), else
+ * `fixtures.update`. Lets the fixture lane answer the Harbor master's
+ * `provision` with the job fixture and `notify` with the mail one, instead of
+ * one canned payload for every update. Reads Livewire's request body
+ * (`components[].calls[].method`); anything else gets the default.
+ */
+export function updateFixtureFor(fixtures, requestBody) {
+  const byCall = fixtures.byCall;
+  if (byCall && typeof requestBody === 'string') {
+    try {
+      const parsed = JSON.parse(requestBody);
+      for (const component of Array.isArray(parsed?.components) ? parsed.components : []) {
+        for (const call of Array.isArray(component?.calls) ? component.calls : []) {
+          if (typeof call?.method === 'string' && Object.hasOwn(byCall, call.method)) return byCall[call.method];
+        }
+      }
+    } catch {
+      // not a Livewire body: the default below
+    }
+  }
+  return fixtures.update;
+}
+
+/**
  * Appends `__wireprobe` as the LAST member of an update response's
  * top-level object — where the companion puts it.
  */

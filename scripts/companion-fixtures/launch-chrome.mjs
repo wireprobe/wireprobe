@@ -63,7 +63,11 @@ const context = await chromium.launchPersistentContext('', {
 });
 await installCompanionRoutes(
   context,
-  { boot: load(`${major}-boot.json`), update: load(`${major}-update.json`) },
+  {
+    boot: load(`${major}-boot.json`),
+    update: load(`${major}-update.json`),
+    byCall: { provision: load(`${major}-update-provision.json`), notify: load(`${major}-update-notify.json`) },
+  },
   { freshIds: true },
 );
 const page = context.pages()[0] ?? (await context.newPage());

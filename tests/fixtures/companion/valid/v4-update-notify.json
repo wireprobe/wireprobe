@@ -1,0 +1,71 @@
+{
+  "v": 1,
+  "id": "u4cc467dfe26b5ec",
+  "phase": "update",
+  "companion": "1.0.0",
+  "app": {
+    "livewire": "4.4.7",
+    "laravel": "13.20.0",
+    "php": "8.3.32",
+    "env": "local",
+    "debug": true
+  },
+  "request": {
+    "duration_ms": 15.34,
+    "queries": {
+      "count": 2,
+      "time_ms": 0.16,
+      "duplicates": 0
+    },
+    "memory": {
+      "peak_allocated_bytes": 4194304
+    }
+  },
+  "components": [
+    {
+      "id": "vwxDh3iFvLUtQb2aE2gW",
+      "name": "harbor-master",
+      "timings": {
+        "hydrate_ms": 0.125,
+        "call_ms": 12.172,
+        "render_ms": 0.134,
+        "view_ms": 0.058,
+        "dehydrate_ms": 0.077,
+        "total_ms": 12.508
+      },
+      "memory": {
+        "net_bytes": 609184
+      },
+      "effects": [
+        {
+          "type": "mail",
+          "name": "App\\Mail\\ArrivalNotice"
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "sql": "select * from \"sessions\" where \"id\" = ? limit 1",
+      "connection": "sqlite",
+      "count": 1,
+      "distinct": 1,
+      "time_ms": 0.14,
+      "max_ms": 0.14,
+      "first_seq": 0,
+      "withheld": "credentials",
+      "table": "sessions"
+    },
+    {
+      "sql": "select * from \"cache\" where \"key\" in (?)",
+      "connection": "sqlite",
+      "count": 1,
+      "distinct": 1,
+      "time_ms": 0.02,
+      "max_ms": 0.02,
+      "first_seq": 1,
+      "withheld": "credentials",
+      "table": "cache"
+    }
+  ]
+}

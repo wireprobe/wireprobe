@@ -1,0 +1,60 @@
+{
+  "v": 1,
+  "id": "u36e6d82821c32a3",
+  "phase": "update",
+  "companion": "1.0.0",
+  "app": {
+    "livewire": "3.8.10",
+    "laravel": "13.20.0",
+    "php": "8.3.32",
+    "env": "local",
+    "debug": true
+  },
+  "request": {
+    "duration_ms": 19.313,
+    "queries": {
+      "count": 1,
+      "time_ms": 0.18,
+      "duplicates": 0
+    },
+    "memory": {
+      "peak_allocated_bytes": 4194304
+    }
+  },
+  "components": [
+    {
+      "id": "FZGWvZLrQGFY7TM27b44",
+      "name": "harbor-master",
+      "timings": {
+        "hydrate_ms": 0.152,
+        "call_ms": 15.566,
+        "render_ms": 0.163,
+        "view_ms": 0.07,
+        "dehydrate_ms": 0.098,
+        "total_ms": 15.979
+      },
+      "memory": {
+        "net_bytes": 596216
+      },
+      "effects": [
+        {
+          "type": "mail",
+          "name": "App\\Mail\\ArrivalNotice"
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "sql": "select * from \"sessions\" where \"id\" = ? limit 1",
+      "connection": "sqlite",
+      "count": 1,
+      "distinct": 1,
+      "time_ms": 0.18,
+      "max_ms": 0.18,
+      "first_seq": 0,
+      "withheld": "credentials",
+      "table": "sessions"
+    }
+  ]
+}

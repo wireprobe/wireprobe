@@ -29,7 +29,7 @@
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import { resolve } from 'node:path';
-import { injectDocument, injectUpdate, isUpdateRequest } from './inject.mjs';
+import { injectDocument, injectUpdate, isUpdateRequest, updateFixtureFor } from './inject.mjs';
 import { withFreshId } from './routes.mjs';
 
 function argument(name, fallback) {
@@ -47,7 +47,12 @@ if (!['v3', 'v4'].includes(major)) {
 
 const FIXTURES = resolve(import.meta.dirname, '../../tests/fixtures/companion/valid');
 const load = (name) => JSON.parse(readFileSync(resolve(FIXTURES, name), 'utf8'));
-const fixtures = { boot: load(`${major}-boot.json`), update: load(`${major}-update.json`) };
+const fixtures = {
+  boot: load(`${major}-boot.json`),
+  update: load(`${major}-update.json`),
+  // The Harbor master's buttons get their own payloads (a job, a mail).
+  byCall: { provision: load(`${major}-update-provision.json`), notify: load(`${major}-update-notify.json`) },
+};
 let counter = 0;
 
 /** Headers that no longer describe a body we rewrote. */
@@ -63,6 +68,14 @@ function injectable(method, url, upstream) {
 }
 
 const server = http.createServer((request, response) => {
+  // The request body is read whole first: the update payload depends on the
+  // method it calls. It is then sent upstream byte for byte.
+  const sent = [];
+  request.on('data', (chunk) => sent.push(chunk));
+  request.on('end', () => forward(request, Buffer.concat(sent), response));
+});
+
+function forward(request, requestBody, response) {
   const outgoing = { ...request.headers, 'accept-encoding': 'identity' };
   const upstreamRequest = http.request(
     { host: '127.0.0.1', port: upstreamPort, method: request.method, path: request.url, headers: outgoing },
@@ -80,7 +93,7 @@ const server = http.createServer((request, response) => {
         counter += 1;
         const body =
           kind === 'update'
-            ? injectUpdate(text, withFreshId(fixtures.update, counter))
+            ? injectUpdate(text, withFreshId(updateFixtureFor(fixtures, requestBody.toString('utf8')), counter))
             : injectDocument(text, withFreshId(fixtures.boot, counter));
         const headers = Object.fromEntries(
           Object.entries(upstream.headers).filter(([name]) => !STALE.has(name.toLowerCase())),
@@ -95,9 +108,8 @@ const server = http.createServer((request, response) => {
     response.writeHead(502, { 'content-type': 'text/plain' });
     response.end(`fixture proxy: upstream localhost:${upstreamPort} unreachable (${error.message})\n`);
   });
-  // The request body is streamed through byte for byte.
-  request.pipe(upstreamRequest);
-});
+  upstreamRequest.end(requestBody);
+}
 
 server.listen(port, '127.0.0.1', () => {
   console.log(

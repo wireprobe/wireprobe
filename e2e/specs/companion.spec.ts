@@ -420,3 +420,39 @@ test('Mask values hides the bindings, keeps the SQL, and survives a panel reload
     await context.close();
   }
 });
+
+test("the Harbor master's job and mail show as server effects on the request that sent them", async () => {
+  // The fixture lane answers each button with its own captured payload: `provision` → the job, `notify` → the mail.
+  const fixtures: CompanionFixtures = {
+    boot: fixture(`valid/${MAJOR}-boot.json`),
+    update: fixture(`valid/${MAJOR}-update.json`),
+    byCall: {
+      provision: fixture(`valid/${MAJOR}-update-provision.json`),
+      notify: fixture(`valid/${MAJOR}-update-notify.json`),
+    },
+  };
+  const { context, page } = await launch(fixtures);
+  try {
+    await page.goto(`${DEMO_URL}/harbor`);
+    await page.getByRole('button', { name: 'dispatch a job' }).click();
+    await expect(page.getByText('provisioned: 1')).toBeVisible();
+    await page.getByRole('button', { name: 'send a mail' }).click();
+    await expect(page.getByText('notified: 1')).toBeVisible();
+    await expect.poll(async () => (await ofType(page, 'pro:data')).filter((e) => e.phase === 'update').length).toBe(2);
+
+    const panel = await openPanel(context);
+    await showTab(panel, 'Requests');
+    const effects = panel.locator('[data-wp-request-server] [data-wp-server-effects]');
+    for (const [call, type, name] of [
+      ['provision', 'job', 'App\\Jobs\\ProvisionShip'],
+      ['notify', 'mail', 'App\\Mail\\ArrivalNotice'],
+    ] as const) {
+      await panel.locator('[data-wp-row]', { hasText: call }).first().click();
+      await panel.locator('[data-wp-request-tab="server"]').click();
+      await expect(effects).toContainText(type);
+      await expect(effects).toContainText(name);
+    }
+  } finally {
+    await context.close();
+  }
+});

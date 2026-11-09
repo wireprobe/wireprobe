@@ -6,6 +6,7 @@ import {
   injectDocument,
   injectUpdate,
   isUpdateRequest,
+  updateFixtureFor,
   scriptSafeJson,
 } from '../scripts/companion-fixtures/inject.mjs';
 import { CompanionReader, utf8Bytes } from '../src/companion/payload';
@@ -87,5 +88,27 @@ describe('the injector leaves what it does not recognise untouched', () => {
     expect(html.match(/<\/script>/g)).toHaveLength(1);
     const text = /data-wireprobe>(.*)<\/script>/s.exec(html)![1]!;
     expect((JSON.parse(text) as { id: string }).id).toBe('</script><img src=x onerror=alert(1)>');
+  });
+});
+
+describe('the fixture lane picks an update payload by the method the request calls', () => {
+  const body = (...methods: string[]) =>
+    JSON.stringify({
+      _token: 't',
+      components: [{ snapshot: '{}', updates: {}, calls: methods.map((method) => ({ path: '', method, params: [] })) }],
+    });
+  const fixtures = { update: { id: 'default' }, byCall: { provision: { id: 'job' }, notify: { id: 'mail' } } };
+
+  it('a call named in byCall gets its own payload', () => {
+    expect(updateFixtureFor(fixtures, body('provision'))).toEqual({ id: 'job' });
+    expect(updateFixtureFor(fixtures, body('notify'))).toEqual({ id: 'mail' });
+  });
+
+  it('any other request — another call, no call, a body that is not JSON — gets the default', () => {
+    expect(updateFixtureFor(fixtures, body('countCargo'))).toEqual({ id: 'default' });
+    expect(updateFixtureFor(fixtures, body())).toEqual({ id: 'default' });
+    expect(updateFixtureFor(fixtures, 'not json')).toEqual({ id: 'default' });
+    expect(updateFixtureFor(fixtures, null)).toEqual({ id: 'default' });
+    expect(updateFixtureFor({ update: { id: 'default' } }, body('provision'))).toEqual({ id: 'default' });
   });
 });

@@ -8,10 +8,12 @@
  * `fixtures` is read on EVERY request, so a caller can switch payloads
  * mid-session (`fixtures.update = …`). `boot` is injected into every HTML
  * document and every `wire:navigate` HTML fetch; `update` into every
- * Livewire update response. `undefined` injects nothing on that channel.
+ * Livewire update response — or, when the request calls a method named in
+ * `byCall`, that method's payload instead. `undefined` injects nothing on that
+ * channel.
  */
 
-import { injectDocument, injectUpdate, isUpdateRequest } from './inject.mjs';
+import { injectDocument, injectUpdate, isUpdateRequest, updateFixtureFor } from './inject.mjs';
 
 /** Headers that no longer describe a body we rewrote. */
 const STALE = new Set(['content-length', 'content-encoding', 'transfer-encoding']);
@@ -40,7 +42,7 @@ export async function installCompanionRoutes(context, fixtures, options = {}) {
       await route.fulfill({
         status: response.status(),
         headers: freshHeaders(response.headers()),
-        body: injectUpdate(body, pick(fixtures.update)),
+        body: injectUpdate(body, pick(updateFixtureFor(fixtures, request.postData()))),
       });
       return;
     }
