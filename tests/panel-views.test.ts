@@ -949,18 +949,47 @@ describe('Timeline — the panel-wide row grammar (M6.6)', () => {
     view.unmount();
   });
 
-  it('opens a commit\u2019s Details on a click, and closes them', async () => {
+  it('reads a dispatched event as every event: name in the event tint, then its source as a glyph and a word', async () => {
     const view = await mount();
-    expect(view.target.querySelector('[data-wp-timeline-details]')).toBeNull();
-    view.target.querySelector<HTMLElement>('[data-wp-commit-row="k1"]')!.click();
-    await nextTick();
-    const details = view.target.querySelector('[data-wp-timeline-details]')!;
-    expect(details.textContent).toContain('k1');
-    expect(details.textContent).toContain('Dispatched events');
-    details.querySelector<HTMLButtonElement>('[aria-label="Close the details"]')!.click();
-    await nextTick();
-    expect(view.target.querySelector('[data-wp-timeline-details]')).toBeNull();
+    const dispatch = view.target.querySelector('[data-wp-dispatch-row]')!;
+    expect(dispatch.querySelector('[data-wp-source]')!.getAttribute('data-wp-source')).toBe('server');
+    expect(dispatch.textContent).not.toContain('dispatched');
     view.unmount();
+  });
+
+  it('has no Details column: a commit row is selected only when another tab points at it', async () => {
+    const view = await mount();
+    const row = view.target.querySelector<HTMLElement>('[data-wp-commit-row="k1"]')!;
+    row.click();
+    await nextTick();
+    expect(view.target.querySelector('[data-wp-timeline-details]')).toBeNull();
+    expect(row.className).not.toContain('bg-surface-selected');
+    expect(useUiStore().highlightedCommit).toBeNull();
+    view.unmount();
+  });
+
+  it('makes the filter chips the legend of the stream: each carries its row glyph and keeps the check', async () => {
+    const view = await mount();
+    const chips = [...view.target.querySelectorAll('[data-wp-timeline-kinds] button')];
+    expect(chips.map((chip) => chip.getAttribute('aria-label'))).toEqual(['commits', 'actions', 'morphs', 'events', 'DOM', 'lifecycle']);
+    // On: the check and the glyph; off (lifecycle, by default): the glyph alone.
+    expect(chips.map((chip) => chip.querySelectorAll('svg').length)).toEqual([2, 2, 2, 2, 2, 1]);
+    expect(chips[0]!.textContent).toContain('commits');
+    view.unmount();
+  });
+
+  it('drops the chips\u2019 words below 560 px and keeps every kind on screen', async () => {
+    const restore = withPaneWidth(480);
+    try {
+      const view = await mount();
+      const chips = [...view.target.querySelectorAll('[data-wp-timeline-kinds] button')];
+      expect(chips).toHaveLength(6);
+      expect(chips.every((chip) => chip.textContent?.trim() === '')).toBe(true);
+      expect(chips[0]!.getAttribute('title')).toBe('commits');
+      view.unmount();
+    } finally {
+      restore();
+    }
   });
 });
 

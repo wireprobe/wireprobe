@@ -69,5 +69,6 @@
     <!-- M6.6: the Components detail's views. -->
     <symbol id="i-state" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 2.6v9.9h3M3.5 4.6h3M3.5 8.5h3M9.2 4.6h3.8M9.2 8.5h3.8M9.2 12.5h3.8" /></symbol>
     <symbol id="i-scope" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 2.8H3.6v10.4h2.6M9.8 2.8h2.6v10.4H9.8" /></symbol>
+    <symbol id="i-timeline" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h6M5 8h7M8.5 12h5" /></symbol>
   </svg>
 </template>
