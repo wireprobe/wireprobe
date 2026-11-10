@@ -105,4 +105,14 @@ describe('Update lines read Livewire\'s own update paths', () => {
     // A nested value under a key still joins below it.
     expect(updateLines({ 'form.address': { city: 'Rhodes' } })).toEqual(['form.address.city = "Rhodes"']);
   });
+
+  it('keeps what each value is, for the state tree\'s colours', async () => {
+    const { updateEntries } = await import('../src/entrypoints/panel/viewmodel/requests');
+    expect(updateEntries({ qty: 2, query: 'ab', open: true, note: null })).toEqual([
+      { path: 'qty', value: '2', type: 'number' },
+      { path: 'query', value: '"ab"', type: 'string' },
+      { path: 'open', value: 'true', type: 'boolean' },
+      { path: 'note', value: 'null', type: 'null' },
+    ]);
+  });
 });

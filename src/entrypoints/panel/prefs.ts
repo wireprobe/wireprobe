@@ -64,10 +64,9 @@ export const DEFAULT_PREFS: PanelPrefs = {
   themeOverride: null,
   splitComponents: 300,
   splitEvents: 470,
-  // Every Livewire request hits the same endpoint, so the URI is the least
-  // distinguishing column: it truncates first while status, size, time and
-  // the flag glyphs keep their width. 320 hands the detail ~110px more.
-  splitRequests: 320,
+  // A request is told apart by its component and its call: 400 gives both
+  // names room beside status, the query count and the time.
+  splitRequests: 400,
   // A little over half of a 900px undocked pane: State is what the view is
   // for, and Alpine still gets room to be read rather than peeked at.
   splitComponentState: 300,

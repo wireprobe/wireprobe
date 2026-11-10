@@ -3,7 +3,9 @@
  * One component's part of the Overview (M6.5): the shared heading, a digest —
  * what changed, the server's line, the response — each linking to the sub-tab
  * with the detail, then its Request Payload (client tint) and Response Payload
- * (server tint) side by side when there is room. The Overview stacks one of
+ * (server tint) side by side when there is room. Their heads are an icon and
+ * micro-caps in the kind's text tint over a hairline, never a fill: a band is
+ * a component heading and nothing else. The Overview stacks one of
  * these per component, as Changes does. The morph HTML is counted here and
  * shown once, in Response.
  */
@@ -13,10 +15,11 @@ import { bytes, shortId } from '../../viewmodel/format';
 import { shapeText, type ComponentChanges, type QuerySummary } from '../../viewmodel/request-detail';
 import {
   callLines,
-  dispatchedEventLines,
+  dispatchedEvents,
   effectTreeEntries,
   eventCallName,
-  updateLines,
+  updateEntries,
+  type LeafType,
   type RequestRow,
 } from '../../viewmodel/requests';
 import { ms2, signedBytes } from '../../viewmodel/server';
@@ -26,6 +29,7 @@ import WpIcon from '../ui/WpIcon.vue';
 import type { IconName } from '../ui/icons';
 import ComponentHeading from '../ui/ComponentHeading.vue';
 import type { RequestDetailTab } from '../../stores/ui';
+import { useContainerWidth } from '../ui/use-container-width';
 
 const props = defineProps<{
   row: RequestRow;
@@ -54,14 +58,23 @@ const commits = computed(() => {
   return [...ids];
 });
 
-const updates = computed(() => updateLines(props.entry.updates, props.masked));
+const updates = computed(() => updateEntries(props.entry.updates, props.masked));
+/** An update's value in the state tree's colours, so a property reads the same in State, here and in Changes. */
+const VALUE_TONE: Record<LeafType, string> = {
+  string: 'text-value-string',
+  number: 'text-value-number',
+  boolean: 'text-value-boolean',
+  null: 'text-value-null',
+  stub: 'text-value-stub italic',
+  other: 'text-text-secondary',
+};
 /** Each call as a line; an event delivery reads `on <event> {…}` in the event tint. */
 const calls = computed(() =>
   (props.entry.calls ?? [])
     .filter((c) => c.method !== '$commit')
     .map((c) => ({ text: callLines([c], props.masked)[0] ?? '', event: eventCallName(c) !== null })),
 );
-const events = computed(() => returned.value.flatMap((r) => dispatchedEventLines(r.effects, props.masked)));
+const events = computed(() => returned.value.flatMap((r) => dispatchedEvents(r.effects, props.masked)));
 const effects = computed(() =>
   returned.value.flatMap((r, i) => effectTreeEntries(r.effects).filter((e) => e.key !== 'html').map((e) => ({ ...e, slot: i }))),
 );
@@ -122,10 +135,14 @@ const effectCount = (type: string, n: number): string =>
   type === 'job' ? `${n} ${n === 1 ? 'job' : 'jobs'}` : type === 'notification' ? `${n} ${n === 1 ? 'notification' : 'notifications'}` : `${n} ${type}`;
 
 const MAX_DIGEST = 5;
+
+/** A narrow detail: the heading's count note gives way (the Overview tab's count says it) and the server line wraps instead of cutting. */
+const { width, bind } = useContainerWidth();
+const narrow = computed(() => width.value > 0 && width.value < 560);
 </script>
 
 <template>
-  <section data-wp-overview-component-block>
+  <section :ref="(el) => bind(el as Element | null)" data-wp-overview-component-block>
     <ComponentHeading :name="entry.name ?? null" :id="entry.componentId ?? null" what="request at a glance" data-wp-overview-component>
       <template #facts>
         <span class="font-mono text-micro text-text-muted">{{ bytes(entry.bytes) }} sent</span>
@@ -133,7 +150,7 @@ const MAX_DIGEST = 5;
           ><WpIcon name="commit" :size="11" />commit {{ shortId(commitId, 8) }}</span
         >
       </template>
-      <template v-if="index === 0" #end>
+      <template v-if="index === 0 && !narrow" #end>
         <span class="text-micro text-text-muted">{{ count === 1 ? 'one component in this request' : `${count} components in this request` }}</span>
       </template>
     </ComponentHeading>
@@ -160,7 +177,7 @@ const MAX_DIGEST = 5;
         <WpIcon name="timing" :size="13" class="text-kind-server" />
         <span class="w-16 shrink-0 text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Server</span>
         <!-- Only the facts the payload has, joined: no separator before the first. -->
-        <span class="wp-truncate min-w-0 font-mono">
+        <span class="min-w-0 font-mono" :class="narrow ? 'py-[3px] leading-4' : 'wp-truncate'">
           <template v-for="(part, p) in serverParts" :key="p"
             ><span v-if="p > 0" class="text-text-muted"> · </span
             ><WpIcon v-if="part.icon" :name="part.icon" :size="11" class="mr-1 inline" :class="part.iconClass" /><span :class="part.cls">{{
@@ -186,13 +203,16 @@ const MAX_DIGEST = 5;
     <!-- The two payloads, side by side when there is room. -->
     <div class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-x-4 px-3 py-2">
       <section data-wp-sent>
-        <p class="-mx-1 flex h-5.5 items-center gap-1.5 rounded-control bg-kind-client-tint px-1 text-micro font-semibold uppercase tracking-[0.08em] text-kind-client">
+        <p class="flex h-5.5 items-center gap-1.5 border-b border-border-subtle text-micro font-semibold uppercase tracking-[0.08em] text-kind-client" data-wp-payload-head>
           <WpIcon name="exchange" :size="12" />Request Payload
         </p>
         <p class="mt-1.5 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="update" :size="11" class="text-kind-client" />Updates</p>
         <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
           <p v-if="updates.length === 0" class="text-text-muted">—</p>
-          <p v-for="(line, i) in updates" :key="i" class="wp-truncate text-text-secondary"><MaskedText :text="line" :masked="masked" /></p>
+          <p v-for="(update, i) in updates" :key="i" class="wp-truncate" data-wp-update-line>
+            <span class="text-value-prop">{{ update.path }}</span><span class="text-text-muted">{{ ' = ' }}</span
+            ><span :class="VALUE_TONE[update.type]"><MaskedText :text="update.value" :masked="masked" /></span>
+          </p>
         </div>
         <p class="mt-1.5 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="call" :size="11" class="text-kind-client" />Calls</p>
         <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
@@ -203,14 +223,17 @@ const MAX_DIGEST = 5;
         </div>
       </section>
       <section data-wp-returned>
-        <p class="-mx-1 flex h-5.5 items-center gap-1.5 rounded-control bg-kind-server-tint px-1 text-micro font-semibold uppercase tracking-[0.08em] text-kind-server">
+        <p class="flex h-5.5 items-center gap-1.5 border-b border-border-subtle text-micro font-semibold uppercase tracking-[0.08em] text-kind-server" data-wp-payload-head>
           <WpIcon name="server" :size="12" />Response Payload
         </p>
         <template v-if="row.terminal?.type === 'request:success'">
           <p class="mt-1.5 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="event" :size="11" class="text-kind-event" />Dispatched events</p>
           <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
             <p v-if="events.length === 0" class="text-text-muted">—</p>
-            <p v-for="(line, i) in events" :key="i" class="wp-truncate text-text-secondary"><MaskedText :text="line" :masked="masked" /></p>
+            <p v-for="(event, i) in events" :key="i" class="wp-truncate text-text-secondary" data-wp-dispatched-line>
+              <span class="text-kind-event">{{ event.name }}</span
+              ><template v-if="event.params !== null">{{ ' ' }}<MaskedText :text="event.params" :masked="masked" /></template>
+            </p>
           </div>
           <p class="mt-1.5 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="server" :size="11" class="text-kind-server" />Livewire effects</p>
           <div class="mt-1 rounded-control bg-surface-inset py-1 pl-1">

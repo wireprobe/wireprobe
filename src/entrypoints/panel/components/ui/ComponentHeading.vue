@@ -37,7 +37,8 @@ const collapsible = props.expanded !== undefined;
     <WpIcon name="component" :size="13" class="text-text-muted" />
     <span class="wp-truncate font-mono text-body font-semibold">{{ name ?? 'component' }}</span>
     <span v-if="id" class="font-mono text-micro text-text-muted">{{ shortId(id) }}</span>
-    <span v-if="what" class="wp-truncate text-micro text-text-muted">· {{ what }}</span>
+    <!-- What the view says gives way long before the name does. -->
+    <span v-if="what" class="wp-truncate shrink-[100] text-micro text-text-muted">· {{ what }}</span>
     <slot name="facts" />
     <span class="flex-1" />
     <slot name="end" />

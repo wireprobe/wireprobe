@@ -16,7 +16,7 @@
  * (client, server, event, response — icon and text tints only).
  */
 import { computed } from 'vue';
-import CalloutBanner from '../components/ui/CalloutBanner.vue';
+import BannerStrip from '../components/ui/BannerStrip.vue';
 import CopyButton from '../components/ui/CopyButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import SearchField from '../components/ui/SearchField.vue';
@@ -91,9 +91,9 @@ const statusOf = (row: RequestRow): { tone: StatusTone; label: string } => {
 };
 const slow = (row: RequestRow): boolean => isSlow(row, ui.prefs.slowRequestMs);
 
-/** The list's own width: below 400 px the sizes give way first (they stay in the detail). */
+/** The list's own width: the sizes join from 520 px, after the names have room (they stay in the detail). */
 const { width: listWidth, bind: bindList } = useContainerWidth();
-const showSizes = computed(() => listWidth.value >= 400);
+const showSizes = computed(() => listWidth.value >= 520);
 /** A page that has carried companion data: the observed state, or any payload in the buffer. */
 const companionOnPage = computed(() => mirror.companionObserved || companionPayloads.value.size > 0);
 /** The Q column exists only on such a page. */
@@ -101,10 +101,11 @@ const showQueries = computed(() => companionOnPage.value);
 const listGrid = computed(() =>
   [
     '16px',
-    'minmax(0,1fr)',
-    'minmax(0,1fr)',
-    'auto',
-    showSizes.value ? 'auto' : null,
+    // The two names keep a floor, so their headers never run into each other.
+    'minmax(72px,1.3fr)',
+    'minmax(36px,1fr)',
+    '64px',
+    showSizes.value ? '112px' : null,
     showQueries.value ? '28px' : null,
     '52px',
   ]
@@ -235,7 +236,7 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
               ><MaskedText v-if="identity(row).label" :text="identity(row).label!" :masked="masked" /><span v-else class="text-text-muted">—</span
               ><span v-if="identity(row).moreLabels" class="text-text-muted"> +{{ identity(row).moreLabels }}</span></span
             >
-            <StatusChip :tone="statusOf(row).tone" :label="statusOf(row).label" :title="`HTTP ${statusOf(row).label}`" />
+            <StatusChip class="justify-self-start" :tone="statusOf(row).tone" :label="statusOf(row).label" :title="`HTTP ${statusOf(row).label}`" />
             <span v-if="showSizes" class="flex items-center justify-end gap-1 text-right font-mono text-micro tabular-nums text-text-muted">
               <WpIcon v-if="row.warned" name="layers" :size="11" class="text-status-warning-text" aria-label="Large payload" />
               {{ bytes(row.start?.payloadBytes) }} / {{ row.terminal ? bytes(row.terminal.responseBytes) : '—' }}
@@ -294,16 +295,15 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
             ><WpIcon name="commit" :size="11" />commit {{ shortId(commitId, 8) }}</span
           >
         </div>
-        <div v-if="selected.warned || degraded || selected.terminal?.type === 'request:error'" class="flex shrink-0 flex-col gap-1 border-b border-border-subtle px-3 py-1.5">
-          <CalloutBanner v-if="selected.warned" tone="warning">
-            Large payload — one direction met the 100 KB threshold. Sizes reflect the full body even where detail capture degraded.
-          </CalloutBanner>
-          <CalloutBanner v-if="degraded" tone="degraded">
-            Captured content exceeded the retention cap; only sizes and component identities were kept.
-            <span class="text-text-muted">Normal under heavy traffic — not an error.</span>
-          </CalloutBanner>
-          <CalloutBanner v-if="selected.terminal?.type === 'request:error'" tone="error">{{ selected.terminal.error }}</CalloutBanner>
-        </div>
+        <!-- One strip per notice, full-bleed under the summary line. -->
+        <BannerStrip v-if="selected.warned" tone="warning" icon="layers">
+          Large payload — one direction met the 100 KB threshold. Sizes reflect the full body even where detail capture degraded.
+        </BannerStrip>
+        <BannerStrip v-if="degraded" tone="degraded">
+          Captured content exceeded the retention cap; only sizes and component identities were kept.
+          <span class="text-text-muted">Normal under heavy traffic — not an error.</span>
+        </BannerStrip>
+        <BannerStrip v-if="selected.terminal?.type === 'request:error'" tone="error">{{ selected.terminal.error }}</BannerStrip>
 
         <!-- Masking is said once, above the sub-tabs, not on every section. -->
         <div

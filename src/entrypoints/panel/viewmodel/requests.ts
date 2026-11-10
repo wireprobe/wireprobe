@@ -241,10 +241,32 @@ const scalar = (value: JsonValue, masked = false): string => {
   return String(value);
 };
 
-/** `manifest.0.qty = 14` — one line per changed leaf the client sent up. An
- * empty updates bag yields no lines at all: the block then reads "—", which
- * is the truth, rather than a `(root)` line that says nothing. */
-export function updateLines(updates: JsonValue | undefined, masked = false): string[] {
+/** What a leaf value is, for the state tree's value colours. */
+export type LeafType = 'string' | 'number' | 'boolean' | 'null' | 'stub' | 'other';
+const leafType = (value: JsonValue): LeafType =>
+  isSerializedStub(value)
+    ? 'stub'
+    : value === null
+      ? 'null'
+      : typeof value === 'string'
+        ? 'string'
+        : typeof value === 'number'
+          ? 'number'
+          : typeof value === 'boolean'
+            ? 'boolean'
+            : 'other';
+
+/** One changed leaf the client sent up: its path, its value as text, what the value is. */
+export interface UpdateEntry {
+  path: string;
+  value: string;
+  type: LeafType;
+}
+
+/** One entry per changed leaf the client sent up. An empty updates bag yields
+ * none: the block then reads "—", which is the truth, rather than a `(root)`
+ * line that says nothing. */
+export function updateEntries(updates: JsonValue | undefined, masked = false): UpdateEntry[] {
   if (updates === undefined) return [];
   if (
     typeof updates === 'object' &&
@@ -254,9 +276,9 @@ export function updateLines(updates: JsonValue | undefined, masked = false): str
   ) {
     return [];
   }
-  const lines: string[] = [];
+  const entries: UpdateEntry[] = [];
   const walk = (value: JsonValue, path: string): void => {
-    if (lines.length >= MAX_LINES) return;
+    if (entries.length >= MAX_LINES) return;
     if (
       typeof value === 'object' &&
       value !== null &&
@@ -271,10 +293,15 @@ export function updateLines(updates: JsonValue | undefined, masked = false): str
       }
       return;
     }
-    lines.push(`${path || '(root)'} = ${scalar(value, masked)}`);
+    entries.push({ path: path || '(root)', value: scalar(value, masked), type: leafType(value) });
   };
   walk(updates, '');
-  return lines;
+  return entries;
+}
+
+/** `manifest.0.qty = 14` — the same entries, each as one line of text. */
+export function updateLines(updates: JsonValue | undefined, masked = false): string[] {
+  return updateEntries(updates, masked).map((entry) => `${entry.path} = ${entry.value}`);
 }
 
 /**
@@ -351,21 +378,26 @@ const morphFragmentStub = (bytes: number): JsonValue => ({
   reason: 'size',
 });
 
-/** `beacon-pinged {pings: 4}` — read straight off the captured effect. */
-export function dispatchedEventLines(effects: JsonRecord | undefined, masked = false): string[] {
+/** A dispatched event read straight off the captured effect: its name, and its params as text. */
+export function dispatchedEvents(effects: JsonRecord | undefined, masked = false): { name: string; params: string | null }[] {
   const dispatches = effects?.['dispatches'];
   if (!Array.isArray(dispatches)) return [];
-  const lines: string[] = [];
+  const events: { name: string; params: string | null }[] = [];
   for (const entry of dispatches) {
     if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) continue;
     const record = entry as Record<string, JsonValue>;
     const name = record['name'];
     if (typeof name !== 'string') continue;
     const params = record['params'];
-    lines.push(params === undefined ? name : `${name} ${summarizeParams(params, masked)}`);
-    if (lines.length >= MAX_LINES) break;
+    events.push({ name, params: params === undefined ? null : summarizeParams(params, masked) });
+    if (events.length >= MAX_LINES) break;
   }
-  return lines;
+  return events;
+}
+
+/** `beacon-pinged {pings: 4}` — the same events, each as one line of text. */
+export function dispatchedEventLines(effects: JsonRecord | undefined, masked = false): string[] {
+  return dispatchedEvents(effects, masked).map((event) => (event.params === null ? event.name : `${event.name} ${event.params}`));
 }
 
 function summarizeParams(params: JsonValue, masked: boolean): string {

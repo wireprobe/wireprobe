@@ -335,6 +335,16 @@ describe('Requests view', () => {
     expect(sent.textContent).toContain('jettison(3)');
     expect(returned.textContent).toContain('Response Payload');
     expect(returned.textContent).toContain('beacon-pinged {"pings":4}');
+    // The payload heads are an icon and words in the kind's text tint, never a fill:
+    // a band is a component heading and nothing else.
+    const heads = [...view.target.querySelectorAll('[data-wp-payload-head]')];
+    expect(heads.map((head) => head.className.includes('text-kind-'))).toEqual([true, true]);
+    expect(heads.some((head) => /\bbg-/.test(head.className))).toBe(false);
+    // An update reads in the state tree's colours; a dispatched event's name in the event tint.
+    const update = sent.querySelector('[data-wp-update-line]')!;
+    expect(update.querySelector('.text-value-prop')!.textContent).toBe('manifest.0.qty');
+    expect(update.querySelector('.text-value-number')!.textContent).toBe('14');
+    expect(returned.querySelector('[data-wp-dispatched-line] .text-kind-event')!.textContent).toBe('beacon-pinged');
     // The HTML is counted here and shown once, in Response — never twice.
     expect(returned.querySelector('[data-wp-html-effect]')!.textContent).toContain('240 KB');
     expect(view.text()).not.toContain('morph fragment capped');
@@ -510,6 +520,8 @@ describe('Requests view', () => {
     });
     expect(loud.text()).toContain('large payload');
     expect(loud.text()).toContain('Large payload — one direction met the 100 KB threshold');
+    // One full-bleed strip, in the warning tone.
+    expect(loud.target.querySelector('[data-wp-banner]')!.className).toContain('bg-status-warning-bg');
     expect(loud.target.querySelector('[data-wp-row] [aria-label="Large payload"]')).not.toBeNull();
     loud.unmount();
   });

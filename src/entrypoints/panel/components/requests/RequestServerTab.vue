@@ -74,7 +74,8 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
     </section>
 
     <aside class="flex shrink-0 flex-col" :class="railBeside ? 'w-[340px] overflow-auto border-l border-border-subtle' : 'border-t border-border-subtle'" data-wp-query-summary>
-      <div class="flex h-6.5 items-center gap-2 bg-surface-band border-b border-border-subtle px-3">
+      <!-- A region head, not a band: the band is a component heading and nothing else. -->
+      <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3" data-wp-query-summary-head>
         <WpIcon name="query" :size="12" class="text-kind-server" />
         <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Queries</span>
         <span class="text-micro text-text-muted">summary · the full list lives in the Server tab</span>
