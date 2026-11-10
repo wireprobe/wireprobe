@@ -62,8 +62,9 @@ export interface PanelPrefs {
 
 export const DEFAULT_PREFS: PanelPrefs = {
   themeOverride: null,
-  splitComponents: 300,
-  splitEvents: 470,
+  // One default list width in the tabs built on the one frame; a saved width still wins.
+  splitComponents: 320,
+  splitEvents: 320,
   // A request is told apart by its component and its call: 400 gives both
   // names room beside status, the query count and the time.
   splitRequests: 400,

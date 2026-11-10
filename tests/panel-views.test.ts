@@ -187,15 +187,91 @@ describe('Events view', () => {
     view.unmount();
   });
 
-  it('keeps Dispatch again in the foot bar of the detail', async () => {
+  it('keeps Dispatch again in the right column of the detail, beside the payload', async () => {
     const view = await render(EventsView, () => {
       setup();
       useUiStore().selectEvent('server|beacon-pinged|1000|1');
     });
-    const bar = view.target.querySelector('[data-wp-dispatch-bar]')!;
-    expect(bar.textContent).toContain('Dispatch again');
+    const column = view.target.querySelector('[data-wp-dispatch-column]')!;
+    expect(column.textContent).toContain('Dispatch again');
+    expect(column.className).toContain('border-l');
     expect(view.target.querySelector('[data-wp-event-summary]')!.textContent).toContain('server-driven');
+    // The payload is a label over a value box.
+    expect(view.target.querySelector('[data-wp-event-payload] .bg-surface-inset')!.textContent).toContain('pings');
     view.unmount();
+  });
+
+  it('opens the origin component on the shared heading, with a link to it in Components', async () => {
+    const view = await render(EventsView, () => {
+      setup();
+      useUiStore().selectEvent('server|beacon-pinged|1000|1');
+    });
+    const heading = view.target.querySelector('[data-wp-event-origin] [data-wp-component-heading]')!;
+    expect(heading.textContent).toContain('EventBeacon');
+    expect(heading.textContent).toContain('dispatched this event');
+    expect(heading.textContent).toContain('commit');
+    view.target.querySelector<HTMLButtonElement>('[data-wp-event-open-component]')!.click();
+    await nextTick();
+    expect(useUiStore().activeTab).toBe('components');
+    expect(useUiStore().selectedComponentId).toBe('e1');
+    view.unmount();
+  });
+
+  it('never says a component dispatched a DOM event, and gives a lifecycle event no heading', async () => {
+    const dom = await render(EventsView, () => {
+      setup();
+      useUiStore().selectEvent('dom|beacon-pinged|2000|1');
+    });
+    const heading = dom.target.querySelector('[data-wp-event-origin] [data-wp-component-heading]')!;
+    expect(heading.textContent).not.toContain('dispatched this event');
+    expect(heading.textContent).toContain('target: window');
+    expect(dom.target.querySelector('[data-wp-event-show-in-timeline]')).toBeNull();
+    dom.unmount();
+    const lifecycle = await render(EventsView, () => {
+      setup();
+      useUiStore().setShowLifecycleEvents(true);
+      useUiStore().selectEvent('lifecycle|livewire:navigated|3000|1');
+    });
+    expect(lifecycle.target.querySelector('[data-wp-event-origin]')).toBeNull();
+    expect(lifecycle.text()).toContain('This event carried no payload.');
+    lifecycle.unmount();
+  });
+
+  it('in a narrow detail moves Dispatch again under the payload and the origin facts to a digest line', async () => {
+    const restore = withPaneWidth(420);
+    try {
+      const view = await render(EventsView, () => {
+        setup();
+        useUiStore().selectEvent('server|beacon-pinged|1000|1');
+      });
+      expect(view.target.querySelector('[data-wp-dispatch-column]')!.className).toContain('border-t');
+      const heading = view.target.querySelector('[data-wp-event-origin] [data-wp-component-heading]')!;
+      expect(heading.textContent).not.toContain('commit');
+      expect(heading.textContent).toContain('Open in Components');
+      const digest = view.target.querySelector('[data-wp-event-digest]')!;
+      expect(digest.textContent).toContain('Dispatched by');
+      expect(digest.textContent).toContain('commit');
+      expect(digest.querySelector('[data-wp-event-show-in-timeline]')).not.toBeNull();
+      view.unmount();
+    } finally {
+      restore();
+    }
+  });
+
+  it('shows the Origin column from 400 px of list, and leaves it to the detail below that', async () => {
+    const wide = await render(EventsView, setup);
+    expect(wide.target.querySelector('[data-wp-events-columns]')!.textContent).toContain('Origin');
+    expect(wide.target.querySelector('[data-wp-row-origin]')).not.toBeNull();
+    wide.unmount();
+    const restore = withPaneWidth(320);
+    try {
+      const narrow = await render(EventsView, setup);
+      expect(narrow.target.querySelector('[data-wp-events-columns]')!.textContent).not.toContain('Origin');
+      expect(narrow.target.querySelector('[data-wp-row-origin]')).toBeNull();
+      narrow.unmount();
+    } finally {
+      restore();
+    }
   });
 
   it('reveals lifecycle rows once the toggle is on', async () => {

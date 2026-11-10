@@ -9,9 +9,10 @@ withDefaults(
     label: string;
     modelValue: string;
     options: { value: string; label: string }[];
+    /** Width classes; the default keeps the select at its content's width. */
     width?: string;
   }>(),
-  { width: 'w-auto' },
+  { width: 'w-auto shrink-0' },
 );
 const emit = defineEmits<{ 'update:modelValue': [string] }>();
 </script>
@@ -21,7 +22,7 @@ const emit = defineEmits<{ 'update:modelValue': [string] }>();
     :value="modelValue"
     :aria-label="label"
     :title="label"
-    class="wp-focus wp-transition h-5 shrink-0 cursor-default rounded-control border border-border-strong bg-surface-panel px-1.5 text-small text-text-secondary outline-none hover:bg-surface-hover hover:text-text-primary"
+    class="wp-focus wp-transition h-5 cursor-default rounded-control border border-border-strong bg-surface-panel px-1.5 text-small text-text-secondary outline-none hover:bg-surface-hover hover:text-text-primary"
     :class="width"
     @change="emit('update:modelValue', ($event.target as HTMLSelectElement).value)"
   >
