@@ -35,6 +35,7 @@ import SourceLabel from '../components/ui/SourceLabel.vue';
 import TimelineDetails from '../components/timeline/TimelineDetails.vue';
 import { useContainerHeight, useContainerWidth } from '../components/ui/use-container-width';
 import { useListNav } from '../components/ui/use-list-nav';
+import { useNow } from '../components/ui/use-now';
 import MaskedText from '../components/ui/MaskedText.vue';
 import MaskTag from '../components/ui/MaskTag.vue';
 import SearchField from '../components/ui/SearchField.vue';
@@ -83,7 +84,9 @@ watch(
 );
 /** Mask values (ADR-0002): details and params render masked, at render only. */
 const masked = computed(() => ui.prefs.maskValues);
-const now = ref(Date.now());
+/** Ticks while a relative time is on screen: the stream's column in relative
+ * mode, or the open Details (which always show both forms). */
+const now = useNow(() => ui.prefs.timestampMode === 'relative' || ui.selectedTimelineKey !== null);
 
 const filters = computed(() => ({
   kinds: ui.prefs.timelineKinds,

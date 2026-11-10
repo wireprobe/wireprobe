@@ -23,7 +23,7 @@
  * agent's buffer is untouched, so a re-sync re-hides exactly the same rows
  * rather than resurrecting them.
  */
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import StateNode from '../components/StateNode.vue';
 import CopyButton from '../components/ui/CopyButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
@@ -37,6 +37,7 @@ import WpButton from '../components/ui/WpButton.vue';
 import WpIcon from '../components/ui/WpIcon.vue';
 import WpToggle from '../components/ui/WpToggle.vue';
 import { useListNav } from '../components/ui/use-list-nav';
+import { useNow } from '../components/ui/use-now';
 import { useContainerWidth } from '../components/ui/use-container-width';
 import { docsUrl } from '../docs';
 import { panel } from '../port';
@@ -57,7 +58,9 @@ const connection = useConnectionStore();
 
 /** Recomputed on every render tick that matters; relative times are labels,
  * not a live clock, so a re-render is what refreshes them. */
-const now = ref(Date.now());
+/** Ticks while a relative time is on screen: the list's column in relative
+ * mode, or the selected event's summary (which always shows both forms). */
+const now = useNow(() => ui.prefs.timestampMode === 'relative' || ui.selectedEventKey !== null);
 
 const allRows = computed(() => buildEventRows(mirror.events, (id) => mirror.componentName(id)));
 
@@ -114,7 +117,6 @@ function replay(): void {
     ...(row.self !== undefined ? { self: row.self } : {}),
     ...(row.targetName !== undefined ? { targetName: row.targetName } : {}),
   });
-  now.value = Date.now();
 }
 
 /** Columns of the catalog: icon · event · source · origin · time. The origin joins from 400 px of list; below that it is in the detail. */
