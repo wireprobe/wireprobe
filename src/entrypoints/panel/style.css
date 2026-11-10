@@ -102,16 +102,13 @@
   --color-value-prop: #1f6197;
   --color-value-stub: #5d666e;
 
-  /* Where it came from (M6.5): icon and text tints only, never a filled chip. A separate
-   * family from status and diff, so the three never read as one another. */
+  /* Where it came from (M6.5): icon and text colours only, never a fill — the fill tokens
+   * retired with M6.6's second outcome. A separate family from status and diff, so the three
+   * never read as one another. */
   --color-kind-client: #8a4b0a;
-  --color-kind-client-tint: #fbf1e6;
   --color-kind-server: #2361c4;
-  --color-kind-server-tint: #e9f0fb;
   --color-kind-event: #a12d7a;
-  --color-kind-event-tint: #f9ebf4;
   --color-kind-html: #55616b;
-  --color-kind-html-tint: #eff2f4;
   /* Phase colours own their values (M6.6): Mount/Hydrate, Updates and Render
    * aliased the event-provenance tokens, which retired with the outlined
    * provenance badge; the values are unchanged. */
@@ -176,13 +173,9 @@
   --color-value-prop: #a3c3de;
   --color-value-stub: #949da5;
   --color-kind-client: #e0a85e;
-  --color-kind-client-tint: #2a2014;
   --color-kind-server: #7fb2f0;
-  --color-kind-server-tint: #172230;
   --color-kind-event: #e68cc8;
-  --color-kind-event-tint: #2c1826;
   --color-kind-html: #a1abb4;
-  --color-kind-html-tint: #20252a;
   --color-phase-boot: #98a3ad;
   --color-phase-upd: #e0a85e;
   --color-phase-ren: #7fb2f0;
