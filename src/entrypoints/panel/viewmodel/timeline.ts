@@ -404,3 +404,86 @@ export const showsDispatches = (filters: TimelineFilters): boolean =>
 /** Nested action lines follow the `actions` kind toggle. */
 export const showsNestedActions = (filters: TimelineFilters): boolean =>
   filters.kinds.includes('actions');
+
+// --- selection (M6.6: the Details panel) ------------------------------------
+
+/**
+ * What the Details panel shows: one row of the stream, whatever its depth. A
+ * nested call or a dispatched event carries the commit it sits under, because
+ * its request link and its component are the commit's.
+ */
+export type TimelineSelection =
+  | { kind: 'commit'; key: string; commit: CommitRow }
+  | { kind: 'action'; key: string; action: ActionRow; commit: CommitRow | null }
+  | { kind: 'dispatch'; key: string; dispatch: DispatchSummary; commit: CommitRow }
+  | { kind: 'morph'; key: string; row: MorphRow }
+  | { kind: 'dom-event'; key: string; row: DomEventRow }
+  | { kind: 'lifecycle'; key: string; row: LifecycleRow };
+
+/**
+ * Row keys. They are compared whole; only the prefix, which is ours, is ever
+ * read — the rest is page-controlled text (ids, names). A navigation boundary
+ * is not a row to select.
+ */
+export const commitKey = (commitId: string): string => `commit:${commitId}`;
+export const actionKey = (actionId: string): string => `action:${actionId}`;
+export const dispatchKey = (commitId: string, index: number): string => `dispatch:${index}:${commitId}`;
+
+export function timelineRowKey(row: TimelineRow): string | null {
+  switch (row.kind) {
+    case 'commit':
+      return commitKey(row.commitId);
+    case 'action':
+      return actionKey(row.actionId);
+    case 'morph':
+      return `morph:${row.ts}:${row.componentId}`;
+    case 'dom-event':
+      return `dom:${row.ts}:${row.name}`;
+    case 'lifecycle':
+      return `lifecycle:${row.ts}:${row.name}`;
+    default:
+      return null;
+  }
+}
+
+/** The row a key names, or null once it has left the stream. */
+export function resolveTimelineSelection(rows: readonly TimelineRow[], key: string | null): TimelineSelection | null {
+  if (key === null) return null;
+  for (const row of rows) {
+    if (row.kind === 'commit') {
+      if (commitKey(row.commitId) === key) return { kind: 'commit', key, commit: row };
+      for (const action of row.actions) {
+        if (actionKey(action.actionId) === key) return { kind: 'action', key, action, commit: row };
+      }
+      for (let index = 0; index < row.dispatches.length; index += 1) {
+        if (dispatchKey(row.commitId, index) === key) {
+          return { kind: 'dispatch', key, dispatch: row.dispatches[index]!, commit: row };
+        }
+      }
+      continue;
+    }
+    if (timelineRowKey(row) !== key) continue;
+    if (row.kind === 'action') return { kind: 'action', key, action: row, commit: null };
+    if (row.kind === 'morph') return { kind: 'morph', key, row };
+    if (row.kind === 'dom-event') return { kind: 'dom-event', key, row };
+    if (row.kind === 'lifecycle') return { kind: 'lifecycle', key, row };
+  }
+  return null;
+}
+
+/**
+ * The keys of the rows the stream draws, in drawn order: each row, then a
+ * commit's nested calls and dispatched events where the filters show them.
+ */
+export function timelineKeysInOrder(rows: readonly TimelineRow[], filters: TimelineFilters): string[] {
+  const keys: string[] = [];
+  for (const row of rows) {
+    const key = timelineRowKey(row);
+    if (key === null) continue;
+    keys.push(key);
+    if (row.kind !== 'commit') continue;
+    if (showsNestedActions(filters)) for (const action of row.actions) keys.push(actionKey(action.actionId));
+    if (showsDispatches(filters)) row.dispatches.forEach((_, index) => keys.push(dispatchKey(row.commitId, index)));
+  }
+  return keys;
+}

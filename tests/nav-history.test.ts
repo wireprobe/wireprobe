@@ -93,7 +93,7 @@ describe('The view history — in the panel', () => {
 
     ui.goForward();
     expect(ui.activeTab).toBe('timeline');
-    expect(ui.highlightedCommit).toBe('commit-1');
+    expect(ui.selectedTimelineKey).toBe('commit:commit-1');
   });
 
   it('counts a change of row inside a tab as the same view', () => {

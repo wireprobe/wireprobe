@@ -182,6 +182,15 @@ test("an event's origin links to its commit in the Timeline, and to its request 
     await expect(forward).toHaveAttribute('title', 'Forward to Timeline');
     await forward.click();
     await expect(panel.locator('[data-wp-commit-row].bg-surface-selected')).toHaveCount(1);
+
+    // The commit pointed out has its Details open; a dispatched event under it shows its payload whole.
+    const details = panel.locator('[data-wp-timeline-details]');
+    await expect(details.locator('[data-wp-timeline-details-what]')).toContainText('commit');
+    await panel.locator('[data-wp-dispatch-row]', { hasText: 'beacon-pinged' }).first().click();
+    await expect(details.locator('[data-wp-timeline-details-what]')).toHaveText('event · beacon-pinged');
+    await expect(details.locator('[data-wp-timeline-value]')).toContainText('at');
+    await details.locator('[data-wp-timeline-details-close]').click();
+    await expect(details).toHaveCount(0);
   } finally {
     await context.close();
   }

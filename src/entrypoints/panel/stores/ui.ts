@@ -31,6 +31,7 @@ import { emptyHistory, forgetTargets, neighbour, step, visit, type NavHistory, t
 import { statePathExists } from '../viewmodel/state-paths';
 import type { Theme } from '../theme';
 import type { PerformanceSort } from '../viewmodel/server';
+import { commitKey } from '../viewmodel/timeline';
 
 /** The Server tab's query order: slowest first, most executed first, or
  * execution order (`first_seq`), which puts a loop back among its neighbours. */
@@ -79,8 +80,10 @@ export const useUiStore = defineStore('ui', {
     /** The Requests detail's sub-tab: the last one used is kept for the next
      * request selected, this session only (M6.5). */
     requestDetailTab: 'overview' as RequestDetailTab,
-    /** A commit to point out in the Timeline (an event's origin, M6.5). */
-    highlightedCommit: null as string | null,
+    /** The Timeline row picked, by its key (`viewmodel/timeline`): its Details
+     * are open. A row picked there, or the commit an event's "Show in
+     * Timeline" pointed out (M6.5). */
+    selectedTimelineKey: null as string | null,
     /** The property picked in Changes, for the request it was picked in. */
     selectedChange: null as { request: string; component: string; property: string } | null,
     /** The Server detail's tab — this session only, never a pref. */
@@ -173,7 +176,7 @@ export const useUiStore = defineStore('ui', {
           : tab === 'events'
             ? this.selectedEventKey
             : tab === 'timeline'
-              ? this.highlightedCommit
+              ? this.selectedTimelineKey
               : tab === 'requests'
                 ? this.selectedRequestId
                 : tab === 'server'
@@ -205,9 +208,11 @@ export const useUiStore = defineStore('ui', {
       else if (tab === 'requests') this.selectedRequestId = target;
       else if (tab === 'server') this.selectedServerKey = target;
       else if (tab === 'timeline') {
-        // The commit pointed out needs its rows shown, as when a link led here.
-        if (target !== null && !this.isTimelineKindOn('commits')) this.toggleTimelineKind('commits');
-        this.highlightedCommit = target;
+        // A commit, or a row under one, needs the commits shown, as when a link led here.
+        if (target !== null && !/^(dom|lifecycle|morph):/.test(target) && !this.isTimelineKindOn('commits')) {
+          this.toggleTimelineKind('commits');
+        }
+        this.selectedTimelineKey = target;
       }
       this.activeTab = tab;
     },
@@ -245,7 +250,7 @@ export const useUiStore = defineStore('ui', {
      * the commits filter is turned on if it was off, or the row would be hidden. */
     showInTimeline(commitId: string) {
       if (!this.isTimelineKindOn('commits')) this.toggleTimelineKind('commits');
-      this.highlightedCommit = commitId;
+      this.selectedTimelineKey = commitKey(commitId);
       this.goTo('timeline');
     },
     /** Server → Requests: that request selected, on the sub-tab last used. */
@@ -286,6 +291,23 @@ export const useUiStore = defineStore('ui', {
     },
     selectEvent(key: string | null) {
       this.selectedEventKey = key;
+    },
+    selectTimelineRow(key: string | null) {
+      this.selectedTimelineKey = key;
+    },
+    /** Timeline → Events: that event selected. The Events filters that could
+     * hide it are cleared, or the link would lead to an empty detail. */
+    openEvent(key: string) {
+      this.eventSearch = '';
+      this.eventSourceFilter = null;
+      this.eventComponentFilter = null;
+      this.selectedEventKey = key;
+      this.goTo('events');
+    },
+    /** Any tab → Components: that component selected. */
+    openComponent(componentId: string) {
+      this.selectedComponentId = componentId;
+      this.goTo('components');
     },
     isExpanded(componentId: string, path: string): boolean {
       return this.expanded[componentId]?.includes(path) ?? false;
@@ -406,6 +428,7 @@ export const useUiStore = defineStore('ui', {
     },
     clearTimeline(latestTs: number) {
       this.timelineClearedAt = Math.max(this.timelineClearedAt, latestTs);
+      this.selectedTimelineKey = null;
     },
 
     // --- highlight --------------------------------------------------------

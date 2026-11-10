@@ -6,6 +6,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { createApp, nextTick, type Component } from 'vue';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { MASK_GLYPH } from '../src/entrypoints/panel/viewmodel/mask';
 import ComponentsView from '../src/entrypoints/panel/views/ComponentsView.vue';
 import DiagnosticsView from '../src/entrypoints/panel/views/DiagnosticsView.vue';
 import EventsView from '../src/entrypoints/panel/views/EventsView.vue';
@@ -922,7 +923,7 @@ describe('Events — an event\'s origin, linked (M6.5)', () => {
     view.target.querySelector<HTMLButtonElement>('[data-wp-event-show-in-timeline]')!.click();
     await nextTick();
     expect(useUiStore().activeTab).toBe('timeline');
-    expect(useUiStore().highlightedCommit).toBe('k1abcdef');
+    expect(useUiStore().selectedTimelineKey).toBe('commit:k1abcdef');
     view.unmount();
   });
 
@@ -981,14 +982,92 @@ describe('Timeline — the panel-wide row grammar (M6.6)', () => {
     view.unmount();
   });
 
-  it('has no Details column: a commit row is selected only when another tab points at it', async () => {
+  it('opens no Details until a row is picked, and closes them again', async () => {
     const view = await mount();
+    expect(view.target.querySelector('[data-wp-timeline-details]')).toBeNull();
     const row = view.target.querySelector<HTMLElement>('[data-wp-commit-row="k1"]')!;
     row.click();
     await nextTick();
+    expect(row.className).toContain('bg-surface-selected');
+    expect(useUiStore().selectedTimelineKey).toBe('commit:k1');
+    const details = view.target.querySelector('[data-wp-timeline-details]')!;
+    expect(details.querySelector('[data-wp-timeline-details-what]')!.textContent).toBe('commit · invoice-form');
+    // A commit lists what it carried; each opens its own details.
+    expect(details.querySelector('[data-wp-timeline-commit-events]')!.textContent).toContain('saved');
+    details.querySelector<HTMLButtonElement>('[data-wp-timeline-details-close]')!.click();
+    await nextTick();
     expect(view.target.querySelector('[data-wp-timeline-details]')).toBeNull();
-    expect(row.className).not.toContain('bg-surface-selected');
-    expect(useUiStore().highlightedCommit).toBeNull();
+    expect(useUiStore().selectedTimelineKey).toBeNull();
+    view.unmount();
+  });
+
+  it('shows a dispatched event whole in the Details: its payload as a tree, its commit, its links', async () => {
+    const view = await mount();
+    view.target.querySelector<HTMLElement>('[data-wp-dispatch-row]')!.click();
+    await nextTick();
+    const details = view.target.querySelector('[data-wp-timeline-details]')!;
+    expect(details.querySelector('[data-wp-timeline-details-what]')!.textContent).toBe('event · saved');
+    const value = details.querySelector('[data-wp-timeline-value]')!;
+    expect(value.textContent).toContain('Payload');
+    expect(value.querySelector('.bg-surface-inset')!.textContent).toContain('id');
+    expect(details.textContent).toContain('dispatched this event');
+    // Its commit is one click away, inside the Details.
+    details.querySelector<HTMLButtonElement>('[data-wp-timeline-to-commit]')!.click();
+    await nextTick();
+    expect(useUiStore().selectedTimelineKey).toBe('commit:k1');
+    view.unmount();
+  });
+
+  it('leads from an event in the Details to the same event in Events', async () => {
+    const view = await mount();
+    const ui = useUiStore();
+    ui.setTab('timeline');
+    view.target.querySelector<HTMLElement>('[data-wp-dispatch-row]')!.click();
+    await nextTick();
+    ui.eventSearch = 'something else';
+    view.target.querySelector<HTMLButtonElement>('[data-wp-timeline-open-event]')!.click();
+    expect(ui.activeTab).toBe('events');
+    expect(ui.selectedEventKey).toBe('server|saved|3|1');
+    expect(ui.eventSearch).toBe('');
+    // And back again, to the row it was followed from.
+    ui.goBack();
+    expect(ui.activeTab).toBe('timeline');
+    expect(ui.selectedTimelineKey).toBe('dispatch:0:k1');
+    view.unmount();
+  });
+
+  it('masks the Details as the row is masked, and gives a morph its facts and no value box', async () => {
+    const view = await render(TimelineView, () => {
+      useMirrorStore().appendEvents(events);
+      useUiStore().setMaskValues(true);
+    });
+    view.target.querySelector<HTMLElement>('[data-wp-dispatch-row]')!.click();
+    await nextTick();
+    const value = view.target.querySelector('[data-wp-timeline-value] .bg-surface-inset')!;
+    expect(value.textContent).toContain(MASK_GLYPH);
+    expect(value.textContent).not.toContain('1');
+    view.target.querySelector<HTMLElement>('[data-wp-timeline-row="morph"]')!.click();
+    await nextTick();
+    const details = view.target.querySelector('[data-wp-timeline-details]')!;
+    expect(details.querySelector('[data-wp-timeline-details-what]')!.textContent).toBe('morph · c1');
+    expect(details.querySelector('[data-wp-timeline-value]')).toBeNull();
+    view.unmount();
+  });
+
+  it('moves the pick with the arrow keys, nested rows included, and closes on Escape', async () => {
+    const view = await mount();
+    const list = view.target.querySelector<HTMLElement>('[data-wp-row]')!.parentElement!.parentElement!;
+    const rows = [...view.target.querySelectorAll<HTMLElement>('[data-wp-row]')];
+    // Newest first: the morph, then the commit, then its dispatched event.
+    expect(rows.map((row) => row.getAttribute('data-wp-timeline-row') ?? 'nested')).toEqual(['morph', 'commit', 'nested']);
+    rows[0]!.click();
+    await nextTick();
+    rows[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    rows[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(useUiStore().selectedTimelineKey).toBe('dispatch:0:k1');
+    rows[2]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(useUiStore().selectedTimelineKey).toBeNull();
+    expect(list).not.toBeNull();
     view.unmount();
   });
 

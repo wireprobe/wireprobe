@@ -155,8 +155,7 @@ const targetFacts = computed((): string[] => {
 function openInComponents(): void {
   const id = selected.value?.componentId;
   if (!id) return;
-  ui.select(id);
-  ui.setTab('components');
+  ui.openComponent(id);
 }
 
 const DISPATCH_EXPLAINER =

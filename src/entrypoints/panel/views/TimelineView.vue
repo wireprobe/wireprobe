@@ -8,10 +8,15 @@
  * stream is the tab: it reads well as it is, so M6.6 kept its shape and gave
  * it the panel's vocabulary — a kind icon first on every row, a label as a
  * glyph and a word, a fill only for status. The filter chips carry the same
- * glyphs, so the bar is the stream's legend. There is no Details column:
- * nothing in a row is hidden that a column would reveal, and a commit's
- * detail lives in Requests, one link away. A row is selected only when
- * another tab pointed at it (an event's Show in Timeline →).
+ * glyphs, so the bar is the stream's legend.
+ *
+ * Every row can be picked — a commit, a call or a dispatched event under it,
+ * a morph, a DOM or lifecycle event — and its Details open: beside the
+ * stream on a wide pane, under it on a narrow one, in its place on a pane
+ * that is narrow and short. A row keeps to one line, so a payload is cut
+ * there; the Details hold it whole (real-app use, 2026-11-10). Nothing is
+ * picked until the reader picks, or another tab points at a commit (an
+ * event's Show in Timeline →), so the stream keeps the full width by default.
  *
  * Rows are built from explicit correlation IDs, never from timestamps or
  * array position. Incomplete spans render truthfully: a start without a
@@ -27,7 +32,9 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import FilterChip from '../components/ui/FilterChip.vue';
 import type { IconName } from '../components/ui/icons';
 import SourceLabel from '../components/ui/SourceLabel.vue';
-import { useContainerWidth } from '../components/ui/use-container-width';
+import TimelineDetails from '../components/timeline/TimelineDetails.vue';
+import { useContainerHeight, useContainerWidth } from '../components/ui/use-container-width';
+import { useListNav } from '../components/ui/use-list-nav';
 import MaskedText from '../components/ui/MaskedText.vue';
 import MaskTag from '../components/ui/MaskTag.vue';
 import SearchField from '../components/ui/SearchField.vue';
@@ -42,27 +49,35 @@ import { TIMELINE_KINDS, useUiStore } from '../stores/ui';
 import { duration, shortId, timestamp } from '../viewmodel/format';
 import { jsonText } from '../viewmodel/mask';
 import {
+  actionKey,
   buildTimeline,
+  commitKey,
   commitLinkage,
+  dispatchKey,
   filterTimelineRows,
+  resolveTimelineSelection,
   showsDispatches,
   showsNestedActions,
+  timelineKeysInOrder,
+  timelineRowKey,
   type TimelineRow,
 } from '../viewmodel/timeline';
 
 const mirror = useMirrorStore();
 const ui = useUiStore();
 
-/** A commit pointed out from another tab (an event's origin): scrolled into view. */
+/** The row picked is kept in view: centred when the tab opens on it (a commit
+ * pointed out from another tab), nudged into view when it changes here. */
 const listRoot = ref<HTMLElement | null>(null);
+let opened = false;
 watch(
-  () => ui.highlightedCommit,
-  async (commitId) => {
-    if (commitId === null) return;
+  () => ui.selectedTimelineKey,
+  async (key) => {
+    const block = opened ? 'nearest' : 'center';
+    opened = true;
+    if (key === null) return;
     await nextTick();
-    listRoot.value
-      ?.querySelector<HTMLElement>(`[data-wp-commit-row="${CSS.escape(commitId)}"]`)
-      ?.scrollIntoView?.({ block: 'center' });
+    listRoot.value?.querySelector<HTMLElement>('[data-wp-row][aria-current="true"]')?.scrollIntoView?.({ block });
   },
   { immediate: true },
 );
@@ -81,6 +96,34 @@ const allRows = computed(() =>
   buildTimeline(mirror.events, (id) => mirror.componentName(id)),
 );
 const rows = computed(() => filterTimelineRows(allRows.value, filters.value).reverse());
+
+/** The row whose Details are open. Resolved against the whole stream, so a
+ * filter never closes the Details of a row the reader picked. */
+const selection = computed(() => resolveTimelineSelection(allRows.value, ui.selectedTimelineKey));
+const isSelected = (key: string): boolean => selection.value?.key === key;
+function select(key: string): void {
+  ui.selectTimelineRow(key);
+}
+const nav = useListNav({
+  keys: () => timelineKeysInOrder(rows.value, filters.value),
+  active: () => selection.value?.key ?? null,
+  activate: select,
+});
+function onListKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && selection.value !== null) {
+    ui.selectTimelineRow(null);
+    return;
+  }
+  const target = event.target;
+  // Enter or Space on a row picks it; on a link inside a row they are the link's.
+  if ((event.key === 'Enter' || event.key === ' ') && target instanceof HTMLElement && target.hasAttribute('data-wp-row')) {
+    event.preventDefault();
+    target.click();
+    return;
+  }
+  nav.onKeydown(event);
+}
+const SELECTED = 'bg-surface-selected shadow-[inset_2px_0_0_var(--color-accent)]';
 
 const componentOptions = computed(() => [
   { value: '', label: 'Component: All' },
@@ -131,9 +174,19 @@ const KIND_ICONS: Record<(typeof TIMELINE_KINDS)[number], IconName> = {
 };
 
 /** Width-driven layout: the bar takes two rows below 900 px; below 560 px the chips keep check + glyph and commits their compact chip. */
-const { width: rootWidth, bind: bindRoot } = useContainerWidth();
+const { width: rootWidth, bind: bindRootWidth } = useContainerWidth();
+const { height: rootHeight, bind: bindRootHeight } = useContainerHeight();
+function bindRoot(element: Element | null): void {
+  bindRootWidth(element);
+  bindRootHeight(element);
+}
 const twoRows = computed(() => rootWidth.value < 900);
 const narrow = computed(() => rootWidth.value < 560);
+/** The Details sit beside the stream from 900 px; under it below that; and
+ * take its place when the pane is also too short for both. */
+const detailsBeside = computed(() => rootWidth.value >= 900);
+const SHORT_HEIGHT = 380;
+const detailsPushed = computed(() => selection.value !== null && !detailsBeside.value && rootHeight.value < SHORT_HEIGHT);
 
 const rowTime = (row: TimelineRow): number | null => {
   if (row.kind === 'commit') return row.startTs;
@@ -218,7 +271,8 @@ const rowTime = (row: TimelineRow): number | null => {
       </div>
     </div>
 
-    <div ref="listRoot" class="min-h-0 min-w-0 flex-1 overflow-auto">
+    <div class="flex min-h-0 flex-1" :class="detailsBeside ? '' : 'flex-col'">
+    <div v-show="!detailsPushed" ref="listRoot" class="min-h-0 min-w-0 flex-1 overflow-auto" @keydown="onListKeydown">
       <EmptyState
         v-if="rows.length === 0"
         icon="timeline"
@@ -243,14 +297,15 @@ const rowTime = (row: TimelineRow): number | null => {
           <!-- Three fixed columns (time · content · duration). The content opens
                with the row's kind icon; what follows is the row's own. -->
           <div
-            class="wp-transition grid h-5.5 grid-cols-[64px_minmax(0,1fr)_76px] items-center gap-2 px-2"
-            :class="
-              row.kind === 'commit' && row.commitId === ui.highlightedCommit
-                ? 'bg-surface-selected shadow-[inset_2px_0_0_var(--color-accent)]'
-                : 'hover:bg-surface-hover'
-            "
+            class="wp-focus wp-transition grid h-5.5 cursor-default grid-cols-[64px_minmax(0,1fr)_76px] items-center gap-2 px-2"
+            :class="isSelected(timelineRowKey(row)!) ? SELECTED : 'hover:bg-surface-hover'"
+            role="button"
+            :tabindex="nav.tabIndex(timelineRowKey(row)!)"
             :data-wp-commit-row="row.kind === 'commit' ? row.commitId : undefined"
-            :aria-current="row.kind === 'commit' && row.commitId === ui.highlightedCommit ? 'true' : undefined"
+            :data-wp-timeline-row="row.kind"
+            :aria-current="isSelected(timelineRowKey(row)!) ? 'true' : undefined"
+            data-wp-row
+            @click="select(timelineRowKey(row)!)"
           >
             <span class="text-right text-micro tabular-nums text-text-muted">{{
               timestamp(rowTime(row), ui.prefs.timestampMode, now)
@@ -267,7 +322,7 @@ const rowTime = (row: TimelineRow): number | null => {
                   type="button"
                   class="wp-focus inline-flex shrink-0 cursor-default items-center gap-1 rounded-badge text-small whitespace-nowrap text-text-link hover:underline"
                   data-wp-open-request
-                  @click="openRequest(row.requestId)"
+                  @click.stop="openRequest(row.requestId)"
                 >
                   Open request <WpIcon name="arrow" :size="11" />
                 </button>
@@ -324,8 +379,14 @@ const rowTime = (row: TimelineRow): number | null => {
             <div
               v-for="action in showsNestedActions(filters) ? row.actions : []"
               :key="action.actionId"
-              class="grid h-5 grid-cols-[64px_minmax(0,1fr)_76px] items-center gap-2 px-2 hover:bg-surface-hover"
+              class="wp-focus grid h-5 cursor-default grid-cols-[64px_minmax(0,1fr)_76px] items-center gap-2 px-2"
+              :class="isSelected(actionKey(action.actionId)) ? SELECTED : 'hover:bg-surface-hover'"
+              role="button"
+              :tabindex="nav.tabIndex(actionKey(action.actionId))"
+              :aria-current="isSelected(actionKey(action.actionId)) ? 'true' : undefined"
+              data-wp-row
               data-wp-action-row
+              @click="select(actionKey(action.actionId))"
             >
               <span />
               <span class="flex min-w-0 items-center gap-2 pl-[22px]">
@@ -355,8 +416,14 @@ const rowTime = (row: TimelineRow): number | null => {
             <div
               v-for="(dispatch, d) in showsDispatches(filters) ? row.dispatches : []"
               :key="`d${d}`"
-              class="grid h-5 grid-cols-[64px_minmax(0,1fr)_76px] items-center gap-2 px-2"
+              class="wp-focus grid h-5 cursor-default grid-cols-[64px_minmax(0,1fr)_76px] items-center gap-2 px-2"
+              :class="isSelected(dispatchKey(row.commitId, d)) ? SELECTED : 'hover:bg-surface-hover'"
+              role="button"
+              :tabindex="nav.tabIndex(dispatchKey(row.commitId, d))"
+              :aria-current="isSelected(dispatchKey(row.commitId, d)) ? 'true' : undefined"
+              data-wp-row
               data-wp-dispatch-row
+              @click="select(dispatchKey(row.commitId, d))"
             >
               <span />
               <span class="flex min-w-0 items-center gap-2 pl-[22px]">
@@ -391,6 +458,30 @@ const rowTime = (row: TimelineRow): number | null => {
           </p>
         </template>
       </div>
+    </div>
+
+    <!-- Details of the row picked: beside the stream, under it, or in its place. -->
+    <aside
+      v-if="selection"
+      class="flex min-h-0 flex-col"
+      :class="
+        detailsBeside
+          ? 'w-[420px] shrink-0 border-l border-border-subtle'
+          : detailsPushed
+            ? 'flex-1'
+            : 'h-[45%] min-h-[132px] shrink-0 border-t border-border-subtle'
+      "
+    >
+      <TimelineDetails
+        :key="selection.key"
+        :selection="selection"
+        :now="now"
+        :linkage="linkage"
+        :pushed="detailsPushed"
+        @close="ui.selectTimelineRow(null)"
+        @select="select"
+      />
+    </aside>
     </div>
   </div>
 </template>
