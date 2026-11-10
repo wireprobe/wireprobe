@@ -10,9 +10,12 @@
  * web storage is unavailable, UI preferences live in memory only and will not
  * survive a panel reopen. Saying so beats silently forgetting settings.
  *
- * M6.6 (outcome A): a summary line, section heads with icons, each section's
- * rows in one inset box, columns at wide widths in DOM order, severity only on
- * a value that is a problem, and a glyph per connection-log entry.
+ * M6.6: the same sections in the same order, in the panel's vocabulary — a
+ * section head is an icon and a micro-caps label, its rows sit in one well on
+ * the same three columns, and a fill appears only where a value is a problem:
+ * the value itself becomes the chip. The log's dot is a glyph for what
+ * happened. At wide widths the sections flow into columns, in DOM order, so a
+ * select-all paste reads exactly as the single column does.
  */
 import { computed } from 'vue';
 import type { RuntimeCoverageKey } from '../../../protocol';
@@ -193,28 +196,31 @@ const extensionRows = computed(() => [
 ]);
 
 /** Layout classes shared by every section. */
-const HEAD = 'flex h-6.5 items-center gap-1.5 text-micro font-semibold tracking-[0.08em] text-text-muted uppercase';
-const META = 'ml-1 font-normal tracking-normal normal-case tabular-nums';
-const BOX = 'rounded-card bg-surface-inset px-2 py-1';
+const HEAD = 'flex h-5.5 items-center gap-1.5 px-0.5 text-micro font-semibold tracking-[0.08em] whitespace-nowrap text-text-muted uppercase';
+const META = 'ml-0.5 font-normal tracking-normal normal-case tabular-nums';
+const BOX = 'mt-0.5 rounded-card bg-surface-inset px-2.5 py-1';
 
 /** Severity only where the value itself is a problem. */
 function companionTone(row: { label: string; value: string; note: string | null }): StatusTone | null {
   if (row.label === 'contract') return row.note === 'accepted' ? null : 'error';
   if (row.label === 'truncation') return row.value === 'none' ? null : 'warning';
   if (row.label === 'caps hit' || row.label === 'not read') return 'warning';
+  if (row.label === 'environment') return isNonLocalEnv(row.value) ? 'warning' : null;
   return null;
 }
 
-/** What happened, by glyph; only the two failures carry a tone. */
+/**
+ * What happened, by glyph: synced, a new document, a retry, a calm notice —
+ * and a status tone only for the three entries that are problems.
+ */
 function logGlyph(text: string): { icon: IconName; tone: string } {
-  if (text.startsWith('synced')) return { icon: 'repeat', tone: 'text-text-muted' };
-  if (text.startsWith('session replaced') || text.startsWith('page reloaded')) return { icon: 'pageload', tone: 'text-text-muted' };
-  if (text.startsWith('page navigated')) return { icon: 'navigation', tone: 'text-text-muted' };
+  if (text.startsWith('synced')) return { icon: 'check', tone: 'text-text-muted' };
+  if (text.startsWith('session replaced') || text.startsWith('page navigated')) return { icon: 'pageload', tone: 'text-text-muted' };
   if (text.startsWith('manual retry')) return { icon: 'refresh', tone: 'text-text-muted' };
   if (text.startsWith('background unresponsive')) return { icon: 'warn', tone: 'text-status-warning-text' };
   if (text.startsWith('page inaccessible')) return { icon: 'x', tone: 'text-status-error-text' };
-  if (text.startsWith('Livewire v2')) return { icon: 'quest', tone: 'text-text-muted' };
-  return { icon: 'dot', tone: 'text-text-muted' };
+  if (text.startsWith('Livewire v2')) return { icon: 'quest', tone: 'text-status-unsupported-text' };
+  return { icon: 'info', tone: 'text-text-muted' };
 }
 
 const companionRows = computed(() =>
@@ -275,20 +281,11 @@ const rows = computed(() => [
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col overflow-auto bg-surface-panel">
-    <!-- One document, not items to pick: a summary line where the other tabs
-         have their list, then the sections in today's order. -->
-    <div class="flex h-[34px] shrink-0 items-center gap-2 border-b border-border-subtle px-3" data-wp-diagnostics-summary>
-      <WpIcon name="info" :size="13" class="text-text-muted" />
-      <span class="text-body font-semibold">Diagnostics</span>
-      <span class="wp-truncate text-micro text-text-muted"
-        >session, extension, companion and runtime facts, and the connection log</span
-      >
-    </div>
-
-    <!-- Columns at wide widths, filled in DOM order, so select-all and paste
-         still give the sections in this order. -->
-    <div class="columns-[400px] gap-x-3 px-3 pt-1 pb-3">
-      <section class="break-inside-avoid pb-1" data-wp-diagnostics-session>
+    <!-- One document, not items to pick. Columns at wide widths (three at
+         1440, two at 1159, one below ~900), filled in DOM order, so select-all
+         and paste still give the sections in this order. -->
+    <div class="columns-[430px] gap-x-5 px-3 pt-2 pb-3" data-wp-diagnostics-sections>
+      <section class="break-inside-avoid pb-2.5" data-wp-diagnostics-session>
         <h3 :class="HEAD"><WpIcon name="pageload" :size="12" />Session<span :class="META">{{ rows.length }} entries</span></h3>
         <div :class="BOX">
           <DiagnosticsRow
@@ -307,14 +304,14 @@ const rows = computed(() => [
         </CalloutBanner>
       </section>
 
-      <section class="break-inside-avoid pb-1">
+      <section class="break-inside-avoid pb-2.5">
         <h3 :class="HEAD"><WpIcon name="probe" :size="12" />Extension</h3>
         <div :class="BOX">
           <DiagnosticsRow v-for="row in extensionRows" :key="row.label" :label="row.label" :value="row.value" :note="row.note" />
         </div>
       </section>
 
-      <section class="break-inside-avoid pb-1">
+      <section class="break-inside-avoid pb-2.5">
         <h3 :class="HEAD"><WpIcon name="server" :size="12" />Companion</h3>
         <EnvBanner v-if="isNonLocalEnv(companionEnv)" :env="companionEnv" class="mb-1" />
         <div :class="BOX" data-wp-companion>
@@ -363,9 +360,9 @@ const rows = computed(() => [
         </div>
       </section>
 
-      <section class="break-inside-avoid pb-1">
+      <section class="break-inside-avoid pb-2.5">
         <h3 :class="HEAD">
-          <WpIcon name="quest" :size="12" />Runtime coverage<span :class="META">{{
+          <WpIcon name="skip" :size="12" />Runtime coverage<span :class="META">{{
             coverageRows.length === 0 ? 'nothing reported' : String(coverageRows.length)
           }}</span>
         </h3>
@@ -374,7 +371,7 @@ const rows = computed(() => [
                SHOWN a capability to be missing, which also covers "not learned
                yet". Promising the complement is the one thing this block must
                never do. -->
-          <p v-if="coverageRows.length === 0" class="py-1 text-body text-text-secondary">
+          <p v-if="coverageRows.length === 0" class="py-[3px] text-small text-text-secondary">
             Nothing on this runtime has been observed to be unavailable.
           </p>
           <DiagnosticsRow
@@ -383,26 +380,29 @@ const rows = computed(() => [
             :label="row.label"
             value="unavailable"
             :note="row.note"
-            tone="unsupported"
+            tone="warning"
           />
         </div>
       </section>
 
-      <section class="break-inside-avoid pb-1">
+      <section class="break-inside-avoid pb-2.5">
         <h3 :class="HEAD">
-          <WpIcon name="repeat" :size="12" />Connection log<span :class="META">{{ connection.lifecycle.length }}</span>
+          <WpIcon name="timeline" :size="12" />Connection log<span :class="META">{{ connection.lifecycle.length }}</span>
         </h3>
         <div :class="BOX">
-          <p v-if="connection.lifecycle.length === 0" class="py-1 text-body text-text-secondary">
+          <p v-if="connection.lifecycle.length === 0" class="py-[3px] text-small text-text-secondary">
             Nothing logged yet — the connection has been quiet.
           </p>
-          <div v-for="entry in logEntries" :key="entry.index" class="flex h-5.5 items-center gap-2">
-            <span class="w-[72px] shrink-0 font-mono text-micro tabular-nums text-text-muted">{{
-              absoluteTime(entry.ts)
-            }}</span>
-            <WpIcon :name="logGlyph(entry.text).icon" :size="11" class="shrink-0" :class="logGlyph(entry.text).tone" />
+          <div
+            v-for="entry in logEntries"
+            :key="entry.index"
+            class="grid min-h-5.5 grid-cols-[58px_14px_minmax(0,1fr)] items-center gap-x-2"
+            data-wp-log-entry
+          >
+            <span class="font-mono text-micro tabular-nums text-text-muted">{{ absoluteTime(entry.ts) }}</span>
+            <WpIcon :name="logGlyph(entry.text).icon" :size="11" :class="logGlyph(entry.text).tone" />
             <span
-              class="wp-truncate text-small text-text-secondary"
+              class="min-w-0 py-[3px] text-small text-text-secondary"
               :class="entry.hint ? 'cursor-help' : ''"
               :title="entry.hint"
               >{{ entry.text }}</span

@@ -1016,7 +1016,20 @@ describe('Diagnostics — the panel-wide frame (M6.6)', () => {
     const text = view.text();
     expect(text.indexOf('page inaccessible')).toBeLessThan(text.indexOf('synced'));
     expect(view.target.querySelector('svg.text-status-error-text use')!.getAttribute('href')).toBe('#i-x');
-    expect(view.target.querySelector('[data-wp-diagnostics-summary]')!.textContent).toContain('Diagnostics');
+    const glyphs = [...view.target.querySelectorAll('[data-wp-log-entry] svg use')].map((use) => use.getAttribute('href'));
+    expect(glyphs).toEqual(['#i-x', '#i-check']);
+    // It opens on its sections: no summary line, no list.
+    expect(view.target.querySelector('[data-wp-diagnostics-summary]')).toBeNull();
+    view.unmount();
+  });
+
+  it('shows a missing capability as a warning chip that is the value itself', async () => {
+    const view = await render(DiagnosticsView, () => {
+      useMirrorStore().coverage = ['morphDurations'];
+    });
+    const row = [...view.target.querySelectorAll('[data-wp-diagnostics-row]')].find((r) => r.textContent?.startsWith('morph durations'))!;
+    expect(row.querySelector('.bg-status-warning-bg')!.textContent).toContain('unavailable');
+    expect(row.textContent).toContain('this runtime does not report when a morph completes');
     view.unmount();
   });
 });
