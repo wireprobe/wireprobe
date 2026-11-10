@@ -343,7 +343,10 @@ const payloadEntries = computed(() => {
                   ><WpIcon name="call" :size="11" />{{ origin.call }}()</span
                 >
               </template>
-              <span v-for="fact in targetFacts" :key="fact" class="font-mono text-text-secondary">{{ fact }}</span>
+              <!-- Under the label "Target" the fact does not say "target:" again. -->
+              <span v-for="fact in targetFacts" :key="fact" class="font-mono text-text-secondary">{{
+                origin ? fact : fact.replace(/^target: /, '')
+              }}</span>
             </span>
           </p>
         </div>

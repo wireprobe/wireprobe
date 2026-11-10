@@ -265,6 +265,23 @@ describe('Events view', () => {
     }
   });
 
+  it('labels a DOM event\'s target once in a narrow detail', async () => {
+    const restore = withPaneWidth(420);
+    try {
+      const view = await render(EventsView, () => {
+        setup();
+        useUiStore().selectEvent('dom|beacon-pinged|2000|1');
+      });
+      const digest = view.target.querySelector('[data-wp-event-digest]')!;
+      expect(digest.textContent).toContain('Target');
+      expect(digest.textContent).toContain('window');
+      expect(digest.textContent).not.toContain('target:');
+      view.unmount();
+    } finally {
+      restore();
+    }
+  });
+
   it('shows the Origin column from 400 px of list, and leaves it to the detail below that', async () => {
     const wide = await render(EventsView, setup);
     expect(wide.target.querySelector('[data-wp-events-columns]')!.textContent).toContain('Origin');
