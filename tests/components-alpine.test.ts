@@ -36,7 +36,25 @@ const snapshot = (alpine = true): ComponentSnapshot => ({
   } : {}),
 });
 
+/** happy-dom ships no ResizeObserver: install one that reports a fixed pane width. */
+function withPaneWidth(width: number): () => void {
+  const original = (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+  class FakeResizeObserver {
+    constructor(private readonly callback: ResizeObserverCallback) {}
+    observe(): void {
+      this.callback([{ contentRect: { width } } as ResizeObserverEntry], this as never);
+    }
+    disconnect(): void {}
+    unobserve(): void {}
+  }
+  (globalThis as { ResizeObserver?: unknown }).ResizeObserver = FakeResizeObserver;
+  return () => {
+    (globalThis as { ResizeObserver?: unknown }).ResizeObserver = original;
+  };
+}
+
 async function render(component: ComponentSnapshot, tab: 'state' | 'alpine' = 'state'): Promise<{
+  target: HTMLElement;
   text: () => string;
   buttons: () => HTMLButtonElement[];
   ui: ReturnType<typeof useUiStore>;
@@ -56,6 +74,7 @@ async function render(component: ComponentSnapshot, tab: 'state' | 'alpine' = 's
   app.mount(target);
   await nextTick();
   return {
+    target,
     text: () => target.textContent ?? '',
     buttons: () => [...target.querySelectorAll('button')],
     ui,
@@ -107,7 +126,7 @@ describe('Components state filter', () => {
 describe('Components Alpine-in-context section', () => {
   it('renders the scope with its name, selector, binding and budget markers', async () => {
     const rendered = await render(snapshot(), 'alpine');
-    expect(rendered.text()).toContain('Alpine scopes');
+    expect(rendered.target.querySelector('[data-wp-component-tab="alpine"]')!.textContent).toContain('Alpine');
     expect(rendered.text()).toContain('invoiceDetails'); // the x-data name
     expect(rendered.text()).toContain('div#scope'); // the element selector
     // The binding is stated ONCE for the section, not repeated per scope.
@@ -201,7 +220,8 @@ describe('Components Alpine-in-context section', () => {
 
   it('renders no Alpine section at all when the optional field is absent', async () => {
     const rendered = await render(snapshot(false), 'alpine');
-    expect(rendered.text()).not.toContain('Alpine scopes');
+    expect(rendered.target.querySelector('[data-wp-component-tab="alpine"]')).toBeNull();
+    expect(rendered.text()).not.toContain('Alpine');
     rendered.unmount();
   });
 });
@@ -217,7 +237,7 @@ describe('Components detail — the panel-wide frame (M6.6)', () => {
     rendered.unmount();
   });
 
-  it('offers State and Alpine scopes as sub-tabs, Alpine only when the component has scopes', async () => {
+  it('offers State and Alpine as sub-tabs, Alpine only when the component has scopes', async () => {
     const withScopes = await render(snapshot());
     const tabsWith = withScopes.buttons().filter((b) => b.hasAttribute('data-wp-component-tab'));
     expect(tabsWith.map((b) => b.getAttribute('data-wp-component-tab'))).toEqual(['state', 'alpine']);
@@ -229,12 +249,39 @@ describe('Components detail — the panel-wide frame (M6.6)', () => {
     without.unmount();
   });
 
-  it('keeps Call a method in the foot bar, whichever view is open', async () => {
+  it('keeps Call a method in the right column, beside whichever view is open', async () => {
     for (const tab of ['state', 'alpine'] as const) {
       const rendered = await render(snapshot(), tab);
-      expect(rendered.text()).toContain('Call a method');
+      const column = rendered.target.querySelector('[data-wp-call-column]')!;
+      expect(column.textContent).toContain('Call a method');
+      expect(column.className).toContain('border-l');
       expect(rendered.buttons().some((b) => b.textContent?.trim() === 'Call')).toBe(true);
       rendered.unmount();
+    }
+  });
+
+  it('shows the full id in the heading and the root element as a glyph and plain text', async () => {
+    const rendered = await render({ ...snapshot(), id: 'c1-a-long-component-id', descriptor: 'div.counter' });
+    expect(rendered.target.querySelector('[data-wp-component-id]')!.textContent).toBe('c1-a-long-component-id');
+    const root = rendered.target.querySelector('[data-wp-component-root]')!;
+    expect(root.textContent).toBe('div.counter');
+    expect(root.className).not.toContain('bg-');
+    expect(rendered.text()).toContain('live on this page');
+    rendered.unmount();
+  });
+
+  it('gives the actions a row of their own, words kept, and moves Call a method under the state when narrow', async () => {
+    const restore = withPaneWidth(480);
+    try {
+      const rendered = await render({ ...snapshot(), descriptor: 'div.counter' });
+      const row = rendered.target.querySelector('[data-wp-component-actions-row]')!;
+      expect(rendered.target.querySelector('[data-wp-component-detail-heading] [data-wp-component-actions]')).toBeNull();
+      expect([...row.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual(['Refresh', 'Locate', 'Highlight', 'Auto-refresh']);
+      expect(row.querySelector('[data-wp-component-root]')!.textContent).toBe('div.counter');
+      expect(rendered.target.querySelector('[data-wp-call-column]')!.className).toContain('border-t');
+      rendered.unmount();
+    } finally {
+      restore();
     }
   });
 });

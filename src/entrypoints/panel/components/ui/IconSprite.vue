@@ -67,7 +67,7 @@
     <symbol id="i-validation" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2l5 2v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V4z" /><path d="M6 8l1.5 1.5 2.7-3" /></symbol>
     <symbol id="i-slow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8.6" r="5" /><path d="M8 6v2.8l1.8 1M6.4 1.8h3.2" /></symbol>
     <!-- M6.6: the Components detail's views. -->
-    <symbol id="i-state" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.2h10" /><path d="M5.5 3.2v8.6M5.5 7.5h2.2M5.5 11.8h2.2M10 7.5h3M10 11.8h3" /></symbol>
-    <symbol id="i-scope" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5" /><rect x="5.5" y="5.5" width="5" height="5" rx="1" /></symbol>
+    <symbol id="i-state" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 2.6v9.9h3M3.5 4.6h3M3.5 8.5h3M9.2 4.6h3.8M9.2 8.5h3.8M9.2 12.5h3.8" /></symbol>
+    <symbol id="i-scope" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 2.8H3.6v10.4h2.6M9.8 2.8h2.6v10.4H9.8" /></symbol>
   </svg>
 </template>
