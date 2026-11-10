@@ -553,8 +553,10 @@ function callMethod(): void {
           @update:model-value="ui.setComponentDetailTab($event)"
         />
 
-        <div class="flex min-h-0 flex-1" :class="columnBeside ? '' : 'flex-col'">
-          <section v-if="detailTab === 'state'" class="flex min-h-0 min-w-0 flex-1 flex-col" role="tabpanel">
+        <!-- Stacked, the region keeps a floor: a short pane scrolls the two as
+             one instead of squeezing the region under the call form. -->
+        <div class="flex min-h-0 flex-1" :class="columnBeside ? '' : 'flex-col overflow-auto'">
+          <section v-if="detailTab === 'state'" class="flex min-w-0 flex-1 flex-col" :class="columnBeside ? 'min-h-0' : 'min-h-[132px]'" role="tabpanel">
             <ComponentState :component="selected" :uncommitted="uncommitted">
               <template #toolbar-end>
                 <span class="mx-0.5 h-4 w-px bg-border-subtle" />
@@ -566,7 +568,7 @@ function callMethod(): void {
               </template>
             </ComponentState>
           </section>
-          <section v-else-if="selected.alpine" class="flex min-h-0 min-w-0 flex-1 flex-col" role="tabpanel">
+          <section v-else-if="selected.alpine" class="flex min-w-0 flex-1 flex-col" :class="columnBeside ? 'min-h-0' : 'min-h-[132px]'" role="tabpanel">
             <AlpineScopes :component-id="selected.id" :forest="selected.alpine" />
           </section>
 

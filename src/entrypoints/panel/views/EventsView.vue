@@ -414,9 +414,11 @@ const payloadEntries = computed(() => {
           </p>
         </div>
 
-        <div class="flex min-h-0 flex-1" :class="columnBeside ? '' : 'flex-col'">
+        <!-- Stacked, the payload keeps a floor: a short pane scrolls the two
+             as one instead of squeezing the payload under the action. -->
+        <div class="flex min-h-0 flex-1" :class="columnBeside ? '' : 'flex-col overflow-auto'">
           <!-- The payload: a label over a value box holding the tree. -->
-          <section class="min-h-0 min-w-0 flex-1 overflow-auto px-3 py-2" data-wp-event-payload>
+          <section class="min-w-0 flex-1 px-3 py-2" :class="columnBeside ? 'min-h-0 overflow-auto' : 'min-h-[96px] shrink-0 basis-auto'" data-wp-event-payload>
             <p class="flex min-h-4 flex-wrap items-center gap-x-1.5 text-micro text-text-muted">
               <WpIcon name="event" :size="11" class="text-kind-event" />
               <span class="text-text-secondary">Payload</span>

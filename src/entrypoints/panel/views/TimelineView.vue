@@ -163,10 +163,10 @@ const rowTime = (row: TimelineRow): number | null => {
         <template v-if="twoRows">
           <MaskTag v-if="masked" />
           <WpButton class="ml-auto" variant="ghost" @click="clear">Clear</WpButton>
-          <span class="flex basis-full items-center gap-1.5">
+          <span class="flex min-w-0 basis-full items-center gap-1.5">
             <SelectChip
               label="Filter by component"
-              width="w-[150px] min-w-0 shrink"
+              width="w-[150px] min-w-[72px] shrink"
               :model-value="ui.timelineComponentFilter ?? ''"
               :options="componentOptions"
               @update:model-value="ui.timelineComponentFilter = $event === '' ? null : $event"
