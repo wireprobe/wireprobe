@@ -304,9 +304,10 @@ const payloadEntries = computed(() => {
         </div>
 
         <!-- The component the event belongs to, on the shared heading. A
-             server-driven event names the commit whose response dispatched it,
-             and its request where the runtime linked them; its listeners are
-             not paired (no runtime record). A lifecycle event has no component. -->
+             server-driven event names the commit whose response dispatched it;
+             its listeners are not paired (no runtime record). A lifecycle
+             event has no component. Where the event leads — its request, its
+             commit in the Timeline, its component — is in the content below. -->
         <div v-if="selected.componentId !== null" class="shrink-0" data-wp-event-origin>
           <ComponentHeading
             :name="selected.componentName"
@@ -323,12 +324,48 @@ const payloadEntries = computed(() => {
               >
               <span v-for="fact in targetFacts" :key="fact" class="wp-truncate font-mono text-micro text-text-muted">{{ fact }}</span>
             </template>
-            <template #end>
-              <template v-if="columnBeside && origin">
+          </ComponentHeading>
+
+          <!-- A narrow detail: the facts the heading gave up, on one digest line. -->
+          <p
+            v-if="!columnBeside && (origin || targetFacts.length > 0)"
+            class="grid min-h-6.5 grid-cols-[13px_auto_minmax(0,1fr)] items-center gap-x-2 border-b border-border-subtle px-3 py-1 text-small"
+            data-wp-event-digest
+          >
+            <WpIcon :name="origin ? 'commit' : 'dom'" :size="12" class="text-text-muted" />
+            <span class="text-micro font-semibold tracking-[0.08em] whitespace-nowrap text-text-muted uppercase">{{
+              origin ? 'Dispatched by' : 'Target'
+            }}</span>
+            <span class="flex min-w-0 flex-wrap items-center gap-x-2">
+              <template v-if="origin">
+                <span class="font-mono text-text-secondary">commit {{ shortId(origin.commitId) }}</span>
+                <span v-if="origin.call" class="flex items-center gap-1 font-mono text-kind-client"
+                  ><WpIcon name="call" :size="11" />{{ origin.call }}()</span
+                >
+              </template>
+              <span v-for="fact in targetFacts" :key="fact" class="font-mono text-text-secondary">{{ fact }}</span>
+            </span>
+          </p>
+        </div>
+
+        <!-- Stacked, the payload keeps a floor: a short pane scrolls the two
+             as one instead of squeezing the payload under the action. -->
+        <div class="flex min-h-0 flex-1" :class="columnBeside ? '' : 'flex-col overflow-auto'">
+          <!-- The payload: a label over a value box holding the tree. -->
+          <section class="min-w-0 flex-1 px-3 py-2" :class="columnBeside ? 'min-h-0 overflow-auto' : 'min-h-[96px] shrink-0 basis-auto'" data-wp-event-payload>
+            <!-- Where this event leads: the request that carried its commit
+                 where the runtime linked them, the commit in the Timeline, the
+                 component in Components. -->
+            <p
+              v-if="origin || selected.componentName"
+              class="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-small"
+              data-wp-event-links
+            >
+              <template v-if="origin">
                 <button
                   v-if="origin.requestId && requestListed(origin.requestId)"
                   type="button"
-                  class="wp-focus flex shrink-0 cursor-default items-center gap-1 text-small text-text-link hover:underline"
+                  class="wp-focus flex shrink-0 cursor-default items-center gap-1 text-text-link hover:underline"
                   data-wp-event-open-request
                   @click="ui.openRequest(origin.requestId)"
                 >
@@ -344,7 +381,7 @@ const payloadEntries = computed(() => {
                 >
                 <button
                   type="button"
-                  class="wp-focus flex shrink-0 cursor-default items-center gap-1 text-small text-text-link hover:underline"
+                  class="wp-focus flex shrink-0 cursor-default items-center gap-1 text-text-link hover:underline"
                   data-wp-event-show-in-timeline
                   @click="ui.showInTimeline(origin.commitId)"
                 >
@@ -354,71 +391,13 @@ const payloadEntries = computed(() => {
               <button
                 v-if="selected.componentName"
                 type="button"
-                class="wp-focus flex shrink-0 cursor-default items-center gap-1 text-small text-text-link hover:underline"
+                class="wp-focus flex shrink-0 cursor-default items-center gap-1 text-text-link hover:underline"
                 data-wp-event-open-component
                 @click="openInComponents"
               >
                 Open in Components <WpIcon name="arrow" :size="11" />
               </button>
-            </template>
-          </ComponentHeading>
-
-          <!-- A narrow detail: the facts and links the heading gave up, on one digest line. -->
-          <p
-            v-if="!columnBeside && (origin || targetFacts.length > 0)"
-            class="grid min-h-6.5 items-center gap-x-2 border-b border-border-subtle px-3 py-1 text-small"
-            :class="origin ? 'grid-cols-[13px_auto_minmax(0,1fr)_auto]' : 'grid-cols-[13px_auto_minmax(0,1fr)]'"
-            data-wp-event-digest
-          >
-            <WpIcon :name="origin ? 'commit' : 'dom'" :size="12" class="text-text-muted" />
-            <span class="text-micro font-semibold tracking-[0.08em] whitespace-nowrap text-text-muted uppercase">{{
-              origin ? 'Dispatched by' : 'Target'
-            }}</span>
-            <span class="flex min-w-0 flex-wrap items-center gap-x-2">
-              <template v-if="origin">
-                <span class="font-mono text-text-secondary">commit {{ shortId(origin.commitId) }}</span>
-                <span v-if="origin.call" class="flex items-center gap-1 font-mono text-kind-client"
-                  ><WpIcon name="call" :size="11" />{{ origin.call }}()</span
-                >
-              </template>
-              <span v-for="fact in targetFacts" :key="fact" class="font-mono text-text-secondary">{{ fact }}</span>
-              <template v-if="origin">
-                <button
-                  v-if="origin.requestId && requestListed(origin.requestId)"
-                  type="button"
-                  class="wp-focus flex cursor-default items-center gap-1 text-small text-text-link hover:underline"
-                  data-wp-event-open-request
-                  @click="ui.openRequest(origin.requestId)"
-                >
-                  Open request <WpIcon name="arrow" :size="11" />
-                </button>
-                <span v-else-if="origin.requestId" class="text-micro text-text-muted">· request no longer in the list</span>
-                <span
-                  v-else-if="origin.linkage === 'unreported'"
-                  class="text-micro text-text-muted"
-                  title="Livewire on this page does not report which request carried a commit, so the panel does not pair them."
-                  data-wp-event-no-request-link
-                  >· no request link</span
-                >
-              </template>
-            </span>
-            <button
-              v-if="origin"
-              type="button"
-              class="wp-focus flex cursor-default items-center gap-1 text-small whitespace-nowrap text-text-link hover:underline"
-              data-wp-event-show-in-timeline
-              @click="ui.showInTimeline(origin.commitId)"
-            >
-              Show in Timeline <WpIcon name="arrow" :size="11" />
-            </button>
-          </p>
-        </div>
-
-        <!-- Stacked, the payload keeps a floor: a short pane scrolls the two
-             as one instead of squeezing the payload under the action. -->
-        <div class="flex min-h-0 flex-1" :class="columnBeside ? '' : 'flex-col overflow-auto'">
-          <!-- The payload: a label over a value box holding the tree. -->
-          <section class="min-w-0 flex-1 px-3 py-2" :class="columnBeside ? 'min-h-0 overflow-auto' : 'min-h-[96px] shrink-0 basis-auto'" data-wp-event-payload>
+            </p>
             <p class="flex min-h-4 flex-wrap items-center gap-x-1.5 text-micro text-text-muted">
               <WpIcon name="event" :size="11" class="text-kind-event" />
               <span class="text-text-secondary">Payload</span>

@@ -158,15 +158,16 @@ test("an event's origin links to its commit in the Timeline, and to its request 
     await showTab(panel, 'Events');
     await panel.locator('[data-wp-row]', { hasText: 'beacon-pinged' }).first().click();
     const origin = panel.locator('[data-wp-event-origin]');
+    const links = panel.locator('[data-wp-event-links]');
     await expect(origin).toContainText('commit');
     // Livewire 4 records the commit's call and its request; Livewire 3 records neither, and the line says so.
     if ((process.env['DEMO_LIVEWIRE'] ?? '3') === '4') {
       await expect(origin).toContainText('ping()');
-      await expect(origin.locator('[data-wp-event-open-request]')).toBeVisible();
+      await expect(links.locator('[data-wp-event-open-request]')).toBeVisible();
     } else {
-      await expect(origin.locator('[data-wp-event-no-request-link]')).toBeVisible();
+      await expect(links.locator('[data-wp-event-no-request-link]')).toBeVisible();
     }
-    await origin.locator('[data-wp-event-show-in-timeline]').click();
+    await links.locator('[data-wp-event-show-in-timeline]').click();
     await expect(panel.locator('[data-wp-commit-row].bg-surface-selected')).toHaveCount(1);
     await expect(panel.locator('[data-wp-commit-row].bg-surface-selected')).toContainText('event-beacon');
   } finally {

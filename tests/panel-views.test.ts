@@ -210,6 +210,10 @@ describe('Events view', () => {
     expect(heading.textContent).toContain('EventBeacon');
     expect(heading.textContent).toContain('dispatched this event');
     expect(heading.textContent).toContain('commit');
+    // Where the event leads is in its content, not on the heading band.
+    expect(heading.querySelector('button')).toBeNull();
+    const links = view.target.querySelector('[data-wp-event-payload] [data-wp-event-links]')!;
+    expect(links.querySelector('[data-wp-event-open-component]')).not.toBeNull();
     view.target.querySelector<HTMLButtonElement>('[data-wp-event-open-component]')!.click();
     await nextTick();
     expect(useUiStore().activeTab).toBe('components');
@@ -247,11 +251,14 @@ describe('Events view', () => {
       expect(view.target.querySelector('[data-wp-dispatch-column]')!.className).toContain('border-t');
       const heading = view.target.querySelector('[data-wp-event-origin] [data-wp-component-heading]')!;
       expect(heading.textContent).not.toContain('commit');
-      expect(heading.textContent).toContain('Open in Components');
       const digest = view.target.querySelector('[data-wp-event-digest]')!;
       expect(digest.textContent).toContain('Dispatched by');
       expect(digest.textContent).toContain('commit');
-      expect(digest.querySelector('[data-wp-event-show-in-timeline]')).not.toBeNull();
+      // The links stay in the event's content at every width.
+      expect(digest.querySelector('button')).toBeNull();
+      const links = view.target.querySelector('[data-wp-event-payload] [data-wp-event-links]')!;
+      expect(links.querySelector('[data-wp-event-show-in-timeline]')).not.toBeNull();
+      expect(links.textContent).toContain('Open in Components');
       view.unmount();
     } finally {
       restore();
