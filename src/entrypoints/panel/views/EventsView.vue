@@ -139,7 +139,7 @@ const COLUMN_BESIDE = 760;
 const columnBeside = computed(() => detailWidth.value >= COLUMN_BESIDE);
 
 /** What the heading says the component is to this event: only a server-driven event was dispatched by it. */
-const originWhat = computed(() => (selected.value?.provenance === 'server' ? 'dispatched this event' : 'the event was observed inside it'));
+const originWhat = computed(() => (selected.value?.provenance === 'server' ? 'dispatched this event' : 'the event fired inside this component'));
 /** Where the event was aimed, as recorded: the DOM target, or a dispatch's to / ref / el. */
 const targetFacts = computed((): string[] => {
   const row = selected.value;

@@ -218,11 +218,20 @@ describe('Components Alpine-in-context section', () => {
     }
   });
 
-  it('renders no Alpine section at all when the optional field is absent', async () => {
+  it('keeps the Alpine tab, dimmed and without a count, when the component has no scopes', async () => {
     const rendered = await render(snapshot(false), 'alpine');
-    expect(rendered.target.querySelector('[data-wp-component-tab="alpine"]')).toBeNull();
-    expect(rendered.text()).not.toContain('Alpine');
+    const tab = rendered.target.querySelector('[data-wp-component-tab="alpine"]')!;
+    expect(tab.textContent?.trim()).toBe('Alpine');
+    // Opened, it says so in one line.
+    expect(rendered.target.querySelector('[data-wp-no-alpine]')!.textContent).toContain(
+      'No x-data scopes inside this component.',
+    );
     rendered.unmount();
+
+    const onState = await render(snapshot(false));
+    expect(onState.target.querySelector('[data-wp-component-tab="alpine"]')!.className).toContain('text-text-muted');
+    expect(onState.target.querySelector('[data-wp-no-alpine]')).toBeNull();
+    onState.unmount();
   });
 });
 
@@ -237,7 +246,7 @@ describe('Components detail — the panel-wide frame (M6.6)', () => {
     rendered.unmount();
   });
 
-  it('offers State and Alpine as sub-tabs, Alpine only when the component has scopes', async () => {
+  it('offers State and Alpine as sub-tabs, with or without scopes', async () => {
     const withScopes = await render(snapshot());
     const tabsWith = withScopes.buttons().filter((b) => b.hasAttribute('data-wp-component-tab'));
     expect(tabsWith.map((b) => b.getAttribute('data-wp-component-tab'))).toEqual(['state', 'alpine']);
@@ -245,7 +254,7 @@ describe('Components detail — the panel-wide frame (M6.6)', () => {
 
     const without = await render(snapshot(false));
     const tabsWithout = without.buttons().filter((b) => b.hasAttribute('data-wp-component-tab'));
-    expect(tabsWithout.map((b) => b.getAttribute('data-wp-component-tab'))).toEqual(['state']);
+    expect(tabsWithout.map((b) => b.getAttribute('data-wp-component-tab'))).toEqual(['state', 'alpine']);
     without.unmount();
   });
 

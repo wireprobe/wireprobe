@@ -148,16 +148,20 @@ const uncommitted = computed(() =>
 
 const canDispatch = computed(() => canDispatchCommands(connection.status, connection.syncing));
 
-/** The detail's views; Alpine only when the component has scopes. */
+/** The detail's views. The frame does not change with the component: without
+ * scopes the Alpine tab stays, dimmed and without a count (M6.6 outcome FA). */
 const detailTabs = computed((): SubTab<ComponentDetailTab>[] => {
   const component = selected.value;
   if (component === null) return [];
   const tabs: SubTab<ComponentDetailTab>[] = [
     { id: 'state', label: 'State', icon: 'state', count: String(Object.keys(component.state).length) },
   ];
-  if (component.alpine && component.alpine.count > 0) {
-    tabs.push({ id: 'alpine', label: 'Alpine', icon: 'scope', count: String(component.alpine.count) });
-  }
+  const scopes = component.alpine?.count ?? 0;
+  tabs.push(
+    scopes > 0
+      ? { id: 'alpine', label: 'Alpine', icon: 'scope', count: String(scopes) }
+      : { id: 'alpine', label: 'Alpine', icon: 'scope', waiting: true },
+  );
   return tabs;
 });
 const detailTab = computed((): ComponentDetailTab =>
@@ -542,9 +546,9 @@ function callMethod(): void {
           At the cap — {{ MAX_CONCURRENT }} components already auto-refreshing. Turn one off first.
         </p>
 
-        <!-- State and Alpine as sub-tabs: each gets the whole pane. The Alpine
-             tab exists only when the component has scopes — absence is not an
-             empty state to show (M4 §6f). -->
+        <!-- State and Alpine as sub-tabs: each gets the whole pane. Without
+             scopes the Alpine tab is dimmed and, opened, says so in one line —
+             a normal absence is never an empty-state block (M4 §6f). -->
         <SubTabs
           :tabs="detailTabs"
           :model-value="detailTab"
@@ -568,8 +572,11 @@ function callMethod(): void {
               </template>
             </ComponentState>
           </section>
-          <section v-else-if="selected.alpine" class="flex min-w-0 flex-1 flex-col" :class="columnBeside ? 'min-h-0' : 'min-h-[132px]'" role="tabpanel">
-            <AlpineScopes :component-id="selected.id" :forest="selected.alpine" />
+          <section v-else class="flex min-w-0 flex-1 flex-col" :class="columnBeside ? 'min-h-0' : 'min-h-[132px]'" role="tabpanel">
+            <AlpineScopes v-if="selected.alpine && selected.alpine.count > 0" :component-id="selected.id" :forest="selected.alpine" />
+            <p v-else class="px-3 py-2.5 text-body text-text-secondary" data-wp-no-alpine>
+              No x-data scopes inside this component.
+            </p>
           </section>
 
           <!-- Call a method: the right column, beside the state the call
