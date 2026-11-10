@@ -102,7 +102,7 @@ const nav = useListNav({
       />
       <EmptyState
         v-if="rows.length === 0"
-        icon="server"
+        icon="query"
         title="No payloads retained"
         body="A companion response was observed on this page, but its payloads have left the panel's history. The next request adds one here."
       />
@@ -111,7 +111,7 @@ const nav = useListNav({
     <template #detail>
       <EmptyState
         v-if="selected === null"
-        icon="server"
+        icon="query"
         title="No payload to show"
         body="The next page load or Livewire request that carries companion data appears here."
       />

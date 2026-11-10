@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Panel shell (M5 §1). Header + tab bar + the five views.
+ * Panel shell (M5 §1; M6.6). Header + tab bar + the six views.
  *
  * Version-agnostic: it renders whatever normalized data is available and
  * never branches on the Livewire version. The detected version appears in the
@@ -19,12 +19,8 @@ import PulseDot from './components/ui/PulseDot.vue';
 import SegmentedControl from './components/ui/SegmentedControl.vue';
 import WpButton from './components/ui/WpButton.vue';
 import WpIcon from './components/ui/WpIcon.vue';
-import {
-  COMPACT_HEADER_WIDTH,
-  ICON_TABS_WIDTH,
-  TINY_HEADER_WIDTH,
-  useContainerWidth,
-} from './components/ui/use-container-width';
+import SelectChip from './components/ui/SelectChip.vue';
+import { headerSteps, useContainerWidth } from './components/ui/use-container-width';
 import type { IconName } from './components/ui/icons';
 import { highlights, panel, watched } from './port';
 import { useCommandsStore } from './stores/commands';
@@ -51,20 +47,31 @@ const ui = useUiStore();
 // Layout follows the CONTAINER, not a media query: the same panel is 1440px
 // docked to the bottom and 400px docked to the side.
 const { width: shellWidth, bind: bindShell } = useContainerWidth();
-const compactHeader = computed(() => shellWidth.value < COMPACT_HEADER_WIDTH);
-const iconTabs = computed(() => shellWidth.value < ICON_TABS_WIDTH);
-const tinyHeader = computed(() => shellWidth.value < TINY_HEADER_WIDTH);
+/** What the header strip has given up at this width (see `headerSteps`). */
+const steps = computed(() => headerSteps(shellWidth.value, !ui.themeFollowsDevtools));
 
-/** Each main tab's icon (M6.6, decision E). Timeline takes `clock`: `timing`
- * is the Server tab's Performance icon, in the server tint. */
+/**
+ * Each main tab's icon (M6.6, decision E), in the tab's text colour, never a
+ * kind hue. Timeline is its own glyph, a stream of spans over time: not
+ * `timing` (server timing, in the server tint) and not `clock` (the pending
+ * glyph — and beside `info` a second ring in the icon-only bar). Server is
+ * `query`: the word "Server" already carries that icon on the Requests
+ * sub-tab strip, and the `server` glyph stays the mark of what a response
+ * returned.
+ */
 const TAB_ICON: Record<PanelTab, IconName> = {
   components: 'component',
   events: 'event',
-  timeline: 'clock',
+  timeline: 'timeline',
   requests: 'exchange',
-  server: 'server',
+  server: 'query',
   diagnostics: 'info',
 };
+/** An inactive tab once the strip is too narrow for its label. */
+const iconTab = (id: PanelTab): boolean => steps.value.inactiveIconCount && ui.activeTab !== id;
+/** Whether a tab shows its count: the active one until the last step, an inactive one until it is icon-only. */
+const showCount = (id: PanelTab): boolean =>
+  ui.activeTab === id ? !steps.value.noActiveCount : !steps.value.inactiveIconOnly;
 /** A tab's name for its tooltip and accessible name when only its icon shows. */
 const tabName = (id: PanelTab, label: string): string =>
   isLocked(id) ? `${label}, locked` : counts.value[id] > 0 ? `${label}, ${counts.value[id]}` : label;
@@ -307,19 +314,21 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
     <IconSprite />
 
     <header
-      class="wp-focus-app flex h-8 shrink-0 items-center gap-2 border-b border-border-subtle px-2"
+      class="wp-focus-app flex h-8 shrink-0 items-center border-b border-border-subtle px-2"
+      :class="steps.noActiveCount ? 'gap-1' : 'gap-2'"
+      data-wp-header
     >
       <!-- Narrow: the header keeps its glyph, its dot and the tabs. The
-           status text moves into the tooltip rather than wrapping. -->
-      <span class="flex shrink-0 items-center gap-1.5 font-semibold">
+           status text and the name move into tooltips rather than wrapping. -->
+      <span class="flex shrink-0 items-center gap-1.5 font-semibold" :title="steps.brandTooltip ? 'Wireprobe' : undefined">
         <WpIcon name="probe" :size="14" class="text-accent" />
-        <template v-if="!compactHeader">Wireprobe</template>
+        <template v-if="!steps.brandTooltip">Wireprobe</template>
       </span>
-      <span v-if="!compactHeader" class="h-4 w-px shrink-0 bg-border-subtle" />
+      <span v-if="!steps.brandTooltip" class="h-4 w-px shrink-0 bg-border-subtle" />
 
       <span class="flex shrink-0 items-center gap-1.5" :title="statusLabel">
         <PulseDot :tone="statusTone" :pulse="statusPulses" />
-        <span v-if="!compactHeader" class="whitespace-nowrap text-small text-text-secondary">{{
+        <span v-if="!steps.statusTooltip" class="whitespace-nowrap text-small text-text-secondary">{{
           statusLabel
         }}</span>
       </span>
@@ -334,12 +343,13 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
         class="wp-no-scrollbar flex h-full min-w-0 items-stretch overflow-x-auto overflow-y-hidden"
         aria-label="Panel sections"
       >
-        <template v-for="(tab, index) in PANEL_TABS" :key="tab.id">
-          <span v-if="tab.id === 'diagnostics'" class="my-1.5 mx-1 w-px bg-border-subtle" />
+        <template v-for="tab in PANEL_TABS" :key="tab.id">
+          <span v-if="tab.id === 'diagnostics'" class="my-1.5 mx-1 w-px shrink-0 bg-border-subtle" />
           <button
             type="button"
-            class="wp-focus wp-focus-app wp-transition flex shrink-0 cursor-default items-center gap-1.5 px-2 text-body"
+            class="wp-focus wp-focus-app wp-transition flex shrink-0 cursor-default items-center gap-1.5 text-body"
             :class="[
+              iconTab(tab.id) && steps.inactiveIconOnly ? 'px-1.5' : 'px-2',
               ui.activeTab === tab.id
                 ? 'text-accent-text shadow-[inset_0_-2px_0_var(--color-accent)]'
                 : tab.id === 'diagnostics'
@@ -347,48 +357,52 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
                   : 'text-text-secondary hover:text-text-primary',
             ]"
             :aria-current="ui.activeTab === tab.id ? 'page' : undefined"
-            :title="iconTabs && ui.activeTab !== tab.id ? tabName(tab.id, tab.label) : undefined"
+            :title="iconTab(tab.id) ? tabName(tab.id, tab.label) : undefined"
             :data-wp-tab="tab.id"
             @click="ui.setTab(tab.id)"
           >
             <WpIcon :name="TAB_ICON[tab.id]" :size="13" />
             <!-- Icon-only, the label stays as the button's text for readers and tests. -->
-            <span :class="iconTabs && ui.activeTab !== tab.id ? 'sr-only' : ''">{{ tab.label }}</span>
+            <span :class="iconTab(tab.id) ? 'sr-only' : ''">{{ tab.label }}</span>
+            <!-- Locked: the lock replaces the count, or sits beside the icon. -->
             <WpIcon
               v-if="isLocked(tab.id)"
               name="lock"
-              :size="iconTabs && ui.activeTab !== tab.id ? 9 : 11"
+              :size="iconTab(tab.id) ? 9 : 11"
               :class="ui.activeTab === tab.id ? 'text-accent-text' : 'text-text-muted'"
               data-wp-tab-locked
             />
             <CountBadge
-              v-else-if="!(iconTabs && ui.activeTab !== tab.id) && !(tinyHeader && ui.activeTab === tab.id)"
+              v-else-if="showCount(tab.id)"
               :count="counts[tab.id]"
               :active="ui.activeTab === tab.id"
             />
           </button>
-          <span v-if="index === -1" />
         </template>
       </nav>
 
-      <span class="ml-auto flex shrink-0 items-center gap-2">
+      <span class="ml-auto flex shrink-0 items-center" :class="steps.noActiveCount ? 'gap-1' : 'gap-2'">
         <span
           v-if="ui.autoRefreshing.length > 0"
           class="flex h-5 shrink-0 items-center gap-1.5 rounded-control border border-border-strong px-2 text-small tabular-nums text-text-secondary"
           :title="`${ui.autoRefreshing.length} of ${MAX_CONCURRENT} components auto-refreshing — each tick sends that component's uncommitted changes`"
         >
           <PulseDot tone="bg-accent" :size="6" pulse />
-          <template v-if="!compactHeader">auto-refreshing </template>{{ ui.autoRefreshing.length }}
+          <template v-if="!steps.statusTooltip">auto-refreshing </template>{{ ui.autoRefreshing.length }}
         </span>
-        <MaskToggle :compact="iconTabs" />
-        <WpButton
-          v-if="!ui.themeFollowsDevtools && tinyHeader"
-          variant="secondary"
-          :title="`Panel theme: ${currentTheme} — switch`"
-          data-wp-theme-button
-          @click="ui.setThemeOverride(currentTheme === 'light' ? 'dark' : 'light')"
-          >{{ currentTheme === 'light' ? 'Light' : 'Dark' }}</WpButton
-        >
+        <MaskToggle :compact="steps.maskIcon" />
+        <!-- The theme control exists only when the browser gives no theme signal. -->
+        <SelectChip
+          v-if="!ui.themeFollowsDevtools && steps.themeSelect"
+          label="Panel theme"
+          :model-value="currentTheme"
+          :options="[
+            { value: 'light', label: 'Light' },
+            { value: 'dark', label: 'Dark' },
+          ]"
+          data-wp-theme-select
+          @update:model-value="ui.setThemeOverride($event as 'light' | 'dark')"
+        />
         <SegmentedControl
           v-else-if="!ui.themeFollowsDevtools"
           label="Panel theme"
