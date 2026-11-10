@@ -102,7 +102,7 @@
           "phase": "render",
           "origin": {
             "file": "app/Livewire/VoyageBoard.php",
-            "line": 21
+            "line": 40
           },
           "variants": [
             {
@@ -233,7 +233,7 @@
           "phase": "render",
           "origin": {
             "file": "app/Livewire/CrewRoster.php",
-            "line": 13
+            "line": 21
           },
           "variants": [
             {
@@ -271,7 +271,7 @@
           "phase": "mount",
           "origin": {
             "file": "app/Livewire/CrewBadge.php",
-            "line": 22
+            "line": 25
           },
           "variants": [
             {
@@ -294,7 +294,7 @@
           "phase": "mount",
           "origin": {
             "file": "app/Livewire/CrewBadge.php",
-            "line": 23
+            "line": 26
           },
           "variants": [
             {
@@ -334,7 +334,7 @@
           "phase": "mount",
           "origin": {
             "file": "app/Livewire/CrewBadge.php",
-            "line": 22
+            "line": 25
           },
           "variants": [
             {
@@ -357,7 +357,7 @@
           "phase": "mount",
           "origin": {
             "file": "app/Livewire/CrewBadge.php",
-            "line": 23
+            "line": 26
           },
           "variants": [
             {
@@ -397,7 +397,7 @@
           "phase": "mount",
           "origin": {
             "file": "app/Livewire/CrewBadge.php",
-            "line": 22
+            "line": 25
           },
           "variants": [
             {
@@ -420,7 +420,7 @@
           "phase": "mount",
           "origin": {
             "file": "app/Livewire/CrewBadge.php",
-            "line": 23
+            "line": 26
           },
           "variants": [
             {
@@ -460,7 +460,7 @@
           "phase": "mount",
           "origin": {
             "file": "app/Livewire/CrewBadge.php",
-            "line": 22
+            "line": 25
           },
           "variants": [
             {
@@ -483,7 +483,7 @@
           "phase": "mount",
           "origin": {
             "file": "app/Livewire/CrewBadge.php",
-            "line": 23
+            "line": 26
           },
           "variants": [
             {
@@ -523,7 +523,7 @@
           "phase": "mount",
           "origin": {
             "file": "app/Livewire/CrewBadge.php",
-            "line": 22
+            "line": 25
           },
           "variants": [
             {
@@ -546,7 +546,7 @@
           "phase": "mount",
           "origin": {
             "file": "app/Livewire/CrewBadge.php",
-            "line": 23
+            "line": 26
           },
           "variants": [
             {
@@ -586,7 +586,7 @@
           "phase": "mount",
           "origin": {
             "file": "app/Livewire/CrewBadge.php",
-            "line": 22
+            "line": 25
           },
           "variants": [
             {
@@ -609,7 +609,7 @@
           "phase": "mount",
           "origin": {
             "file": "app/Livewire/CrewBadge.php",
-            "line": 23
+            "line": 26
           },
           "variants": [
             {

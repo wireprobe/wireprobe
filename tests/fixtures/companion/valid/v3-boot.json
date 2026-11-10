@@ -43,7 +43,7 @@
           "sql": "select * from \"voyages\" order by \"ref\" asc",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.05, "max_ms": 0.05,
           "first_seq": 4, "phase": "render",
-          "origin": { "file": "app/Livewire/VoyageBoard.php", "line": 21 },
+          "origin": { "file": "app/Livewire/VoyageBoard.php", "line": 40 },
           "variants": [ { "bindings": [], "count": 1, "time_ms": 0.05 } ]
         },
         {
@@ -87,7 +87,7 @@
           "sql": "select \"id\" from \"ships\" order by \"id\" asc",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.04, "max_ms": 0.04,
           "first_seq": 18, "phase": "render",
-          "origin": { "file": "app/Livewire/CrewRoster.php", "line": 13 },
+          "origin": { "file": "app/Livewire/CrewRoster.php", "line": 21 },
           "variants": [ { "bindings": [], "count": 1, "time_ms": 0.04 } ]
         }
       ]
@@ -103,14 +103,14 @@
           "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.04, "max_ms": 0.04,
           "first_seq": 19, "phase": "mount",
-          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 22 },
+          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 25 },
           "variants": [ { "bindings": [1], "count": 1, "time_ms": 0.04 } ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.02, "max_ms": 0.02,
           "first_seq": 20, "phase": "mount",
-          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 23 },
+          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 26 },
           "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.02 } ]
         }
       ]
@@ -126,14 +126,14 @@
           "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.05, "max_ms": 0.05,
           "first_seq": 21, "phase": "mount",
-          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 22 },
+          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 25 },
           "variants": [ { "bindings": [2], "count": 1, "time_ms": 0.05 } ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.02, "max_ms": 0.02,
           "first_seq": 22, "phase": "mount",
-          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 23 },
+          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 26 },
           "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.02 } ]
         }
       ]
@@ -149,14 +149,14 @@
           "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.03, "max_ms": 0.03,
           "first_seq": 23, "phase": "mount",
-          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 22 },
+          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 25 },
           "variants": [ { "bindings": [3], "count": 1, "time_ms": 0.03 } ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.01, "max_ms": 0.01,
           "first_seq": 24, "phase": "mount",
-          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 23 },
+          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 26 },
           "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.01 } ]
         }
       ]
@@ -172,14 +172,14 @@
           "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.02, "max_ms": 0.02,
           "first_seq": 25, "phase": "mount",
-          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 22 },
+          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 25 },
           "variants": [ { "bindings": [4], "count": 1, "time_ms": 0.02 } ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.01, "max_ms": 0.01,
           "first_seq": 26, "phase": "mount",
-          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 23 },
+          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 26 },
           "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.01 } ]
         }
       ]
@@ -195,14 +195,14 @@
           "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.02, "max_ms": 0.02,
           "first_seq": 27, "phase": "mount",
-          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 22 },
+          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 25 },
           "variants": [ { "bindings": [5], "count": 1, "time_ms": 0.02 } ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.01, "max_ms": 0.01,
           "first_seq": 28, "phase": "mount",
-          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 23 },
+          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 26 },
           "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.01 } ]
         }
       ]
@@ -218,14 +218,14 @@
           "sql": "select * from \"ships\" where \"ships\".\"id\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.02, "max_ms": 0.02,
           "first_seq": 29, "phase": "mount",
-          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 22 },
+          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 25 },
           "variants": [ { "bindings": [6], "count": 1, "time_ms": 0.02 } ]
         },
         {
           "sql": "select \"value\" from \"harbor_settings\" where \"key\" = ? limit 1",
           "connection": "sqlite", "count": 1, "distinct": 1, "time_ms": 0.01, "max_ms": 0.01,
           "first_seq": 30, "phase": "mount",
-          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 23 },
+          "origin": { "file": "app/Livewire/CrewBadge.php", "line": 26 },
           "variants": [ { "bindings": ["flag"], "count": 1, "time_ms": 0.01 } ]
         }
       ]
