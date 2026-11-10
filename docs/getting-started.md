@@ -15,7 +15,10 @@ Wireprobe watches every page for Livewire — no configuration needed:
 Open your browser DevTools (`F12`) on a Livewire page and select the
 **Wireprobe** tab:
 
-- **Status bar** — connection state and the detected Livewire version.
+- **Header** — connection state and the detected Livewire version, **Back**
+  and **Forward**, the tabs, and **Mask values**, which hides captured values
+  in what the panel displays. It is not a security boundary: the values are
+  still in the Network tab and the console.
 - **Components** — component hierarchy, live state (with uncommitted values
   marked), editing controls, and Alpine state captured inside Livewire
   components.
@@ -23,11 +26,22 @@ Open your browser DevTools (`F12`) on a Livewire page and select the
   Livewire events, DOM CustomEvents fired inside components, and (optionally)
   Livewire and Alpine lifecycle events.
 - **Timeline** — commits, morphs, dispatched events, and Livewire v4 action
-  spans. See [Timeline](timeline.md) for the differences between v3 and v4.
+  spans in one stream; pick a row to read it in full. See
+  [Timeline](timeline.md) for the differences between v3 and v4.
 - **Requests** — Livewire HTTP requests, payload and response sizes, captured
   data, and per-request state changes.
-- **Diagnostics** — connection state and the connection log: syncs, page
-  navigations, and full page reloads (shown as "session replaced").
+- **Server** — locked until a response on the page carries data from the
+  optional Wireprobe companion package; the tab itself says what it would
+  show and what to check.
+- **Diagnostics** — the session, the extension, runtime coverage and the
+  connection log: syncs, page navigations, and full page reloads (shown as
+  "session replaced").
+
+Each tab carries an icon and a count. When the panel is narrow — DevTools
+docked to the side, say — the header gives up text before it gives up a tab:
+**Mask values** becomes its eye, the status text and the name move into
+tooltips, and the tabs you are not on fall back to their icon. The tab you are
+on always keeps its label, and no tab is ever hidden.
 
 Wireprobe follows your DevTools theme. If your browser does not expose that
 setting, the panel header shows a **Light / Dark** control instead.
@@ -48,7 +62,7 @@ sent with `navigate: true`) never reloads the document, so Wireprobe's session
 survives it:
 
 - **Events**, **Timeline** and **Requests** keep their history. The Timeline
-  marks the moment with a `page navigated` divider.
+  marks the moment with a `navigation` divider.
 - **Components** is rebuilt for the page you arrived on. The previous page's
   components are gone from the tree because they are gone from the page.
 - History therefore accumulates as you move around the app. That is the
@@ -69,10 +83,32 @@ If one app's history clears after every action and another's never does, this
 is almost always why: the first navigates for real, the second stays on one
 document.
 
+## Moving between tabs
+
+Much of the panel is one thing seen from several tabs, so the tabs link to
+each other. A link always says where it leads and ends in an arrow:
+
+- an event in **Events** offers **Open request →**, **Show in Timeline →**
+  and **Open in Components →**;
+- a commit in the **Timeline** offers **Open request →**, and a row's details
+  offer **Open in Events →** and **Open in Components →**.
+
+A link appears only where Wireprobe actually knows the target. **Open
+request** needs Livewire to say which request carried a commit, which
+Livewire v4 does and v3 does not; without it the panel says *no request link*
+rather than guessing from timing. A target that has since left the history is
+named as gone instead of being linked.
+
+**Back** and **Forward**, in the header, walk the tabs you visited. A step is
+a change of tab — by its button or by one of these links — so after following
+*Show in Timeline* from an event, **Back** returns you to that event, still
+selected. Selecting another row inside a tab is not a step: you come back to
+the row you last had open there. Each button's tooltip names where it leads.
+
 ## Keyboard navigation
 
-The three master-detail lists — **Components**, **Events** and **Requests** —
-can be driven from the keyboard.
+The master-detail lists — **Components**, **Events**, **Requests** and
+**Server** — and the **Timeline**'s stream can be driven from the keyboard.
 
 ### Getting into a list
 
@@ -109,8 +145,11 @@ down a list reads each row's detail in turn:
   same `$wire` API your own code uses: walking the tree sends nothing to your
   server. **Refresh** and **Auto-refresh** are the ones that commit — see
   [Refreshing a component](#refreshing-a-component).
-- **Events** — the payload and the **Dispatch again** panel follow. Nothing
+- **Events** — the payload and the **Dispatch again** column follow. Nothing
   is re-fired until you press that button.
+- **Timeline** — the row's details open and follow, nested calls and
+  dispatched events included. `Enter` or `Space` opens them for the row you
+  are on, and `Esc` closes them.
 - **Requests** — the newest request is already open before you select
   anything, so the cursor starts on the row you are looking at.
 
@@ -123,9 +162,9 @@ chevron — the arrow keys move between rows, they do not open them.
 
 ### Lists without a cursor
 
-**Timeline** and the Diagnostics connection log are read-only streams. There
-is nothing to select in them and no detail pane to follow, so they have no
-cursor; scroll them with the wheel or the scrollbar.
+The Diagnostics connection log is a read-only stream. There is nothing to
+select in it and no detail pane to follow, so it has no cursor; scroll it with
+the wheel or the scrollbar.
 
 ## Finding a component on the page
 
@@ -153,8 +192,8 @@ you interact with it.
 
 ### What keeps these values current
 
-The ⓘ beside the State header says this in the panel too. The values are
-re-read:
+The ⓘ in the **State** tab's toolbar says this in the panel too. The values
+are re-read:
 
 - after a commit,
 - after an interaction inside that component which its own markup declares —
@@ -207,11 +246,16 @@ with a `~`, and the State header counts them:
 
 ## Alpine scopes
 
-If a component's markup carries `x-data`, those scopes appear under **Alpine
-scopes**, below the component's own state and at the same width. They are
-**read-only**: Wireprobe shows Alpine state, it does not change it.
+The selected component's detail has two views, **State** and **Alpine**, as
+tabs under its heading; each shows a count. If the component's markup carries
+`x-data`, those scopes are on the **Alpine** tab. They are **read-only**:
+Wireprobe shows Alpine state, it does not change it.
 
-The section is a tree, because the scopes are one. That matters more than it
+A component without any `x-data` keeps the tab, dimmed and without a count,
+so the detail has the same shape for every component. Opened, it says so in
+one line: *No x-data scopes inside this component.*
+
+The view is a tree, because the scopes are one. That matters more than it
 sounds: a large Livewire form is often a single component built from several
 Blade partials, each with its own `x-data`. Livewire sees one component —
 `@include` is not a component boundary — so the scope tree is the only place
@@ -270,7 +314,8 @@ some other scope's values.
 
 Values are read by ordinary property access, which means an `x-data` getter
 runs while it is being read — at capture time, and again along the path when
-you press Inspect. The panel says this under the **ⓘ** in the section header.
+you press Inspect. The panel says this under the **ⓘ** in the Alpine tab's
+toolbar.
 
 Wireprobe's Alpine surface is deliberately the part that touches Livewire:
 scopes inside a component, and the events they dispatch. Alpine stores,
@@ -290,10 +335,39 @@ that ground already and covers it well.
   DevTools tab is hidden, a refresh fails, or you close the panel. It never
   resumes by itself.
 
+## Calling a method
+
+**Call a method** sits in a column beside the selected component's state, so
+you can call and watch the state change in one place; in a narrow panel it
+moves under the state. Give the method name and its params as a JSON array,
+one entry per argument.
+
+## Where an event came from
+
+Every event reads the same way in every tab: its name in the event colour,
+then its **source** as a small glyph and a word — *server* for an event a
+Livewire response dispatched, *DOM* for a CustomEvent, *lifecycle* for
+Livewire's and Alpine's own document events. The three are kept apart, and
+nothing in the panel suggests that one caused another.
+
+Select an event and its detail opens on the component it belongs to:
+
+- for a server event, the component that **dispatched this event**, with the
+  commit whose response carried it and, on Livewire v4, the method call;
+- for a DOM event, the component **the event fired inside** — the element it
+  fired on is inside that component. Wireprobe does not say the component
+  dispatched it, because any script on the page can fire a CustomEvent.
+
+Under the heading are the links described in
+[Moving between tabs](#moving-between-tabs), then the payload. The listeners
+that reacted to an event are not shown: Livewire keeps no record that would
+let Wireprobe pair them honestly.
+
 ## Re-firing an event
 
-Select a row in **Events** and choose **Dispatch again**. Wireprobe re-fires
-it through Livewire's own dispatch API, using the payload it captured.
+Select a row in **Events** and choose **Dispatch again**, in the column
+beside the payload (under it in a narrow panel). Wireprobe re-fires it through
+Livewire's own dispatch API, using the payload it captured.
 
 The button is disabled — with the reason shown — when re-firing would be
 dishonest: a payload that was truncated at capture time, an event aimed at a
@@ -307,7 +381,9 @@ response arrives as ordinary commit and request activity.
 ## Filtering and clearing
 
 **Events** and **Timeline** both offer text search, per-component filtering,
-a relative ↔ absolute timestamp switch, and **Clear**.
+a relative ↔ absolute timestamp switch, and **Clear**. The Timeline adds a
+chip per kind of row; each chip carries that row's glyph, so the filter bar
+doubles as the stream's legend.
 
 Clear hides everything currently listed; it does not delete anything.
 Reconnecting or re-syncing will not bring the hidden rows back.
@@ -317,5 +393,6 @@ Reconnecting or re-syncing will not bring the hidden rows back.
 - Use **Components** to inspect or edit a component's current state, and to
   read the Alpine scopes inside it.
 - Use **Events** to see what fired, from where, and to re-fire it.
-- Use **Timeline** to follow component lifecycle and action status.
+- Use **Timeline** to follow component lifecycle and action status, and pick
+  a row when its params or payload are cut short.
 - Use **Requests** when you need wire-level payloads, sizes, or state diffs.

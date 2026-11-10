@@ -30,8 +30,8 @@ component, a short commit identifier, status, and duration when available.
 | `skipped` (v4 only) | Livewire v4 decided that the message required no processing. |
 
 Server-dispatched Livewire events appear beneath the commit that produced
-them. Their event name and serialized parameters are shown separately from
-the commit status.
+them: the event's name, its source (*server*), then its serialized
+parameters, separately from the commit status.
 
 ### Morphs
 
@@ -41,7 +41,7 @@ relationship from nearby timestamps.
 
 ### Navigation
 
-A `page navigated` divider marks a `wire:navigate` transition. Timeline
+A `navigation` divider marks a `wire:navigate` transition. Timeline
 history continues across this soft navigation. A full browser reload starts a
 new Wireprobe session and replaces the previous page's timeline.
 
@@ -142,7 +142,7 @@ connection recovery.
 
 ## Why action rows do not appear
 
-Check the detected Livewire version in the panel status bar:
+Check the detected Livewire version in the panel header:
 
 - On Livewire v3, action-level rows are unavailable by design; use the commit
   and Requests views.
@@ -168,14 +168,43 @@ The filter bar hides rows; it never rewrites or reinterprets them.
 Navigation markers are never filtered out: they are the boundary that tells
 you the stream restarted.
 
+## The details of a row
+
+A row keeps to one line, so a call's params or an event's payload is cut where
+the line ends. Pick a row and its **Details** open with the rest:
+
+- **Any row can be picked** — a commit, a call or a dispatched event nested
+  under it, a morph, a DOM CustomEvent, a lifecycle event. Click it, or move
+  through the stream with `↑` / `↓`; `Esc` or the ✕ closes the details.
+- **The value, whole.** A call's params and an event's payload are shown as a
+  tree you can open level by level. **Mask values** masks them here exactly as
+  it does in the row.
+- **The facts** the row had no room for: the component, the full commit or
+  action identifier, a DOM event's target, an error in full.
+- **A commit lists what it carried** — its calls and the events its response
+  dispatched — and each of those opens its own details; a call or an event
+  leads back to its commit.
+- **Links out**: **Open request →** where Livewire linked the commit to a
+  request, **Open in Events →** for an event that is still listed there (the
+  place to dispatch it again), and **Open in Components →** while the
+  component is on the page.
+
+Nothing is open until you pick a row, so the stream has the whole width by
+default. The details sit beside the stream in a wide panel and under it in a
+narrow one; in a panel that is both narrow and short they take the stream's
+place, with a back button.
+
+Another tab can open them for you: **Show in Timeline →** on an event selects
+the commit that dispatched it.
+
 ## Opening the request behind a commit
 
 Where Livewire itself tells Wireprobe which request carried a commit, that
-commit row offers **open request**, which jumps to the row in **Requests**.
+commit row offers **Open request →**, which jumps to the row in **Requests**.
 
-Livewire v4 provides that link; Livewire v3 does not. On v3 the affordance is
-simply absent — Wireprobe will not pair a commit with a request because their
-timings happen to line up.
+Livewire v4 provides that link; Livewire v3 does not. On v3 a finished commit
+says *no request link* where the link would be — Wireprobe will not pair a
+commit with a request because their timings happen to line up.
 
 ## Lifecycle rows
 
