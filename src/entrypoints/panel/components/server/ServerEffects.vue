@@ -8,6 +8,7 @@ import { computed } from 'vue';
 import type { CompanionPayload } from '../../../../protocol';
 import { effectNotes } from '../../viewmodel/server';
 import WpIcon from '../ui/WpIcon.vue';
+import { effectIcon } from './effect-icon';
 
 const props = defineProps<{ data: CompanionPayload }>();
 
@@ -28,6 +29,7 @@ const notes = computed(() => effectNotes(props.data));
     <div
       class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap"
     >
+      <WpIcon name="job" :size="13" class="shrink-0 text-kind-server" />
       <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Effects</span>
       <span class="wp-truncate text-micro tabular-nums text-text-muted">{{
         effects.length === 0 ? '0' : `${effects.length} · dispatched during this request`
@@ -51,10 +53,8 @@ const notes = computed(() => effectNotes(props.data));
       class="flex h-6 items-center gap-2 px-3 text-small whitespace-nowrap"
       data-wp-effect
     >
-      <span
-        class="inline-flex h-4 w-[82px] shrink-0 items-center justify-center rounded-badge border border-status-neutral-border text-micro text-status-neutral-text"
-        >{{ item.effect.type }}</span
-      >
+      <WpIcon :name="effectIcon(item.effect.type)" :size="12" class="shrink-0 text-kind-server" />
+      <span class="w-[64px] shrink-0 text-micro text-text-muted" data-wp-effect-type>{{ item.effect.type }}</span>
       <span class="wp-truncate font-mono" :title="item.effect.name">{{ item.effect.name }}</span>
       <template v-if="item.effect.queue !== undefined">
         <span class="shrink-0 text-micro text-text-muted">queue</span>

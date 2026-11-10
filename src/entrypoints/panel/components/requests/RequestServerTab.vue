@@ -16,7 +16,7 @@ import PhaseTable from '../server/PhaseTable.vue';
 import WpIcon from '../ui/WpIcon.vue';
 import ComponentHeading from '../ui/ComponentHeading.vue';
 import { RAIL_BESIDE_WIDTH, useContainerWidth } from '../ui/use-container-width';
-import type { IconName } from '../ui/icons';
+import { effectIcon } from '../server/effect-icon';
 
 const props = defineProps<{
   companion: CompanionDataEvent | null;
@@ -34,7 +34,6 @@ const hasChildren = (id: string): boolean => components.value.some((c) => c.pare
 const notes = computed(() => props.companion?.data.notes ?? []);
 const request = computed(() => props.companion?.data.request);
 
-const EFFECT_ICON: Record<string, IconName> = { job: 'job', mail: 'mail', notification: 'notify' };
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 </script>
 
@@ -62,7 +61,7 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
             notifications reported.
           </p>
           <p v-for="(effect, e) in component.effects ?? []" :key="e" class="flex h-5.5 items-center gap-2 text-small whitespace-nowrap">
-            <WpIcon :name="EFFECT_ICON[effect.type] ?? 'server'" :size="12" class="text-kind-server" />
+            <WpIcon :name="effectIcon(effect.type)" :size="12" class="text-kind-server" />
             <span class="w-[82px] shrink-0 text-micro text-text-muted">{{ effect.type }}</span>
             <span class="wp-truncate font-mono">{{ effect.name }}</span>
             <template v-if="effect.queue !== undefined"

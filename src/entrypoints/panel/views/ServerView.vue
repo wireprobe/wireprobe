@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The Server tab (M6.3 §1, outcome A — "Columns").
+ * The Server tab (M6.3 §1, outcome A — "Columns"; M6.6 outcome FB inside that frame).
  *
  * Locked until this document carries a companion payload — the first gated
  * tab, gated by a store getter on data presence. Unlocked, it is a
@@ -19,6 +19,8 @@ import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
 import { selectedServerRow, serverListRows, type ServerListRow } from '../viewmodel/server';
 import { deriveRequestRows } from '../viewmodel/requests';
+import WpIcon from '../components/ui/WpIcon.vue';
+import { PAYLOAD_KIND_ICON as KIND_ICON } from '../components/server/payload-kind';
 
 const mirror = useMirrorStore();
 const ui = useUiStore();
@@ -82,8 +84,9 @@ const nav = useListNav({
     @back="showList = true"
   >
     <template #crumb>
+      <WpIcon v-if="selected" :name="KIND_ICON[selected.kind]" :size="13" class="shrink-0 text-text-muted" />
       <span class="wp-truncate font-mono text-body font-semibold">{{ title }}</span>
-      <span v-if="following" class="ml-auto mr-1 inline-flex shrink-0 items-center gap-1.5 text-micro text-accent-text"
+      <span v-if="following" class="ml-auto mr-1 inline-flex shrink-0 items-center gap-1.5 text-micro text-text-secondary"
         ><span class="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />following newest</span
       >
     </template>

@@ -633,8 +633,48 @@ describe('Server tab — the panel-wide language (M6.6)', () => {
     expect(kinds.map((k) => k.textContent?.trim())).toEqual(['update', 'page load']);
     for (const kind of kinds) expect(kind.className).not.toContain('border');
     const header = view.target.querySelector('[data-wp-server-list]')!.textContent!;
-    expect(header).toContain('Component');
-    expect(view.target.querySelector('[data-wp-following]')!.className).not.toContain('border');
+    expect(header).toContain('Payload');
+    expect(header).toContain('Queries');
+    expect(header).not.toContain('Component');
+    // A component name is mono; the count a page load carries is UI text.
+    const titles = [...view.target.querySelectorAll('[data-wp-payload-title]')];
+    expect(titles[0]!.className).toContain('font-mono');
+    expect(titles[1]!.className).not.toContain('font-mono');
+    const following = view.target.querySelector('[data-wp-following]')!;
+    expect(following.className).not.toContain('border');
+    expect(following.className).not.toContain('accent-text');
+    view.unmount();
+  });
+
+  it('leads each region with its icon and names the kind selected (outcome FB)', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    const iconOf = (el: Element | null) => el?.querySelector('svg use')?.getAttribute('href');
+    expect(iconOf(view.target.querySelector('[data-wp-queries] > div'))).toBe('#i-query');
+    expect(iconOf(view.target.querySelector('[data-wp-query-details] section > div'))).toBe('#i-query');
+    const group = view.target.querySelector('[data-wp-query-group]')!;
+    expect(group.textContent).toContain('queries it ran');
+    expect(group.querySelector('[data-wp-group-rows]')!.textContent).toMatch(/\d+ rows?/);
+    view.target.querySelector<HTMLElement>('[data-wp-query-row]')!.click();
+    await nextTick();
+    const statement = view.target.querySelector('[data-wp-details-statement]')!;
+    expect(statement.textContent).toContain('Statement');
+    expect(statement.querySelector('[data-wp-details-sql]')!.className).toContain('bg-surface-inset');
+    view.unmount();
+  });
+
+  it('shows an effect as icon and word, and never a withheld or truncated pill', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    useUiStore().setServerDetailTab('effects');
+    await nextTick();
+    for (const type of view.target.querySelectorAll('[data-wp-effect-type]')) {
+      expect(type.className).not.toContain('border');
+      expect(type.previousElementSibling?.tagName.toLowerCase()).toBe('svg');
+    }
+    useUiStore().setServerDetailTab('queries');
+    await nextTick();
+    for (const mark of view.target.querySelectorAll('[data-wp-withheld], [data-wp-truncated]')) {
+      expect(mark.getAttribute('class') ?? '').not.toContain('border');
+    }
     view.unmount();
   });
 

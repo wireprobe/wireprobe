@@ -77,6 +77,7 @@ function openQueries(): void {
 <template>
   <div class="min-w-0" data-wp-component-details>
     <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap">
+      <WpIcon name="component" :size="13" class="shrink-0 text-text-muted" />
       <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Details</span>
       <span v-if="component" class="wp-truncate text-micro text-text-muted"
         >component · {{ component.name ?? 'component' }}</span
@@ -135,7 +136,8 @@ function openQueries(): void {
 
       <!-- The phases, each named, on this component's own scale. -->
       <section class="border-b border-border-subtle" data-wp-component-phases>
-        <div class="flex h-6.5 items-center border-b border-border-subtle px-3">
+        <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3">
+          <WpIcon name="timing" :size="13" class="shrink-0 text-kind-server" />
           <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Phases</span>
         </div>
         <PhaseTable
@@ -149,6 +151,7 @@ function openQueries(): void {
       <!-- Its children, each with its own total: contained, never added. -->
       <section v-if="children.length > 0" class="border-b border-border-subtle" data-wp-component-children>
         <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3">
+          <WpIcon name="component" :size="13" class="shrink-0 text-text-muted" />
           <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Children</span>
           <span class="text-micro text-text-muted">{{ children.length }} · inside its total</span>
         </div>
@@ -176,6 +179,7 @@ function openQueries(): void {
       <!-- Its queries, slowest first: a child's are the child's own. -->
       <section class="border-b border-border-subtle" data-wp-component-queries>
         <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap">
+          <WpIcon name="query" :size="13" class="shrink-0 text-kind-server" />
           <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Queries</span>
           <span v-if="queryItems.length > 0" class="wp-truncate text-micro text-text-muted"
             >{{ queryItems.length }} {{ queryItems.length === 1 ? 'row' : 'rows' }} · {{ queryTotals.runs }}

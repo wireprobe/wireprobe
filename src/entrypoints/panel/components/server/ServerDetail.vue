@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * One payload, in full (M6.3 §1, outcome A, revised 2026-11-01 at the
- * user's call): the environment warning, the summary line, then three tabs.
+ * user's call; aligned to M6.6 outcome FB): the environment warning, the
+ * summary line led by the payload's kind icon, then three tabs.
  *
  * - Queries: the list; the selected query's Details and the Performance of
  *   the component(s) it ran inside sit beside it when the detail is wide,
@@ -21,6 +22,7 @@ import { maskPayload } from '../../viewmodel/mask';
 import { isNonLocalEnv, ms2 } from '../../viewmodel/server';
 import CopyButton from '../ui/CopyButton.vue';
 import WpIcon from '../ui/WpIcon.vue';
+import { PAYLOAD_KIND_ICON as KIND_ICON } from './payload-kind';
 import {
   NARROW_WIDTH,
   RAIL_BESIDE_WIDTH,
@@ -38,7 +40,6 @@ import type { PayloadKind } from '../../viewmodel/server';
 import type { IconName } from '../ui/icons';
 import SubTabs, { type SubTab } from '../ui/SubTabs.vue';
 
-const KIND_ICON: Record<PayloadKind, IconName> = { 'page load': 'pageload', navigation: 'navigation', update: 'exchange' };
 
 const props = withDefaults(
   defineProps<{
@@ -86,7 +87,7 @@ const facts = computed((): Part[][] => {
   if (props.ts !== undefined) out.push([absoluteTimeMs(props.ts)]);
   if (request?.duration_ms !== undefined) out.push(['request ', { b: `${ms2(request.duration_ms)} ms` }]);
   const peak = request?.memory?.peak_allocated_bytes;
-  if (peak !== undefined) out.push(['peak memory ', { b: bytes(peak) }]);
+  if (peak !== undefined) out.push([{ icon: 'memory', tone: '' }, 'peak memory ', { b: bytes(peak) }]);
   const q = queries.value;
   if (q !== undefined) {
     out.push([{ icon: 'query', tone: 'text-kind-server' }, { b: String(q.count) }, ' queries in ', { b: `${ms2(q.time_ms)} ms` }]);
@@ -139,13 +140,13 @@ const payloadJson = computed(() =>
 
     <div
       class="flex shrink-0 items-center gap-x-2.5 gap-y-[5px] border-b border-border-subtle px-3"
-      :class="short ? 'h-6 flex-nowrap' : 'min-h-[34px] flex-wrap py-[7px]'"
+      :class="short ? 'h-6 flex-nowrap' : titled ? 'min-h-[34px] flex-wrap py-[7px]' : 'min-h-[34px] flex-nowrap !items-start py-[7px]'"
       data-wp-server-summary
     >
       <span v-if="titled" class="flex items-center gap-1.5 font-mono text-body font-semibold"
-        ><WpIcon :name="KIND_ICON[kind]" :size="13" class="text-text-muted" />{{ title }}</span
+        ><WpIcon :name="KIND_ICON[kind]" :size="14" class="text-text-muted" />{{ title }}</span
       >
-      <span class="text-micro leading-4 text-text-muted" :class="short ? 'wp-truncate' : ''">
+      <span class="text-micro leading-4 text-text-muted" :class="short ? 'wp-truncate' : titled ? '' : 'min-w-0 flex-1'">
         <template v-for="(fact, f) in facts" :key="f"
           ><template v-if="f > 0"> · </template
           ><template v-for="(part, p) in fact" :key="p"
@@ -157,7 +158,7 @@ const payloadJson = computed(() =>
           ></template
         >
       </span>
-      <span class="ml-auto flex items-center gap-1.5">
+      <span class="ml-auto flex shrink-0 items-center gap-1.5">
         <button
           v-if="requestLink === 'open'"
           type="button"

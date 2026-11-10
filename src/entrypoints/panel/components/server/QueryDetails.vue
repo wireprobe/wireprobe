@@ -86,6 +86,7 @@ function jump(rowKey: string): void {
   <div class="min-w-0" data-wp-query-details>
     <section class="min-w-0 border-b border-border-subtle">
       <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap">
+        <WpIcon name="query" :size="13" class="shrink-0 text-kind-server" />
         <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Details</span>
         <span v-if="selection?.kind === 'row'" class="wp-truncate text-micro text-text-muted"
           >{{ selection.group.name !== null ? `query · in ${selection.group.name}` : 'query · outside components' }}</span
@@ -102,20 +103,25 @@ function jump(rowKey: string): void {
       </p>
 
       <template v-else>
-        <!-- The statement, whole. -->
-        <p
-          v-if="(selection.kind === 'row' ? selection.row.sql : selection.entry.sql) !== undefined"
-          class="px-3 pt-2 pb-1.5 font-mono text-small leading-4 [overflow-wrap:anywhere]"
-          data-wp-details-sql
-        >
-          {{ selection.kind === 'row' ? selection.row.sql : selection.entry.sql }}
-        </p>
-        <p v-else class="px-3 pt-2 pb-1.5 text-small italic text-value-stub">
-          statement withheld · table
-          <span class="font-mono not-italic">{{
-            selection.kind === 'row' ? tableOf(selection.row) : selection.entry.table
-          }}</span>
-        </p>
+        <!-- The statement, whole: a label over an inset box. -->
+        <div class="px-3 pt-2 pb-1.5" data-wp-details-statement>
+          <div class="flex h-4 items-center gap-[5px] text-micro whitespace-nowrap text-text-muted">
+            <WpIcon name="query" :size="11" class="text-kind-server" />Statement
+          </div>
+          <p
+            v-if="(selection.kind === 'row' ? selection.row.sql : selection.entry.sql) !== undefined"
+            class="rounded-control bg-surface-inset px-2 py-1 font-mono text-small leading-4 [overflow-wrap:anywhere]"
+            data-wp-details-sql
+          >
+            {{ selection.kind === 'row' ? selection.row.sql : selection.entry.sql }}
+          </p>
+          <p v-else class="rounded-control bg-surface-inset px-2 py-1 text-small italic text-value-stub">
+            statement withheld · table
+            <span class="font-mono not-italic">{{
+              selection.kind === 'row' ? tableOf(selection.row) : selection.entry.table
+            }}</span>
+          </p>
+        </div>
 
         <!-- The rule line: why it is labelled, or who withheld it. -->
         <template v-if="selection.kind === 'row'">
@@ -138,10 +144,7 @@ function jump(rowKey: string): void {
             v-if="withheldView(selection.row)"
             class="flex items-center gap-1.5 px-3 pb-1 text-small text-text-secondary"
           >
-            <span
-              class="inline-flex h-4 shrink-0 items-center gap-[3px] rounded-badge border border-status-neutral-border px-[5px] text-micro text-status-neutral-text"
-              ><WpIcon name="lock" :size="9" />withheld</span
-            >
+            <WpIcon name="lock" :size="11" class="shrink-0 text-text-muted" data-wp-withheld />
             <span class="min-w-0">{{ withheldView(selection.row)!.text }}</span>
           </p>
         </template>
@@ -168,10 +171,7 @@ function jump(rowKey: string): void {
           class="flex items-center gap-1.5 px-3 pb-1 text-small text-text-secondary"
           data-wp-withheld-line
         >
-          <span
-            class="inline-flex h-4 shrink-0 items-center gap-[3px] rounded-badge border border-status-neutral-border px-[5px] text-micro text-status-neutral-text"
-            ><WpIcon name="lock" :size="9" />withheld</span
-          >
+          <WpIcon name="lock" :size="11" class="shrink-0 text-text-muted" data-wp-withheld />
           <span class="min-w-0">{{ acrossWithheldText(selection.entry) }}</span>
         </p>
         <p
@@ -286,7 +286,8 @@ function jump(rowKey: string): void {
       :focus-note="focusNote"
     />
     <section v-else-if="outsideTiming" class="min-w-0" data-wp-performance-outside>
-      <div class="flex h-6.5 items-center border-b border-border-subtle px-3">
+      <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3">
+        <WpIcon name="timing" :size="13" class="shrink-0 text-kind-server" />
         <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Performance</span>
       </div>
       <p class="px-3 py-2 text-small leading-4 text-text-secondary">{{ outsideTiming }}</p>

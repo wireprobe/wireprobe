@@ -233,6 +233,7 @@ function sortLabel(value: string): void {
     <div
       class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap"
     >
+      <WpIcon name="query" :size="13" class="shrink-0 text-kind-server" />
       <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">{{
         context === 'request' ? 'Queries · server' : 'Queries'
       }}</span>
@@ -374,7 +375,7 @@ function sortLabel(value: string): void {
               </button>
               <p
                 v-if="narrow"
-                class="-mt-0.5 flex gap-2 pr-3 pb-1 pl-[34px] text-micro text-text-muted whitespace-nowrap"
+                class="-mt-0.5 flex gap-2 pr-3 pb-1 pl-[34px] font-mono text-micro text-text-muted whitespace-nowrap"
               >
                 <span
                   ><b class="font-normal text-text-primary">{{ entry.components }}</b> components ·
@@ -399,10 +400,7 @@ function sortLabel(value: string): void {
                   <span class="wp-truncate">— {{ acrossLabel(entry)!.why }}</span>
                 </template>
                 <template v-if="withheldLine(entry)">
-                  <span
-                    class="inline-flex h-4 shrink-0 items-center gap-[3px] rounded-badge border border-status-neutral-border px-[5px] text-micro text-status-neutral-text"
-                    ><WpIcon name="lock" :size="9" />withheld</span
-                  >
+                  <WpIcon name="lock" :size="11" class="shrink-0 text-text-muted" data-wp-withheld />
                   <span class="wp-truncate">{{ withheldLine(entry) }}</span>
                 </template>
               </p>
@@ -491,9 +489,10 @@ function sortLabel(value: string): void {
             <span class="tabular-nums">{{ sectionMeta(section) }}</span>
             <span
               v-if="section.kind === 'outside' && section.groups[0]!.truncated"
-              class="inline-flex h-4 items-center rounded-badge border border-status-neutral-border px-[5px] text-micro text-status-neutral-text"
+              class="inline-flex shrink-0 items-center gap-1 text-status-warning-text"
               title="The companion cut this list to its cap — the rows shown are the ones it kept"
-              >truncated</span
+              data-wp-truncated
+              ><WpIcon name="warn" :size="10" />truncated</span
             >
             <span v-if="section.kind === 'outside' && !narrow" class="wp-truncate">· {{ OUTSIDE_WHY }}</span>
           </button>
@@ -524,21 +523,22 @@ function sortLabel(value: string): void {
                 v-if="section.kind === 'components'"
                 :name="group.name"
                 :id="group.componentId ?? null"
-                :what="
-                  group.rows.length === 0
-                    ? 'ran no queries'
-                    : `${group.rows.length} ${group.rows.length === 1 ? 'row' : 'rows'}${group.truncated ? ' listed' : ''}`
-                "
+                :what="group.rows.length === 0 ? 'ran no queries' : 'queries it ran'"
                 :expanded="group.rows.length > 0 && !collapsedGroups.has(group.key)"
                 :disabled="group.rows.length === 0"
                 data-wp-query-group
                 @toggle="collapsedGroups = flip(collapsedGroups, group.key)"
               >
-                <template v-if="group.truncated" #facts>
+                <template v-if="group.rows.length > 0" #end>
                   <span
-                    class="inline-flex h-4 items-center rounded-badge border border-status-neutral-border px-[5px] text-micro text-status-neutral-text"
+                    v-if="group.truncated"
+                    class="inline-flex shrink-0 items-center gap-1 text-micro text-status-warning-text"
                     title="The companion cut a list in this component to its cap — the rows shown are the ones it kept"
-                    >truncated</span
+                    data-wp-truncated
+                    ><WpIcon name="warn" :size="10" />truncated</span
+                  >
+                  <span class="shrink-0 text-micro text-text-muted" data-wp-group-rows
+                    >{{ group.rows.length }} {{ group.rows.length === 1 ? 'row' : 'rows' }}{{ group.truncated ? ' listed' : '' }}</span
                   >
                 </template>
               </ComponentHeading>
@@ -605,7 +605,7 @@ function sortLabel(value: string): void {
                     <!-- Narrow: the facts line under the SQL. -->
                     <span
                       v-else
-                      class="col-start-2 wp-truncate pb-1 font-ui text-micro text-text-muted"
+                      class="col-start-2 wp-truncate pb-1 text-micro text-text-muted"
                       data-wp-facts-line
                       ><b class="font-normal text-text-primary">{{ item.row.count }}</b>× ·
                       <b class="font-normal text-text-primary">{{ item.row.distinct }}</b> distinct ·
@@ -645,10 +645,7 @@ function sortLabel(value: string): void {
                       <span class="wp-truncate">— {{ item.label.why }}</span>
                     </template>
                     <template v-if="rowWithheldLine(item.row)">
-                      <span
-                        class="inline-flex h-4 shrink-0 items-center gap-[3px] rounded-badge border border-status-neutral-border px-[5px] text-micro text-status-neutral-text"
-                        ><WpIcon name="lock" :size="9" />withheld</span
-                      >
+                      <WpIcon name="lock" :size="11" class="shrink-0 text-text-muted" data-wp-withheld />
                       <span class="wp-truncate">{{ rowWithheldLine(item.row) }}</span>
                     </template>
                   </p>

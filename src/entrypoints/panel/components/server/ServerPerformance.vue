@@ -148,6 +148,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
     <div
       class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap"
     >
+      <WpIcon name="timing" :size="13" class="shrink-0 text-kind-server" />
       <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted"
         >Performance</span
       >
@@ -305,6 +306,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
               @click.stop="choose(row)"
             >
               <WpIcon v-if="focus" name="arrow" :size="11" class="shrink-0" />
+              <WpIcon v-else name="component" :size="12" class="shrink-0 text-text-muted" />
               <span class="wp-truncate">{{ row.component.name ?? 'component' }}</span>
               <!-- The id gives way before the name does. -->
               <span
