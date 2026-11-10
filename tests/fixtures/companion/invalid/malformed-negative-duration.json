@@ -4,7 +4,7 @@
   "phase": "update",
   "companion": "1.0.0",
   "app": {
-    "livewire": "3.8.10",
+    "livewire": "3.8.11",
     "laravel": "13.20.0",
     "php": "8.3.32",
     "env": "local",

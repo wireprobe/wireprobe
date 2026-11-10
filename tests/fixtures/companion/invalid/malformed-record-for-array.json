@@ -4,7 +4,7 @@
   "phase": "update",
   "companion": "1.0.0",
   "app": [
-    "3.8.10"
+    "3.8.11"
   ],
   "request": {
     "duration_ms": 14.3,
