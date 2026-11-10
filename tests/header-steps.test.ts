@@ -17,7 +17,7 @@ describe('The header strip gives way in one order (M6.6)', () => {
     expect(taken(1000, true)).toEqual(['maskIcon', 'statusTooltip']);
     expect(taken(950, true)).toEqual(['maskIcon', 'statusTooltip', 'brandTooltip']);
     expect(taken(760, true)).toEqual(['maskIcon', 'statusTooltip', 'brandTooltip', 'inactiveIconCount']);
-    expect(taken(480, true)).toEqual(['maskIcon', 'statusTooltip', 'brandTooltip', 'inactiveIconCount', 'inactiveIconOnly']);
+    expect(taken(500, true)).toEqual(['maskIcon', 'statusTooltip', 'brandTooltip', 'inactiveIconCount', 'inactiveIconOnly']);
   });
 
   it('turns the theme control into a select, and drops the active count last', () => {

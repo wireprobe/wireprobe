@@ -13,8 +13,8 @@ export const ICON_NAMES = [
   'call', 'update', 'event', 'diff', 'query', 'html', 'exchange', 'timing',
   'memory', 'job', 'mail', 'notify', 'redirect', 'download', 'navigation', 'pageload',
   'commit', 'component', 'headers', 'validation', 'slow',
-  // M6.6: the Components detail's views; the Timeline's stream.
-  'state', 'scope', 'timeline',
+  // M6.6: the Components detail's views; the Timeline's stream; the history's back.
+  'state', 'scope', 'timeline', 'arrowleft',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

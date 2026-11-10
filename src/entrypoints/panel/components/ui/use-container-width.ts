@@ -33,14 +33,15 @@ export const NARROW_WIDTH = 560;
  */
 const THEME_CONTROL_WIDTH = 99;
 const HEADER_STEPS = {
-  // Measured with one-digit counts, plus 40 px so longer counts still fit.
-  maskIcon: 1140,
-  statusTooltip: 1030,
-  brandTooltip: 970,
-  inactiveIconCount: 905,
+  // Measured with one- and two-digit counts and the back and forward buttons,
+  // plus 45 px so longer counts still fit (inactiveIconOnly has far more).
+  maskIcon: 1155,
+  statusTooltip: 1060,
+  brandTooltip: 1000,
+  inactiveIconCount: 935,
   inactiveIconOnly: 655,
-  themeSelect: 475,
-  noActiveCount: 440,
+  themeSelect: 495,
+  noActiveCount: 460,
 } as const;
 
 export interface HeaderSteps {

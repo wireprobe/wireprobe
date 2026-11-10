@@ -67,6 +67,16 @@ const TAB_ICON: Record<PanelTab, IconName> = {
   server: 'query',
   diagnostics: 'info',
 };
+/** The header's back and forward (M6.6): each names the tab it leads to. */
+const HISTORY_WAYS = [
+  { delta: -1, name: 'back', word: 'Back', icon: 'arrowleft' },
+  { delta: 1, name: 'forward', word: 'Forward', icon: 'arrow' },
+] as const satisfies readonly { delta: -1 | 1; name: string; word: string; icon: IconName }[];
+function historyLabel(way: (typeof HISTORY_WAYS)[number]): string {
+  const tab = ui.historyTarget(way.delta);
+  if (tab === null) return `${way.word} — no ${way.delta < 0 ? 'earlier' : 'later'} view`;
+  return `${way.word} to ${PANEL_TABS.find((entry) => entry.id === tab)!.label}`;
+}
 /** An inactive tab once the strip is too narrow for its label. */
 const iconTab = (id: PanelTab): boolean => steps.value.inactiveIconCount && ui.activeTab !== id;
 /** Whether a tab shows its count: the active one until the last step, an inactive one until it is icon-only. */
@@ -338,6 +348,29 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
         @click="panel.retry()"
         >Retry</WpButton
       >
+
+      <!-- Back and forward through the views visited: a link that leads to
+           another tab can be walked back, and forward again. -->
+      <span class="flex shrink-0 items-center" role="group" aria-label="History" data-wp-history>
+        <button
+          v-for="way in HISTORY_WAYS"
+          :key="way.delta"
+          type="button"
+          class="wp-focus wp-focus-app wp-transition inline-flex h-6 w-[22px] shrink-0 cursor-default items-center justify-center rounded-control disabled:cursor-not-allowed"
+          :class="
+            ui.historyTarget(way.delta) === null
+              ? 'text-text-disabled'
+              : 'text-text-muted hover:bg-surface-hover hover:text-text-primary'
+          "
+          :disabled="ui.historyTarget(way.delta) === null"
+          :title="historyLabel(way)"
+          :aria-label="historyLabel(way)"
+          :data-wp-history="way.name"
+          @click="ui.stepHistory(way.delta)"
+        >
+          <WpIcon :name="way.icon" :size="13" />
+        </button>
+      </span>
 
       <nav
         class="wp-no-scrollbar flex h-full min-w-0 items-stretch overflow-x-auto overflow-y-hidden"

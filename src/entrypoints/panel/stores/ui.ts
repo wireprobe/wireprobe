@@ -27,6 +27,7 @@ import {
   type TimestampMode,
 } from '../prefs';
 import { defaultCollapsedKeys, scopeKeyOfExpansionPath } from '../viewmodel/alpine';
+import { emptyHistory, forgetTargets, neighbour, step, visit, type NavHistory, type NavLocation } from '../viewmodel/nav-history';
 import { statePathExists } from '../viewmodel/state-paths';
 import type { Theme } from '../theme';
 import type { PerformanceSort } from '../viewmodel/server';
@@ -60,6 +61,9 @@ export function __setPrefsStoreForTests(next: PrefsStore): void {
 export const useUiStore = defineStore('ui', {
   state: () => ({
     activeTab: 'components' as PanelTab,
+    /** The views visited, for the header's back and forward (M6.6): this
+     * session only, never a pref. A step is a change of tab. */
+    nav: emptyHistory<PanelTab>({ tab: 'components', target: null }) as NavHistory<PanelTab>,
     selectedComponentId: null as string | null,
     selectedRequestId: null as string | null,
     selectedEventKey: null as string | null,
@@ -161,8 +165,61 @@ export const useUiStore = defineStore('ui', {
       this.prefs = { ...prefs.all() };
     },
 
-    setTab(tab: PanelTab) {
+    /** What is selected in a tab: the part of a view the history keeps. */
+    locationOf(tab: PanelTab): NavLocation<PanelTab> {
+      const target =
+        tab === 'components'
+          ? this.selectedComponentId
+          : tab === 'events'
+            ? this.selectedEventKey
+            : tab === 'timeline'
+              ? this.highlightedCommit
+              : tab === 'requests'
+                ? this.selectedRequestId
+                : tab === 'server'
+                  ? this.selectedServerKey
+                  : null;
+      return { tab, target };
+    },
+    /** Every change of tab goes through here, so each one is a step of the
+     * history. A link sets what it selects first, then moves. */
+    goTo(tab: PanelTab) {
+      if (tab === this.activeTab) return;
+      const leaving = this.locationOf(this.activeTab);
       this.activeTab = tab;
+      this.nav = visit(this.nav, leaving, this.locationOf(tab));
+    },
+    setTab(tab: PanelTab) {
+      this.goTo(tab);
+    },
+    /** One step through the views visited: the tab, and what was selected in
+     * it. A target that has since left the panel leaves the tab with nothing
+     * selected, as when it leaves under a selection. */
+    stepHistory(delta: -1 | 1) {
+      const next = step(this.nav, this.locationOf(this.activeTab), delta);
+      if (next === null) return;
+      this.nav = next;
+      const { tab, target } = next.entries[next.index]!;
+      if (tab === 'components') this.selectedComponentId = target;
+      else if (tab === 'events') this.selectedEventKey = target;
+      else if (tab === 'requests') this.selectedRequestId = target;
+      else if (tab === 'server') this.selectedServerKey = target;
+      else if (tab === 'timeline') {
+        // The commit pointed out needs its rows shown, as when a link led here.
+        if (target !== null && !this.isTimelineKindOn('commits')) this.toggleTimelineKind('commits');
+        this.highlightedCommit = target;
+      }
+      this.activeTab = tab;
+    },
+    goBack() {
+      this.stepHistory(-1);
+    },
+    goForward() {
+      this.stepHistory(1);
+    },
+    /** Where a step would lead, or null: the buttons' state and their names. */
+    historyTarget(delta: -1 | 1): PanelTab | null {
+      return neighbour(this.nav, delta)?.tab ?? null;
     },
     select(componentId: string | null) {
       this.selectedComponentId = componentId;
@@ -182,20 +239,19 @@ export const useUiStore = defineStore('ui', {
     /** Requests → Server: that request's payload, selected (the list pins). */
     openServerPayload(key: string) {
       this.selectedServerKey = key;
-      this.activeTab = 'server';
+      this.goTo('server');
     },
     /** Events → Timeline: the commit that dispatched an event, pointed out —
      * the commits filter is turned on if it was off, or the row would be hidden. */
-    /** Events → Timeline: the commit that dispatched an event, pointed out in the stream. */
     showInTimeline(commitId: string) {
       if (!this.isTimelineKindOn('commits')) this.toggleTimelineKind('commits');
       this.highlightedCommit = commitId;
-      this.activeTab = 'timeline';
+      this.goTo('timeline');
     },
     /** Server → Requests: that request selected, on the sub-tab last used. */
     openRequest(requestId: string) {
       this.selectedRequestId = requestId;
-      this.activeTab = 'requests';
+      this.goTo('requests');
     },
     setServerQuerySort(sort: QuerySort) {
       this.serverQuerySort = sort;
@@ -409,6 +465,7 @@ export const useUiStore = defineStore('ui', {
       if (this.timelineComponentFilter !== null && !byId.has(this.timelineComponentFilter)) {
         this.timelineComponentFilter = null;
       }
+      this.nav = forgetTargets(this.nav, 'components', (id) => byId.has(id));
       this.collapsedComponentIds = this.collapsedComponentIds.filter((id) => byId.has(id));
       this.scopeDefaultsApplied = this.scopeDefaultsApplied.filter((id) => byId.has(id));
 

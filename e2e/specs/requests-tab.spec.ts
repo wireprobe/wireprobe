@@ -170,6 +170,18 @@ test("an event's origin links to its commit in the Timeline, and to its request 
     await links.locator('[data-wp-event-show-in-timeline]').click();
     await expect(panel.locator('[data-wp-commit-row].bg-surface-selected')).toHaveCount(1);
     await expect(panel.locator('[data-wp-commit-row].bg-surface-selected')).toContainText('event-beacon');
+
+    // The header's back returns to the event the link was followed from; forward leads to the commit again.
+    const back = panel.locator('[data-wp-history="back"]');
+    const forward = panel.locator('[data-wp-history="forward"]');
+    await expect(back).toHaveAttribute('title', 'Back to Events');
+    await expect(forward).toBeDisabled();
+    await back.click();
+    await expect(panel.locator('[data-wp-tab="events"]')).toHaveAttribute('aria-current', 'page');
+    await expect(panel.locator('[data-wp-event-summary]')).toContainText('beacon-pinged');
+    await expect(forward).toHaveAttribute('title', 'Forward to Timeline');
+    await forward.click();
+    await expect(panel.locator('[data-wp-commit-row].bg-surface-selected')).toHaveCount(1);
   } finally {
     await context.close();
   }
