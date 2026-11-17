@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
- * Requests view (M3; M5 §4; redesigned in M6.5 as outcome B, modernized).
+ * Requests view (M3; M5 §4; M6.5 outcome B; fresh look, Studio).
  *
- * The list says what each request did — the component and its call (or the
- * property an update-only request synced), status, sizes, the query count when
- * a companion is on the page, time — with severity glyphs beside the value
- * they qualify. The detail takes the Server tab's frame: one summary line,
+ * The list leads with what each request did — its call (or the property an
+ * update-only request synced, or the event it answered) and its time, then the
+ * component, the query count when a companion is on the page, and the status.
+ * The detail opens with a head (kind and time, the call, the status, the
+ * endpoint) and a strip of facts — total and server time, queries, sizes —
  * then sub-tabs — Overview (a digest, then the request and response payloads), Changes (the
  * diff by property), Server (timing, effects, a query summary that opens the
  * Server tab) and Response (headers and the HTML, once). The sub-tab last used
@@ -20,6 +21,8 @@ import BannerStrip from '../components/ui/BannerStrip.vue';
 import CopyButton from '../components/ui/CopyButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import SearchField from '../components/ui/SearchField.vue';
+import DetailHead, { type DetailFact } from '../components/ui/DetailHead.vue';
+import ListItem from '../components/ui/ListItem.vue';
 import SplitPane from '../components/ui/SplitPane.vue';
 import StatusChip from '../components/ui/StatusChip.vue';
 import type { StatusTone } from '../components/ui/types';
@@ -44,7 +47,6 @@ import {
 } from '../viewmodel/request-detail';
 import { deriveRequestRows, isSlow, requestSearchText, type RequestRow } from '../viewmodel/requests';
 import { hasNPlusOne, isNonLocalEnv, serverListRows } from '../viewmodel/server';
-import { useContainerWidth } from '../components/ui/use-container-width';
 import { useListNav } from '../components/ui/use-list-nav';
 
 const mirror = useMirrorStore();
@@ -71,7 +73,6 @@ const serverKey = computed(() => (selected.value ? serverKeyForRequest(serverRow
 const identity = (row: RequestRow) => requestIdentity(row, masked.value);
 /** The row's icon and tint by what it did: a call or an update (client), an event answered (event). */
 const KIND_ICON = { call: 'call', update: 'update', event: 'event', none: 'call' } as const;
-const KIND_TONE = { call: 'text-kind-client', update: 'text-kind-client', event: 'text-kind-event', none: 'text-text-muted' } as const;
 const KIND_LABEL = { call: 'Method call', update: 'Update', event: 'Event answered', none: 'Request' } as const;
 const changes = computed(() => (selected.value ? componentChanges(selected.value) : []));
 const queries = computed(() => (companion.value ? querySummary(companion.value.data) : null));
@@ -91,27 +92,44 @@ const statusOf = (row: RequestRow): { tone: StatusTone; label: string } => {
 };
 const slow = (row: RequestRow): boolean => isSlow(row, ui.prefs.slowRequestMs);
 
-/** The list's own width: the sizes join from 520 px, after the names have room (they stay in the detail). */
-const { width: listWidth, bind: bindList } = useContainerWidth();
-const showSizes = computed(() => listWidth.value >= 520);
 /** A page that has carried companion data: the observed state, or any payload in the buffer. */
 const companionOnPage = computed(() => mirror.companionObserved || companionPayloads.value.size > 0);
-/** The Q column exists only on such a page. */
-const showQueries = computed(() => companionOnPage.value);
-const listGrid = computed(() =>
-  [
-    '16px',
-    // The two names keep a floor, so their headers never run into each other.
-    'minmax(72px,1.3fr)',
-    'minmax(36px,1fr)',
-    '64px',
-    showSizes.value ? '112px' : null,
-    showQueries.value ? '28px' : null,
-    '52px',
-  ]
-    .filter(Boolean)
-    .join('_'),
-);
+const STATUS_TEXT = { success: 'text-status-success-text', error: 'text-status-error-text', pending: 'text-status-pending-text' } as const;
+const STATUS_GLYPH = { success: 'check', error: 'x', pending: 'clock' } as const;
+const statusText = (row: RequestRow) => STATUS_TEXT[statusOf(row).tone as keyof typeof STATUS_TEXT] ?? 'text-text-muted';
+const statusGlyph = (row: RequestRow) => STATUS_GLYPH[statusOf(row).tone as keyof typeof STATUS_GLYPH] ?? 'dot';
+
+/** `32 ms` → value and unit, for the facts strip. */
+function splitUnit(text: string): { value: string; unit?: string } {
+  const match = /^(.*\d)\s+([a-zA-Z]+)$/.exec(text);
+  return match ? { value: match[1]!, unit: match[2]! } : { value: text };
+}
+const facts = computed((): DetailFact[] => {
+  const row = selected.value;
+  if (!row) return [];
+  const list: DetailFact[] = [];
+  const total = row.terminal ? splitUnit(duration(row.terminal.durationMs)) : { value: '—' };
+  list.push({ label: 'Total time', ...total, ...(slow(row) ? { tone: 'text-status-warning-text', title: `Slower than ${ui.prefs.slowRequestMs} ms` } : {}) });
+  if (companionOnPage.value) {
+    const serverMs = companion.value?.data.request?.duration_ms;
+    list.push({ label: 'Server', ...(typeof serverMs === 'number' ? splitUnit(duration(serverMs)) : { value: '—' }) });
+    const count = companion.value?.data.request?.queries?.count;
+    list.push({
+      label: 'Queries',
+      value: typeof count === 'number' ? String(count) : '—',
+      ...(companion.value && hasNPlusOne(companion.value.data) ? { tone: 'text-status-warning-text', title: 'N+1 suspected' } : {}),
+    });
+  }
+  list.push({ label: 'Sent', ...splitUnit(bytes(row.start?.payloadBytes)) });
+  const received = row.terminal ? splitUnit(bytes(row.terminal.responseBytes)) : { value: '—' };
+  list.push({
+    label: 'Received',
+    ...received,
+    value: `${responseApprox.value ? '≈' : ''}${received.value}`,
+    ...(responseApprox.value ? { title: 'Approximate: the companion data could not be located in the response text, so its size was re-measured' } : {}),
+  });
+  return list;
+});
 
 const requestLine = computed(() => `${selected.value?.start?.method ?? '?'} ${selected.value?.start?.uri ?? '(request start unavailable)'}`);
 const responseApprox = computed(
@@ -178,85 +196,77 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
   >
     <template #crumb>
       <span v-if="selected" class="flex min-w-0 items-center gap-1.5 font-mono text-body">
-        <WpIcon :name="KIND_ICON[identity(selected).kind]" :size="12" :class="KIND_TONE[identity(selected).kind]" />
         <span class="wp-truncate font-semibold">{{ identity(selected).component ?? 'request' }}</span>
-        <span v-if="identity(selected).label" class="wp-truncate" :class="KIND_TONE[identity(selected).kind]"><MaskedText :text="identity(selected).label!" :masked="masked" /></span>
+        <span v-if="identity(selected).label" class="wp-truncate text-text-muted"><MaskedText :text="identity(selected).label!" :masked="masked" /></span>
       </span>
     </template>
 
     <!-- ---------------------------------------------------------------- -->
     <template #list>
-      <div class="shrink-0 p-2">
+      <div class="shrink-0 px-3 pt-3 pb-1">
         <SearchField v-model="ui.requestSearch" placeholder="Filter requests…" />
       </div>
-      <div :ref="(el) => bindList(el as Element | null)" class="flex min-h-0 flex-1 flex-col">
-        <div
-          class="grid h-5.5 shrink-0 items-center gap-2 border-b border-border-subtle px-2 text-micro font-semibold uppercase tracking-[0.06em] text-text-muted"
-          :style="{ gridTemplateColumns: listGrid.replaceAll('_', ' ') }"
+      <div class="flex shrink-0 items-center justify-between px-4 pt-2.5 pb-1.5 text-micro uppercase tracking-[0.06em] text-text-muted">
+        <span>Latest requests</span><span class="tabular-nums">{{ rows.length }} total</span>
+      </div>
+      <div class="min-h-0 flex-1 overflow-auto pb-2" @keydown="nav.onKeydown">
+        <EmptyState
+          v-if="rows.length === 0"
+          icon="exchange"
+          :title="allRows.length === 0 ? 'No requests yet' : 'No matching requests'"
+          :body="
+            allRows.length === 0
+              ? 'Each update the page sends appears here with what it called, its sizes, timing and per-component detail.'
+              : `Nothing matches “${ui.requestSearch}”.`
+          "
+        />
+        <ListItem
+          v-for="row in rows"
+          :key="row.requestId"
+          :active="selected?.requestId === row.requestId"
+          data-wp-row
+          :tabindex="nav.tabIndex(row.requestId)"
+          @click="ui.selectRequest(row.requestId)"
         >
-          <span /><span>Component</span><span>Call</span><span>Status</span>
-          <span v-if="showSizes" class="text-right">↑ / ↓</span>
-          <span v-if="showQueries" class="text-right">Q</span>
-          <span class="text-right">Time</span>
-        </div>
-
-        <div class="min-h-0 flex-1 overflow-auto" @keydown="nav.onKeydown">
-          <EmptyState
-            v-if="rows.length === 0"
-            icon="exchange"
-            title="No requests yet"
-            body="Each update the page sends appears here with what it called, its sizes, timing and per-component detail."
-          />
-          <button
-            v-for="row in rows"
-            :key="row.requestId"
-            type="button"
-            data-wp-row
-            :tabindex="nav.tabIndex(row.requestId)"
-            class="wp-focus wp-transition grid h-6 w-full cursor-default items-center gap-2 px-2 text-left"
-            :style="{ gridTemplateColumns: listGrid.replaceAll('_', ' ') }"
-            :class="
-              selected?.requestId === row.requestId
-                ? 'bg-surface-selected shadow-[inset_2px_0_0_var(--color-accent)] hover:bg-surface-selected-hover'
-                : 'hover:bg-surface-hover'
-            "
-            @click="ui.selectRequest(row.requestId)"
-          >
-            <WpIcon
-              :name="KIND_ICON[identity(row).kind]"
-              :size="13"
-              :class="KIND_TONE[identity(row).kind]"
-              :aria-label="KIND_LABEL[identity(row).kind]"
-            />
-            <span class="wp-truncate font-mono text-small" data-wp-row-component
-              >{{ identity(row).component ?? '(start evicted)'
-              }}<span v-if="identity(row).moreComponents" class="text-text-muted"> +{{ identity(row).moreComponents }}</span></span
-            >
-            <span class="wp-truncate font-mono text-small" :class="KIND_TONE[identity(row).kind]" data-wp-row-call
-              ><MaskedText v-if="identity(row).label" :text="identity(row).label!" :masked="masked" /><span v-else class="text-text-muted">—</span
-              ><span v-if="identity(row).moreLabels" class="text-text-muted"> +{{ identity(row).moreLabels }}</span></span
-            >
-            <StatusChip class="justify-self-start" :tone="statusOf(row).tone" :label="statusOf(row).label" :title="`HTTP ${statusOf(row).label}`" />
-            <span v-if="showSizes" class="flex items-center justify-end gap-1 text-right font-mono text-micro tabular-nums text-text-muted">
-              <WpIcon v-if="row.warned" name="layers" :size="11" class="text-status-warning-text" aria-label="Large payload" />
-              {{ bytes(row.start?.payloadBytes) }} / {{ row.terminal ? bytes(row.terminal.responseBytes) : '—' }}
+          <template #title>
+            <span class="inline-flex min-w-0 items-center gap-1.5">
+              <WpIcon
+                :name="KIND_ICON[identity(row).kind]"
+                :size="12"
+                class="shrink-0 text-text-muted"
+                :aria-label="KIND_LABEL[identity(row).kind]"
+              />
+              <span class="wp-truncate" data-wp-row-call
+                ><MaskedText v-if="identity(row).label" :text="identity(row).label!" :masked="masked" /><span v-else class="font-normal text-text-muted">request</span
+                ><span v-if="identity(row).moreLabels" class="font-normal text-text-muted"> +{{ identity(row).moreLabels }}</span></span
+              >
             </span>
-            <span v-if="showQueries" class="flex items-center justify-end gap-0.5 text-right font-mono text-micro tabular-nums" data-wp-row-queries>
-              <template v-if="companionOf(row)?.data.request?.queries">
-                <WpIcon v-if="hasNPlusOne(companionOf(row)!.data)" name="warn" :size="10" class="text-status-warning-text" aria-label="N+1 suspected" />
-                <span class="text-kind-server">{{ companionOf(row)!.data.request!.queries!.count }}</span>
-              </template>
-              <span v-else class="text-text-muted">—</span>
-            </span>
-            <span
-              class="flex items-center justify-end gap-1 text-right font-mono text-micro tabular-nums"
-              :class="slow(row) ? 'text-status-warning-text' : 'text-text-muted'"
-            >
+          </template>
+          <template #aside>
+            <span class="flex items-center gap-1" :class="slow(row) ? 'text-status-warning-text' : 'text-text-secondary'">
               <WpIcon v-if="slow(row)" name="slow" :size="11" :aria-label="`Slower than ${ui.prefs.slowRequestMs} ms`" />
               {{ row.terminal ? duration(row.terminal.durationMs) : '—' }}
             </span>
-          </button>
-        </div>
+          </template>
+          <template #meta>
+            <span data-wp-row-component
+              >{{ identity(row).component ?? '(start evicted)'
+              }}<span v-if="identity(row).moreComponents"> +{{ identity(row).moreComponents }}</span></span
+            ><span v-if="companionOf(row)?.data.request?.queries" class="ml-1.5 inline-flex items-center gap-0.5" data-wp-row-queries
+              >·
+              <WpIcon v-if="hasNPlusOne(companionOf(row)!.data)" name="warn" :size="10" class="text-status-warning-text" aria-label="N+1 suspected" />{{
+                companionOf(row)!.data.request!.queries!.count
+              }}
+              q</span
+            >
+          </template>
+          <template #meta-aside>
+            <WpIcon v-if="row.warned" name="layers" :size="11" class="text-status-warning-text" aria-label="Large payload" />
+            <span class="inline-flex items-center gap-0.5" :class="statusText(row)" :title="`HTTP ${statusOf(row).label}`"
+              ><WpIcon :name="statusGlyph(row)" :size="10" />{{ statusOf(row).label }}</span
+            >
+          </template>
+        </ListItem>
       </div>
     </template>
 
@@ -268,34 +278,45 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
         title="Select a request"
         body="Pick a request to see what it sent, what changed, what the server did and what came back."
       />
-      <template v-else>
+      <div v-else class="flex min-h-0 flex-1 flex-col">
         <EnvBanner v-if="isNonLocalEnv(requestEnv)" :env="requestEnv" />
-        <div class="flex shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-border-subtle px-3 py-1.5" data-wp-request-summary>
-          <span class="flex min-w-0 max-w-full items-center gap-1">
-            <span class="wp-truncate min-w-0 font-mono text-body font-semibold" :title="requestLine">{{ requestLine }}</span>
-            <CopyButton v-if="selected.start?.uri" :value="selected.start.uri" label="Copy request URI" />
-          </span>
-          <StatusChip :tone="statusOf(selected).tone" :label="statusOf(selected).label" />
-          <span
-            v-if="selected.warned"
-            class="inline-flex h-4 items-center gap-1 rounded-control border border-status-warning-border bg-status-warning-bg px-1.5 text-micro text-status-warning-text"
-            ><WpIcon name="layers" :size="10" />large payload</span
-          >
-          <span class="font-mono text-micro tabular-nums text-text-muted">
-            {{ absoluteTimeMs(selected.ts) }} · ↑ <b class="font-normal text-text-secondary">{{ bytes(selected.start?.payloadBytes) }}</b> · ↓
-            <b
-              class="font-normal text-text-secondary"
-              :title="responseApprox ? 'Approximate: the companion data could not be located in the response text, so its size was re-measured' : undefined"
-              >{{ responseApprox ? '≈' : '' }}{{ selected.terminal ? bytes(selected.terminal.responseBytes) : '—' }}</b
+        <DetailHead
+          :eyebrow="`${KIND_LABEL[identity(selected).kind]} · ${absoluteTimeMs(selected.ts)}`"
+          :icon="KIND_ICON[identity(selected).kind]"
+          :facts="facts"
+          data-wp-request-summary
+        >
+          <template #title>
+            <MaskedText v-if="identity(selected).label" :text="identity(selected).label!" :masked="masked" /><template v-else>{{
+              identity(selected).component ?? 'request'
+            }}</template>
+          </template>
+          <template #badges>
+            <StatusChip :tone="statusOf(selected).tone" :label="statusOf(selected).label" />
+            <span
+              v-if="selected.warned"
+              class="inline-flex h-4.5 items-center gap-1 rounded-control border border-status-warning-border bg-status-warning-bg px-1.5 text-micro text-status-warning-text"
+              ><WpIcon name="layers" :size="10" />large payload</span
             >
-            · <b class="font-normal text-text-secondary">{{ selected.terminal ? duration(selected.terminal.durationMs) : '—' }}</b>
-            <span v-if="companion" data-wp-companion-cost> · +{{ bytes(companion.bytes) }} companion data</span>
-          </span>
-          <span v-for="commitId in commits" :key="commitId" class="flex items-center gap-1 font-mono text-micro text-text-link"
-            ><WpIcon name="commit" :size="11" />commit {{ shortId(commitId, 8) }}</span
-          >
-        </div>
-        <!-- One strip per notice, full-bleed under the summary line. -->
+          </template>
+          <template #eyebrow-end>
+            <span v-for="commitId in commits" :key="commitId" class="flex items-center gap-1 font-mono text-micro text-text-link"
+              ><WpIcon name="commit" :size="11" />commit {{ shortId(commitId, 8) }}</span
+            >
+          </template>
+          <template #sub>
+            <span v-if="identity(selected).component" class="flex items-center gap-1 font-mono text-text-secondary"
+              ><WpIcon name="component" :size="12" class="text-text-muted" />{{ identity(selected).component
+              }}<span v-if="identity(selected).moreComponents" class="text-text-muted"> +{{ identity(selected).moreComponents }}</span></span
+            >
+            <span class="flex min-w-0 max-w-full items-center gap-1">
+              <span class="wp-truncate min-w-0 font-mono" :title="requestLine">{{ requestLine }}</span>
+              <CopyButton v-if="selected.start?.uri" :value="selected.start.uri" label="Copy request URI" />
+            </span>
+            <span v-if="companion" class="font-mono" data-wp-companion-cost>+{{ bytes(companion.bytes) }} companion data</span>
+          </template>
+        </DetailHead>
+        <!-- One strip per notice, full-bleed under the head. -->
         <BannerStrip v-if="selected.warned" tone="warning" icon="layers">
           Large payload — one direction met the 100 KB threshold. Sizes reflect the full body even where detail capture degraded.
         </BannerStrip>
@@ -308,10 +329,10 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
         <!-- Masking is said once, above the sub-tabs, not on every section. -->
         <div
           v-if="masked"
-          class="flex h-5.5 shrink-0 items-center gap-2 border-b border-status-warning-border bg-status-warning-bg px-3 text-small whitespace-nowrap text-status-warning-text"
+          class="flex h-6 shrink-0 items-center gap-2 border-y border-border-subtle bg-surface-selected px-4 text-small whitespace-nowrap text-accent-text"
           data-wp-mask-strip
         >
-          <WpIcon name="eyeoff" :size="12" />Values masked<span class="text-text-secondary">· names, paths and sizes still shown</span>
+          <WpIcon name="eyeoff" :size="12" />Values masked<span class="text-text-muted">· names, paths and sizes still shown</span>
         </div>
         <SubTabs :tabs="tabs" :model-value="tab" label="Request detail" name="request" @update:model-value="ui.setRequestDetailTab($event)" />
 
@@ -330,7 +351,7 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
           <RequestServerTab v-else-if="tab === 'server'" :companion="companion" :queries="queries" :server-key="serverKey" />
           <ResponseTab v-else :row="selected" :masked="masked" />
         </div>
-      </template>
+      </div>
     </template>
   </SplitPane>
 </template>
