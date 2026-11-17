@@ -8,7 +8,7 @@
  * - a raw Tailwind palette utility (`bg-zinc-900`, `text-violet-300`, …)
  * - a raw colour literal (`#7c3aed`, `rgb(…)`, `hsl(…)`)
  * - a default Tailwind type-scale utility (`text-sm`, `text-[11px]`) — the
- *   scale is micro/small/body/emphasis/title and nothing else
+ *   scale is micro/small/body/emphasis/title/heading/display and nothing else
  *
  * It also guards the two constraints the design pass is most likely to break
  * by accident: no external asset reference anywhere in the panel, and no
@@ -42,7 +42,7 @@ const RULES = [
     pattern: /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|color-mix)\s*\(/g,
   },
   {
-    label: 'default type-scale utility (use text-micro|small|body|emphasis|title)',
+    label: 'default type-scale utility (use text-micro|small|body|emphasis|title|heading|display)',
     pattern: new RegExp(String.raw`\btext-(?:${TYPE_SCALE})\b|\btext-\[[^\]]+\]`, 'g'),
   },
   {

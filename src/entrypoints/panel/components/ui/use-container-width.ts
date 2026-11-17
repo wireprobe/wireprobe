@@ -14,60 +14,54 @@ import { onBeforeUnmount, ref, type Ref } from 'vue';
 /** Below this, master-detail stacks instead of shrinking into unusability. */
 export const NARROW_WIDTH = 560;
 /**
- * The header strip's steps (M6.6). The bar never scrolls and never hides a
- * tab: as the strip narrows, chrome gives way before tab labels do, then the
- * inactive tabs fall back to their icon, and the active tab keeps its label
- * at every width. In this order:
+ * The shell's steps (fresh look, Studio). The side rail keeps its words down
+ * to 850 px of panel, then becomes a column of icons (name and count in the
+ * tooltip and the accessible name). The top bar gives way in this order:
  *
  * 1. Mask values becomes its eye;
- * 2. the status text, then the brand word, move to tooltips;
- * 3. inactive tabs keep icon + count;
- * 4. inactive tabs keep only their icon (label and count in the tooltip and
- *    the accessible name);
- * 5. the theme control becomes a select — it exists only when the browser
+ * 2. the connection text moves to the dot's tooltip;
+ * 3. the theme control becomes a select — it exists only when the browser
  *    gives no theme signal;
- * 6. last, the active tab drops its count.
+ * 4. last, the brand word moves to the mark's tooltip.
  *
- * The widths are where the strip, with the label set as it is, stops fitting;
- * without the theme control every step has that control's width to spare.
+ * Without the theme control the bar has that control's width to spare.
  */
 const THEME_CONTROL_WIDTH = 99;
-const HEADER_STEPS = {
-  // Measured with one- and two-digit counts and the back and forward buttons,
-  // plus 45 px so longer counts still fit (inactiveIconOnly has far more).
-  maskIcon: 1155,
-  statusTooltip: 1060,
-  brandTooltip: 1000,
-  inactiveIconCount: 935,
-  inactiveIconOnly: 655,
-  themeSelect: 495,
-  noActiveCount: 460,
+export const RAIL_ICONS_BELOW = 850;
+const SHELL_STEPS = {
+  maskIcon: 760,
+  statusTooltip: 640,
+  themeSelect: 540,
+  brandTooltip: 420,
 } as const;
 
-export interface HeaderSteps {
+export interface ShellSteps {
+  railIcons: boolean;
   maskIcon: boolean;
   statusTooltip: boolean;
-  brandTooltip: boolean;
-  inactiveIconCount: boolean;
-  inactiveIconOnly: boolean;
   themeSelect: boolean;
-  noActiveCount: boolean;
+  brandTooltip: boolean;
 }
 
-/** Which steps the strip has taken at this width. */
-export function headerSteps(width: number, themeControl: boolean): HeaderSteps {
+/** Which steps the shell has taken at this width. */
+export function shellSteps(width: number, themeControl: boolean): ShellSteps {
   const spare = themeControl ? 0 : THEME_CONTROL_WIDTH;
-  const below = (step: keyof typeof HEADER_STEPS): boolean => width < HEADER_STEPS[step] - spare;
+  const below = (step: keyof typeof SHELL_STEPS): boolean => width < SHELL_STEPS[step] - spare;
   return {
+    railIcons: width < RAIL_ICONS_BELOW,
     maskIcon: below('maskIcon'),
     statusTooltip: below('statusTooltip'),
-    brandTooltip: below('brandTooltip'),
-    inactiveIconCount: below('inactiveIconCount'),
-    inactiveIconOnly: below('inactiveIconOnly'),
     themeSelect: themeControl && below('themeSelect'),
-    noActiveCount: below('noActiveCount'),
+    brandTooltip: below('brandTooltip'),
   };
 }
+
+/**
+ * Below this panel height the shell drops its view heading and its footer
+ * and the details fold their heads onto one line: DevTools docked to the
+ * bottom is 280–450 px high, and the content needs those rows more.
+ */
+export const SHORT_PANEL_HEIGHT = 480;
 /**
  * A detail pane carries a side rail ONLY above this width. Below it the
  * rail's sections join the single column at full width, so the pane's height

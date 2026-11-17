@@ -1,6 +1,8 @@
 <script setup lang="ts">
 /**
- * Panel shell (M5 §1; M6.6). Header + tab bar + the six views.
+ * Panel shell (M5 §1; M6.6; fresh look, Studio). A top bar (brand, history,
+ * connection, mask, theme), a side rail of the six sections, the view under
+ * its heading, and a status footer.
  *
  * Version-agnostic: it renders whatever normalized data is available and
  * never branches on the Livewire version. The detected version appears in the
@@ -10,9 +12,8 @@
  * signal, the on-page highlight heartbeat, and the auto-refresh scheduler
  * (including every one of its stop conditions).
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
 import { AutoRefreshScheduler, MAX_CONCURRENT } from './auto-refresh';
-import CountBadge from './components/ui/CountBadge.vue';
 import MaskToggle from './components/MaskToggle.vue';
 import IconSprite from './components/ui/IconSprite.vue';
 import PulseDot from './components/ui/PulseDot.vue';
@@ -20,7 +21,14 @@ import SegmentedControl from './components/ui/SegmentedControl.vue';
 import WpButton from './components/ui/WpButton.vue';
 import WpIcon from './components/ui/WpIcon.vue';
 import SelectChip from './components/ui/SelectChip.vue';
-import { headerSteps, useContainerWidth } from './components/ui/use-container-width';
+import {
+  SHORT_PANEL_HEIGHT,
+  shellSteps,
+  useContainerHeight,
+  useContainerWidth,
+} from './components/ui/use-container-width';
+import { panelFrame } from './components/ui/panel-frame';
+import { extensionVersion } from './extension-info';
 import type { IconName } from './components/ui/icons';
 import { highlights, panel, watched } from './port';
 import { useCommandsStore } from './stores/commands';
@@ -46,18 +54,22 @@ const ui = useUiStore();
 
 // Layout follows the CONTAINER, not a media query: the same panel is 1440px
 // docked to the bottom and 400px docked to the side.
-const { width: shellWidth, bind: bindShell } = useContainerWidth();
-/** What the header strip has given up at this width (see `headerSteps`). */
-const steps = computed(() => headerSteps(shellWidth.value, !ui.themeFollowsDevtools));
+const { width: shellWidth, bind: bindShellWidth } = useContainerWidth();
+const { height: shellHeight, bind: bindShellHeight } = useContainerHeight();
+function bindShell(element: Element | null): void {
+  bindShellWidth(element);
+  bindShellHeight(element);
+}
+/** What the shell has given up at this width (see `shellSteps`). */
+const steps = computed(() => shellSteps(shellWidth.value, !ui.themeFollowsDevtools));
+/** A panel docked to the bottom: no view heading, no footer, folded detail heads. */
+const short = computed(() => shellHeight.value < SHORT_PANEL_HEIGHT);
+watch(short, (value) => (panelFrame.short = value), { immediate: true });
 
 /**
- * Each main tab's icon (M6.6, decision E), in the tab's text colour, never a
- * kind hue. Timeline is its own glyph, a stream of spans over time: not
- * `timing` (server timing, in the server tint) and not `clock` (the pending
- * glyph — and beside `info` a second ring in the icon-only bar). Server is
- * `query`: the word "Server" already carries that icon on the Requests
- * sub-tab strip, and the `server` glyph stays the mark of what a response
- * returned.
+ * Each section's icon (M6.6, decision E), in the rail's text colour, never a
+ * kind hue. Timeline is its own glyph, a stream of spans over time; Server is
+ * `query`, as on the Requests detail's sub-tab.
  */
 const TAB_ICON: Record<PanelTab, IconName> = {
   components: 'component',
@@ -67,6 +79,16 @@ const TAB_ICON: Record<PanelTab, IconName> = {
   server: 'query',
   diagnostics: 'info',
 };
+/** What each view is for, beside its name in the view heading. */
+const TAB_BLURB: Record<PanelTab, string> = {
+  components: 'The page, from the inside',
+  events: 'Follow what was dispatched',
+  timeline: 'One session, in order',
+  requests: 'Every request, in context',
+  server: 'Behind the response',
+  diagnostics: 'Connection & runtime',
+};
+const activeLabel = computed(() => PANEL_TABS.find((entry) => entry.id === ui.activeTab)!.label);
 /** The header's back and forward (M6.6): each names the tab it leads to. */
 const HISTORY_WAYS = [
   { delta: -1, name: 'back', word: 'Back', icon: 'arrowleft' },
@@ -77,14 +99,11 @@ function historyLabel(way: (typeof HISTORY_WAYS)[number]): string {
   if (tab === null) return `${way.word} — no ${way.delta < 0 ? 'earlier' : 'later'} view`;
   return `${way.word} to ${PANEL_TABS.find((entry) => entry.id === tab)!.label}`;
 }
-/** An inactive tab once the strip is too narrow for its label. */
-const iconTab = (id: PanelTab): boolean => steps.value.inactiveIconCount && ui.activeTab !== id;
-/** Whether a tab shows its count: the active one until the last step, an inactive one until it is icon-only. */
-const showCount = (id: PanelTab): boolean =>
-  ui.activeTab === id ? !steps.value.noActiveCount : !steps.value.inactiveIconOnly;
-/** A tab's name for its tooltip and accessible name when only its icon shows. */
+/** A section's name for its tooltip and accessible name when only its icon shows. */
 const tabName = (id: PanelTab, label: string): string =>
   isWaiting(id) ? `${label}, no data yet` : counts.value[id] > 0 ? `${label}, ${counts.value[id]}` : label;
+
+const version = extensionVersion();
 
 // --- connection presentation ----------------------------------------------
 
@@ -174,17 +193,12 @@ const counts = computed<Record<PanelTab, number>>(() => ({
  * waiting. A presence check on data — nothing is withheld. */
 const isWaiting = (tab: PanelTab): boolean => tab === 'server' && !mirror.companionObserved;
 
-// A narrow header scrolls its tabs; the active one is always kept in view,
-// or a tab chosen from elsewhere would be selected off-screen.
-watch(
-  () => ui.activeTab,
-  async (tab) => {
-    await nextTick();
-    document
-      .querySelector<HTMLElement>(`[data-wp-tab="${tab}"]`)
-      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  },
-);
+/** The rail's foot: whether this document has carried companion data, and from where. */
+const companionLine = computed(() => {
+  if (!mirror.companionObserved) return 'Not seen on this page';
+  const env = serverListRows(mirror.events)[0]?.event.data.app?.env;
+  return env ? `Data seen · ${env}` : 'Data seen';
+});
 
 // --- theme -----------------------------------------------------------------
 
@@ -320,28 +334,58 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
 <template>
   <div
     :ref="(el) => bindShell(el as Element | null)"
-    class="flex h-full min-h-0 flex-col overflow-hidden bg-surface-app text-body text-text-primary"
+    class="flex h-full min-h-0 flex-col overflow-hidden bg-surface-panel text-body text-text-primary"
+    :data-wp-short="short ? '' : undefined"
   >
     <IconSprite />
 
     <header
-      class="wp-focus-app flex h-8 shrink-0 items-center border-b border-border-subtle px-2"
-      :class="steps.noActiveCount ? 'gap-1' : 'gap-2'"
+      class="flex shrink-0 items-center gap-2 border-b border-border-subtle px-3"
+      :class="short ? 'h-8.5' : 'h-11'"
       data-wp-header
     >
-      <!-- Narrow: the header keeps its glyph, its dot and the tabs. The
-           status text and the name move into tooltips rather than wrapping. -->
-      <span class="flex shrink-0 items-center gap-1.5 font-semibold" :title="steps.brandTooltip ? 'Wireprobe' : undefined">
-        <WpIcon name="probe" :size="14" class="text-accent" />
+      <!-- Narrow: the bar keeps the mark, the dot and the controls; the
+           connection text and the name move into tooltips rather than wrapping. -->
+      <span
+        class="flex shrink-0 items-center gap-2 text-title font-semibold tracking-[-0.02em]"
+        :class="steps.brandTooltip ? '' : 'min-w-[118px]'"
+        :title="steps.brandTooltip ? 'Wireprobe' : undefined"
+      >
+        <span
+          class="flex shrink-0 items-center justify-center rounded-[7px] bg-text-primary text-surface-panel"
+          :class="short ? 'h-5.5 w-5.5' : 'h-6.5 w-6.5'"
+        >
+          <WpIcon name="probe" :size="14" />
+        </span>
         <template v-if="!steps.brandTooltip">Wireprobe</template>
       </span>
-      <span v-if="!steps.brandTooltip" class="h-4 w-px shrink-0 bg-border-subtle" />
 
-      <span class="flex shrink-0 items-center gap-1.5" :title="statusLabel">
-        <PulseDot :tone="statusTone" :pulse="statusPulses" />
-        <span v-if="!steps.statusTooltip" class="whitespace-nowrap text-small text-text-secondary">{{
-          statusLabel
-        }}</span>
+      <!-- Back and forward through the views visited: a link that leads to
+           another tab can be walked back, and forward again. -->
+      <span class="flex shrink-0 items-center gap-0.5" role="group" aria-label="History" data-wp-history>
+        <button
+          v-for="way in HISTORY_WAYS"
+          :key="way.delta"
+          type="button"
+          class="wp-focus wp-transition inline-flex h-6.5 w-6.5 shrink-0 cursor-default items-center justify-center rounded-control disabled:cursor-not-allowed"
+          :class="
+            ui.historyTarget(way.delta) === null
+              ? 'text-text-disabled'
+              : 'text-text-muted hover:bg-surface-raised hover:text-text-primary'
+          "
+          :disabled="ui.historyTarget(way.delta) === null"
+          :title="historyLabel(way)"
+          :aria-label="historyLabel(way)"
+          :data-wp-history="way.name"
+          @click="ui.stepHistory(way.delta)"
+        >
+          <WpIcon :name="way.icon" :size="14" />
+        </button>
+      </span>
+
+      <span class="flex min-w-0 shrink items-center gap-1.5" :title="statusLabel" data-wp-status>
+        <PulseDot :tone="statusTone" :pulse="statusPulses" :size="6" />
+        <span v-if="!steps.statusTooltip" class="wp-truncate text-small text-text-muted">{{ statusLabel }}</span>
       </span>
       <WpButton
         v-if="connection.status === 'inaccessible'"
@@ -350,69 +394,10 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
         >Retry</WpButton
       >
 
-      <!-- Back and forward through the views visited: a link that leads to
-           another tab can be walked back, and forward again. -->
-      <span class="flex shrink-0 items-center" role="group" aria-label="History" data-wp-history>
-        <button
-          v-for="way in HISTORY_WAYS"
-          :key="way.delta"
-          type="button"
-          class="wp-focus wp-focus-app wp-transition inline-flex h-6 w-[22px] shrink-0 cursor-default items-center justify-center rounded-control disabled:cursor-not-allowed"
-          :class="
-            ui.historyTarget(way.delta) === null
-              ? 'text-text-disabled'
-              : 'text-text-muted hover:bg-surface-hover hover:text-text-primary'
-          "
-          :disabled="ui.historyTarget(way.delta) === null"
-          :title="historyLabel(way)"
-          :aria-label="historyLabel(way)"
-          :data-wp-history="way.name"
-          @click="ui.stepHistory(way.delta)"
-        >
-          <WpIcon :name="way.icon" :size="13" />
-        </button>
-      </span>
-
-      <nav
-        class="wp-no-scrollbar flex h-full min-w-0 items-stretch overflow-x-auto overflow-y-hidden"
-        aria-label="Panel sections"
-      >
-        <template v-for="tab in PANEL_TABS" :key="tab.id">
-          <span v-if="tab.id === 'diagnostics'" class="my-1.5 mx-1 w-px shrink-0 bg-border-subtle" />
-          <button
-            type="button"
-            class="wp-focus wp-focus-app wp-transition flex shrink-0 cursor-default items-center gap-1.5 text-body"
-            :class="[
-              iconTab(tab.id) && steps.inactiveIconOnly ? 'px-1.5' : 'px-2',
-              ui.activeTab === tab.id
-                ? 'text-accent-text shadow-[inset_0_-2px_0_var(--color-accent)]'
-                : tab.id === 'diagnostics' || isWaiting(tab.id)
-                  ? 'text-text-muted hover:text-text-secondary'
-                  : 'text-text-secondary hover:text-text-primary',
-            ]"
-            :aria-current="ui.activeTab === tab.id ? 'page' : undefined"
-            :title="iconTab(tab.id) ? tabName(tab.id, tab.label) : undefined"
-            :data-wp-tab="tab.id"
-            :data-wp-tab-waiting="isWaiting(tab.id) ? '' : undefined"
-            @click="ui.setTab(tab.id)"
-          >
-            <WpIcon :name="TAB_ICON[tab.id]" :size="13" />
-            <!-- Icon-only, the label stays as the button's text for readers and tests. -->
-            <span :class="iconTab(tab.id) ? 'sr-only' : ''">{{ tab.label }}</span>
-            <!-- Waiting for data: no count, where 0 would read as "looked, found none". -->
-            <CountBadge
-              v-if="!isWaiting(tab.id) && showCount(tab.id)"
-              :count="counts[tab.id]"
-              :active="ui.activeTab === tab.id"
-            />
-          </button>
-        </template>
-      </nav>
-
-      <span class="ml-auto flex shrink-0 items-center" :class="steps.noActiveCount ? 'gap-1' : 'gap-2'">
+      <span class="ml-auto flex shrink-0 items-center gap-1.5">
         <span
           v-if="ui.autoRefreshing.length > 0"
-          class="flex h-5 shrink-0 items-center gap-1.5 rounded-control border border-border-strong px-2 text-small tabular-nums text-text-secondary"
+          class="flex h-6 shrink-0 items-center gap-1.5 rounded-control bg-accent-subtle px-2 text-small tabular-nums text-accent-text"
           :title="`${ui.autoRefreshing.length} of ${MAX_CONCURRENT} components auto-refreshing — each tick sends that component's uncommitted changes`"
         >
           <PulseDot tone="bg-accent" :size="6" pulse />
@@ -444,11 +429,101 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
       </span>
     </header>
 
-    <ComponentsView v-if="ui.activeTab === 'components'" :toggle-auto-refresh="toggleAutoRefresh" />
-    <EventsView v-else-if="ui.activeTab === 'events'" />
-    <TimelineView v-else-if="ui.activeTab === 'timeline'" />
-    <RequestsView v-else-if="ui.activeTab === 'requests'" />
-    <ServerView v-else-if="ui.activeTab === 'server'" />
-    <DiagnosticsView v-else />
+    <div class="flex min-h-0 flex-1">
+      <!-- The side rail: words and counts when the panel is wide, icons below
+           850 px (the name and count move to the tooltip and the accessible
+           name, so readers and tests still see them). -->
+      <nav
+        class="flex shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border-subtle bg-surface-app"
+        :class="[steps.railIcons ? 'w-[52px] px-1.5' : 'w-[152px] px-2', short ? 'py-1.5' : 'py-3.5']"
+        aria-label="Panel sections"
+        data-wp-rail
+      >
+        <div
+          v-if="!steps.railIcons"
+          class="px-2 text-micro uppercase tracking-[0.12em] text-text-muted"
+          :class="short ? 'pb-1' : 'pb-2'"
+        >
+          Inspect
+        </div>
+        <template v-for="tab in PANEL_TABS" :key="tab.id">
+          <span v-if="tab.id === 'diagnostics'" class="mx-2 my-1 h-px shrink-0 bg-border-subtle" />
+          <button
+            type="button"
+            class="wp-focus wp-transition flex w-full shrink-0 cursor-default items-center gap-2 rounded-card text-body font-medium"
+            :class="[
+              steps.railIcons ? 'justify-center px-0' : 'px-2',
+              short ? 'min-h-7.5' : 'min-h-8.5',
+              ui.activeTab === tab.id
+                ? 'bg-surface-selected text-accent-text'
+                : isWaiting(tab.id)
+                  ? 'text-text-disabled hover:bg-surface-raised hover:text-text-muted'
+                  : 'text-text-muted hover:bg-surface-raised hover:text-text-primary',
+            ]"
+            :aria-current="ui.activeTab === tab.id ? 'page' : undefined"
+            :title="steps.railIcons ? tabName(tab.id, tab.label) : undefined"
+            :data-wp-tab="tab.id"
+            :data-wp-tab-waiting="isWaiting(tab.id) ? '' : undefined"
+            @click="ui.setTab(tab.id)"
+          >
+            <WpIcon :name="TAB_ICON[tab.id]" :size="15" />
+            <!-- Icon-only, the label stays as the button's text for readers and tests. -->
+            <span :class="steps.railIcons ? 'sr-only' : 'wp-truncate'">{{ tab.label }}</span>
+            <!-- Waiting for data: no count, where 0 would read as "looked, found none". -->
+            <span
+              v-if="!isWaiting(tab.id) && !steps.railIcons"
+              class="ml-auto font-mono text-micro tabular-nums"
+              :class="ui.activeTab === tab.id ? 'text-accent-text' : 'text-text-muted'"
+              data-wp-tab-count
+              >{{ counts[tab.id] }}</span
+            >
+          </button>
+        </template>
+        <div
+          v-if="!steps.railIcons && !short"
+          class="mt-auto border-t border-border-subtle px-2 pt-3.5 text-small text-text-muted"
+          data-wp-rail-companion
+        >
+          <span class="mb-0.5 flex items-center gap-1.5 font-medium text-text-primary">
+            <WpIcon name="query" :size="12" />Companion
+          </span>
+          {{ companionLine }}
+        </div>
+      </nav>
+
+      <main class="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div
+          v-if="!short"
+          class="flex shrink-0 items-baseline gap-2.5 border-b border-border-subtle px-5 pt-3.5 pb-3"
+          data-wp-view-heading
+        >
+          <h2 class="m-0 text-display font-semibold tracking-[-0.03em]">{{ activeLabel }}</h2>
+          <span class="wp-truncate text-small text-text-muted">{{ TAB_BLURB[ui.activeTab] }}</span>
+        </div>
+        <ComponentsView v-if="ui.activeTab === 'components'" :toggle-auto-refresh="toggleAutoRefresh" />
+        <EventsView v-else-if="ui.activeTab === 'events'" />
+        <TimelineView v-else-if="ui.activeTab === 'timeline'" />
+        <RequestsView v-else-if="ui.activeTab === 'requests'" />
+        <ServerView v-else-if="ui.activeTab === 'server'" />
+        <DiagnosticsView v-else />
+      </main>
+    </div>
+
+    <footer
+      v-if="!short"
+      class="flex h-7 shrink-0 items-center gap-3 border-t border-border-subtle bg-surface-app px-3 text-micro text-text-muted"
+      data-wp-footer
+    >
+      <span class="flex shrink-0 items-center gap-1.5">
+        <PulseDot :tone="statusTone" :pulse="statusPulses" :size="6" />{{
+          connection.status === 'connected' ? 'Connected' : statusLabel
+        }}</span
+      >
+      <span v-if="!steps.railIcons" class="wp-truncate tabular-nums"
+        >{{ counts.components }} component{{ counts.components === 1 ? '' : 's' }} ·
+        {{ counts.requests }} request{{ counts.requests === 1 ? '' : 's' }}</span
+      >
+      <span v-if="version" class="ml-auto shrink-0 font-mono">Wireprobe {{ version }}</span>
+    </footer>
   </div>
 </template>

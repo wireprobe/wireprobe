@@ -1,5 +1,6 @@
 /**
- * Wireprobe panel design system (M5 §1).
+ * Wireprobe panel design system (M5 §1; values from the fresh-look Studio
+ * direction, 2026-11-17: muted green surfaces, one green accent).
  *
  * THE SINGLE PLACE COLOUR IS ALLOWED TO EXIST. Every view consumes semantic
  * tokens; `scripts/verify-tokens.mjs` fails the build if a raw palette
@@ -25,7 +26,7 @@
   --radius-*: initial;
   --shadow-*: initial;
 
-  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
 
   --text-micro: 10px;
@@ -38,148 +39,153 @@
   --text-emphasis--line-height: 18px;
   --text-title: 14px;
   --text-title--line-height: 20px;
+  /* Fresh look (Studio): a detail's title and the view's name. */
+  --text-heading: 16px;
+  --text-heading--line-height: 22px;
+  --text-display: 18px;
+  --text-display--line-height: 24px;
 
   --spacing: 4px;
-  --radius-badge: 2px;
-  --radius-control: 3px;
-  --radius-card: 4px;
-  --radius-popover: 6px;
+  --radius-badge: 3px;
+  --radius-control: 5px;
+  --radius-card: 8px;
+  --radius-popover: 8px;
 
-  --shadow-popover: 0 4px 16px rgb(18 26 32 / 0.16);
+  --shadow-popover: 0 4px 16px rgb(20 32 26 / 0.16);
 
-  --color-surface-app: #f2f4f5;
-  --color-surface-panel: #ffffff;
-  --color-surface-raised: #fafbfc;
-  --color-surface-inset: #eff1f3;
-  --color-surface-hover: #eceff1;
-  --color-surface-selected: #dceff3;
-  --color-surface-selected-hover: #cfe9ee;
+  --color-surface-app: #f0f2ee;
+  --color-surface-panel: #fdfdfb;
+  --color-surface-raised: #f5f6f3;
+  --color-surface-inset: #f2f4f0;
+  --color-surface-hover: #eaeee8;
+  --color-surface-selected: #e1eee5;
+  --color-surface-selected-hover: #d5e7da;
   /* The band a section heading sits on (M6.5): the server tint's value, its own
    * name, so a heading band never reads as "came from the server". */
-  --color-surface-band: #e9f0fb;
-  --color-border-subtle: #e2e6e9;
-  --color-border-strong: #c3cbd1;
-  --color-border-focus: #0b7285;
-  --color-text-primary: #21262a;
-  --color-text-secondary: #49525a;
-  --color-text-muted: #5c656d;
-  --color-text-disabled: #a6afb6;
-  --color-text-link: #0a6b7c;
-  --color-accent: #0e7c8f;
-  --color-accent-text: #0a6b7c;
-  --color-accent-hover: #0b6879;
-  --color-accent-active: #095868;
-  --color-accent-subtle: #e1f2f5;
-  --color-on-accent: #ffffff;
-  --color-status-success-text: #177031;
-  --color-status-success-bg: #e9f6ec;
-  --color-status-success-border: #abdab7;
-  --color-status-error-text: #b3261e;
-  --color-status-error-bg: #fbeae9;
-  --color-status-error-border: #efb9b4;
-  --color-status-warning-text: #815e00;
-  --color-status-warning-bg: #fbf3db;
-  --color-status-warning-border: #e4d08d;
-  --color-status-pending-text: #2361c4;
-  --color-status-pending-bg: #e9f0fb;
-  --color-status-pending-border: #b5ccee;
-  --color-status-skipped-text: #5a6670;
-  --color-status-skipped-bg: #eff2f4;
-  --color-status-skipped-border: #c9d2d9;
-  --color-status-cancelled-text: #a34e0e;
-  --color-status-cancelled-bg: #fbf0e5;
-  --color-status-cancelled-border: #e8c7a3;
-  --color-status-neutral-text: #4d575f;
-  --color-status-neutral-bg: #f0f2f3;
-  --color-status-neutral-border: #cbd3d8;
-  --color-status-unsupported-text: #7c3fa6;
-  --color-status-unsupported-bg: #f4ecfa;
-  --color-status-unsupported-border: #d8bfe9;
-  --color-value-string: #177536;
-  --color-value-number: #1a56c2;
-  --color-value-boolean: #7b2fbf;
-  --color-value-null: #5a636b;
-  --color-value-prop: #1f6197;
-  --color-value-stub: #5d666e;
+  --color-surface-band: #f2f4f0;
+  --color-border-subtle: #dde3dc;
+  --color-border-strong: #c3ccc3;
+  --color-border-focus: #176b51;
+  --color-text-primary: #202b27;
+  --color-text-secondary: #44524c;
+  --color-text-muted: #627069;
+  --color-text-disabled: #a7b1ab;
+  --color-text-link: #176b51;
+  --color-accent: #176b51;
+  --color-accent-text: #176b51;
+  --color-accent-hover: #125a44;
+  --color-accent-active: #0e4a38;
+  --color-accent-subtle: #e1eee5;
+  --color-on-accent: #fdfdfb;
+  --color-status-success-text: #22704c;
+  --color-status-success-bg: #e6f2ea;
+  --color-status-success-border: #b2d8c0;
+  --color-status-error-text: #b23d42;
+  --color-status-error-bg: #f9e9e9;
+  --color-status-error-border: #ebbcbe;
+  --color-status-warning-text: #8c5a17;
+  --color-status-warning-bg: #f8efdf;
+  --color-status-warning-border: #e3cb9f;
+  --color-status-pending-text: #2f62b5;
+  --color-status-pending-bg: #e8eef8;
+  --color-status-pending-border: #b8cbec;
+  --color-status-skipped-text: #5e6a64;
+  --color-status-skipped-bg: #eff1ee;
+  --color-status-skipped-border: #cbd2cc;
+  --color-status-cancelled-text: #a0521a;
+  --color-status-cancelled-bg: #f8ede3;
+  --color-status-cancelled-border: #e6c6a6;
+  --color-status-neutral-text: #505d57;
+  --color-status-neutral-bg: #f0f2ef;
+  --color-status-neutral-border: #cbd3cd;
+  --color-status-unsupported-text: #7243a6;
+  --color-status-unsupported-bg: #f2ecf8;
+  --color-status-unsupported-border: #d5c4ea;
+  --color-value-string: #226d50;
+  --color-value-number: #624bb0;
+  --color-value-boolean: #9a5418;
+  --color-value-null: #66726c;
+  --color-value-prop: #34433d;
+  --color-value-stub: #66726c;
 
   /* Where it came from (M6.5): icon and text colours only, never a fill — the fill tokens
    * retired with M6.6's second outcome. A separate family from status and diff, so the three
    * never read as one another. */
-  --color-kind-client: #8a4b0a;
-  --color-kind-server: #2361c4;
-  --color-kind-event: #a12d7a;
-  --color-kind-html: #55616b;
+  --color-kind-client: #8a5a1c;
+  --color-kind-server: #3d6488;
+  --color-kind-event: #94416f;
+  --color-kind-html: #5f6b65;
   /* Phase colours own their values (M6.6): Mount/Hydrate, Updates and Render
    * aliased the event-provenance tokens, which retired with the outlined
    * provenance badge; the values are unchanged. */
-  --color-phase-boot: #5a6670;
-  --color-phase-upd: #94550c;
-  --color-phase-ren: #2361c4;
-  --color-phase-act: #0e7c8f;
+  --color-phase-boot: #6b7771;
+  --color-phase-upd: #9a5c16;
+  --color-phase-ren: #3d6488;
+  --color-phase-act: #2b8a68;
 }
 
 [data-theme='dark'] {
   --shadow-popover: 0 4px 16px rgb(0 0 0 / 0.55);
-  --color-surface-app: #17191c;
-  --color-surface-panel: #1c1f23;
-  --color-surface-raised: #23272c;
-  --color-surface-inset: #121417;
-  --color-surface-hover: #262b31;
-  --color-surface-selected: #14343b;
-  --color-surface-selected-hover: #0e272e;
-  --color-surface-band: #172230;
-  --color-border-subtle: #2b3138;
-  --color-border-strong: #3d454e;
-  --color-border-focus: #4fc3d6;
-  --color-text-primary: #e7eaed;
-  --color-text-secondary: #aeb6bd;
-  --color-text-muted: #919aa2;
-  --color-text-disabled: #545d66;
-  --color-text-link: #6bcfdf;
-  --color-accent: #35b5c9;
-  --color-accent-text: #35b5c9;
-  --color-accent-hover: #55c5d7;
-  --color-accent-active: #279db0;
-  --color-accent-subtle: #10333b;
-  --color-on-accent: #04262c;
-  --color-status-success-text: #72d389;
-  --color-status-success-bg: #142a1b;
-  --color-status-success-border: #275c36;
-  --color-status-error-text: #f1857b;
-  --color-status-error-bg: #2e1a18;
-  --color-status-error-border: #6c302b;
-  --color-status-warning-text: #e5c15e;
-  --color-status-warning-bg: #2b2413;
-  --color-status-warning-border: #6a5827;
-  --color-status-pending-text: #7fb2f0;
-  --color-status-pending-bg: #172230;
-  --color-status-pending-border: #2f4a70;
-  --color-status-skipped-text: #98a3ad;
-  --color-status-skipped-bg: #20252a;
-  --color-status-skipped-border: #39424b;
-  --color-status-cancelled-text: #e89b60;
-  --color-status-cancelled-bg: #2b1f14;
-  --color-status-cancelled-border: #684826;
-  --color-status-neutral-text: #a7afb7;
-  --color-status-neutral-bg: #22262b;
-  --color-status-neutral-border: #3b434b;
-  --color-status-unsupported-text: #c79be6;
-  --color-status-unsupported-bg: #241c2c;
-  --color-status-unsupported-border: #52406a;
-  --color-value-string: #7fce92;
-  --color-value-number: #74a9f2;
-  --color-value-boolean: #c792ea;
-  --color-value-null: #9aa3ab;
-  --color-value-prop: #a3c3de;
-  --color-value-stub: #949da5;
-  --color-kind-client: #e0a85e;
-  --color-kind-server: #7fb2f0;
-  --color-kind-event: #e68cc8;
-  --color-kind-html: #a1abb4;
-  --color-phase-boot: #98a3ad;
-  --color-phase-upd: #e0a85e;
-  --color-phase-ren: #7fb2f0;
-  --color-phase-act: #35b5c9;
+  --color-surface-app: #111513;
+  --color-surface-panel: #171a19;
+  --color-surface-raised: #1d2220;
+  --color-surface-inset: #131715;
+  --color-surface-hover: #232a26;
+  --color-surface-selected: #253c2e;
+  --color-surface-selected-hover: #2c4636;
+  --color-surface-band: #1d2220;
+  --color-border-subtle: #2f3833;
+  --color-border-strong: #46524a;
+  --color-border-focus: #8edbb5;
+  --color-text-primary: #e7eee9;
+  --color-text-secondary: #c3cfc7;
+  --color-text-muted: #a3b2a9;
+  --color-text-disabled: #5b6861;
+  --color-text-link: #8edbb5;
+  --color-accent: #8edbb5;
+  --color-accent-text: #8edbb5;
+  --color-accent-hover: #a6e5c6;
+  --color-accent-active: #74c99f;
+  --color-accent-subtle: #1f3528;
+  --color-on-accent: #0f2219;
+  --color-status-success-text: #9be0b6;
+  --color-status-success-bg: #17291f;
+  --color-status-success-border: #2f5a41;
+  --color-status-error-text: #f6a3a6;
+  --color-status-error-bg: #2f1b1c;
+  --color-status-error-border: #6a3437;
+  --color-status-warning-text: #efc583;
+  --color-status-warning-bg: #2c2416;
+  --color-status-warning-border: #66522c;
+  --color-status-pending-text: #9dbdf0;
+  --color-status-pending-bg: #18212e;
+  --color-status-pending-border: #31496c;
+  --color-status-skipped-text: #a3b0a8;
+  --color-status-skipped-bg: #1f2522;
+  --color-status-skipped-border: #3a453f;
+  --color-status-cancelled-text: #eaa56f;
+  --color-status-cancelled-bg: #2b2017;
+  --color-status-cancelled-border: #654629;
+  --color-status-neutral-text: #b0bcb5;
+  --color-status-neutral-bg: #202623;
+  --color-status-neutral-border: #3c4741;
+  --color-status-unsupported-text: #c9b0ee;
+  --color-status-unsupported-bg: #241e2d;
+  --color-status-unsupported-border: #50416a;
+  --color-value-string: #9cd4b1;
+  --color-value-number: #c4b2f0;
+  --color-value-boolean: #e9b57c;
+  --color-value-null: #9aa79f;
+  --color-value-prop: #cfdad3;
+  --color-value-stub: #95a29a;
+  --color-kind-client: #e2ad6a;
+  --color-kind-server: #93b6dc;
+  --color-kind-event: #e295c3;
+  --color-kind-html: #a5b1aa;
+  --color-phase-boot: #9aa79f;
+  --color-phase-upd: #e2ad6a;
+  --color-phase-ren: #93b6dc;
+  --color-phase-act: #8edbb5;
 }
 
 /* ------------------------------------------------------------------------

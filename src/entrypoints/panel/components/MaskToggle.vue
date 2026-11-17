@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The Mask values switch (M6.3 outcome A): a labelled switch in the header's
- * right cluster, warning-toned while on, an icon button below 560px.
+ * right cluster, accent-toned while on, an icon button when the bar is narrow.
  *
  * The line that it is not a security boundary lives in its popover — shown
  * on hover and focus, and once right after masking is turned on, because
@@ -42,11 +42,11 @@ onBeforeUnmount(() => clearTimeout(announceTimer));
     <button
       v-if="!compact"
       type="button"
-      class="wp-focus wp-focus-app wp-transition inline-flex h-5.5 cursor-default items-center gap-1.5 whitespace-nowrap rounded-control border px-2 text-small"
+      class="wp-focus wp-transition inline-flex h-6.5 cursor-default items-center gap-1.5 whitespace-nowrap rounded-control px-2 text-small"
       :class="
         on
-          ? 'border-status-warning-border bg-status-warning-bg text-status-warning-text'
-          : 'border-border-subtle text-text-secondary hover:bg-surface-hover'
+          ? 'bg-surface-selected text-accent-text'
+          : 'text-text-muted hover:bg-surface-raised hover:text-text-primary'
       "
       :aria-pressed="on"
       aria-describedby="wp-mask-popover"
@@ -55,27 +55,17 @@ onBeforeUnmount(() => clearTimeout(announceTimer));
       @focus="focused = true"
       @blur="focused = false"
     >
-      <WpIcon :name="on ? 'eyeoff' : 'eye'" :size="12" />
+      <WpIcon :name="on ? 'eyeoff' : 'eye'" :size="14" />
       {{ on ? 'Values masked' : 'Mask values' }}
-      <span
-        class="relative h-3.5 w-6 shrink-0 rounded-[7px]"
-        :class="on ? 'bg-status-warning-text' : 'bg-border-strong'"
-        aria-hidden="true"
-      >
-        <span
-          class="absolute top-0.5 h-2.5 w-2.5 rounded-full"
-          :class="on ? 'left-3 bg-status-warning-bg' : 'left-0.5 bg-surface-panel'"
-        />
-      </span>
     </button>
     <button
       v-else
       type="button"
-      class="wp-focus wp-focus-app wp-transition flex h-5.5 w-5.5 cursor-default items-center justify-center rounded-control border"
+      class="wp-focus wp-transition flex h-6.5 w-6.5 cursor-default items-center justify-center rounded-control"
       :class="
         on
-          ? 'border-status-warning-border bg-status-warning-bg text-status-warning-text'
-          : 'border-transparent text-text-muted hover:bg-surface-hover hover:text-text-primary'
+          ? 'bg-surface-selected text-accent-text'
+          : 'text-text-muted hover:bg-surface-raised hover:text-text-primary'
       "
       :aria-pressed="on"
       :aria-label="on ? 'Values masked (on)' : 'Mask values (off)'"
@@ -85,7 +75,7 @@ onBeforeUnmount(() => clearTimeout(announceTimer));
       @focus="focused = true"
       @blur="focused = false"
     >
-      <WpIcon :name="on ? 'eyeoff' : 'eye'" :size="13" />
+      <WpIcon :name="on ? 'eyeoff' : 'eye'" :size="14" />
     </button>
 
     <span
