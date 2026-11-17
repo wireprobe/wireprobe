@@ -15,10 +15,12 @@ Wireprobe watches every page for Livewire — no configuration needed:
 Open your browser DevTools (`F12`) on a Livewire page and select the
 **Wireprobe** tab:
 
-- **Header** — connection state and the detected Livewire version, **Back**
-  and **Forward**, the tabs, and **Mask values**, which hides captured values
-  in what the panel displays. It is not a security boundary: the values are
-  still in the Network tab and the console.
+- **Header** — **Back** and **Forward**, connection state and the detected
+  Livewire version, and **Mask values**, which hides captured values in what
+  the panel displays. It is not a security boundary: the values are still in
+  the Network tab and the console.
+- **Side rail** — the six sections below, each with its count, and at its
+  foot whether this page has carried companion data.
 - **Components** — component hierarchy, live state (with uncommitted values
   marked), editing controls, and Alpine state captured inside Livewire
   components.
@@ -38,11 +40,13 @@ Open your browser DevTools (`F12`) on a Livewire page and select the
   connection log: syncs, page navigations, and full page reloads (shown as
   "session replaced").
 
-Each tab carries an icon and a count. When the panel is narrow — DevTools
-docked to the side, say — the header gives up text before it gives up a tab:
-**Mask values** becomes its eye, the status text and the name move into
-tooltips, and the tabs you are not on fall back to their icon. The tab you are
-on always keeps its label, and no tab is ever hidden.
+Each section in the rail carries an icon and a count. When the panel is
+narrow — DevTools docked to the side, say — the rail becomes a column of
+icons (the name and count move into the tooltip), and the header gives up
+text: **Mask values** becomes its eye, and the status text and the name move
+into tooltips. No section is ever hidden. When the panel is short — DevTools
+docked to the bottom — the view's heading and the status footer step aside,
+and each detail folds its heading onto one line.
 
 Wireprobe follows your DevTools theme. If your browser does not expose that
 setting, the panel header shows a **Light / Dark** control instead.
