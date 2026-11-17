@@ -13,6 +13,12 @@
 
 const DOCS_BASE = 'https://github.com/wireprobe/wireprobe/blob/main/docs';
 
+/** Where the optional companion package is published, and the project's
+ * site. The locked Server tab offers both; like every link here they are
+ * followed by the user, never fetched. */
+export const COMPANION_REPO_URL = 'https://github.com/wireprobe/companion';
+export const SITE_URL = 'https://wireprobe.dev';
+
 /** Only pages that exist in `docs/`. Adding a key here means adding the page. */
 export const DOC_PAGES = {
   gettingStarted: 'getting-started.md',

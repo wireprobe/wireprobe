@@ -31,8 +31,9 @@ Open your browser DevTools (`F12`) on a Livewire page and select the
 - **Requests** — Livewire HTTP requests, payload and response sizes, captured
   data, and per-request state changes.
 - **Server** — locked until a response on the page carries data from the
-  optional Wireprobe companion package; the tab itself says what it would
-  show and what to check.
+  optional [Wireprobe companion package](https://github.com/wireprobe/companion),
+  which is free and open source; the tab itself says what it would show,
+  where to get the package and what to check.
 - **Diagnostics** — the session, the extension, runtime coverage and the
   connection log: syncs, page navigations, and full page reloads (shown as
   "session replaced").

@@ -290,6 +290,10 @@ test('the Server tab is locked without a payload and unlocks on the first one', 
     await expect(locked).toContainText('No companion response observed on this page');
     await expect(locked).toContainText('php artisan wireprobe:status');
     await expect(locked).not.toContainText('not installed');
+    const links = locked.locator('[data-wp-companion-links] a');
+    await expect(links).toHaveCount(2);
+    await expect(links.nth(0)).toHaveAttribute('href', 'https://github.com/wireprobe/companion');
+    await expect(links.nth(1)).toHaveAttribute('href', 'https://wireprobe.dev');
 
     // The first update that carries a payload unlocks it, in place.
     fixtures.update = fixture(`valid/${MAJOR}-update.json`);

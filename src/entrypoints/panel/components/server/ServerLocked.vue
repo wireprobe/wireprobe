@@ -6,13 +6,17 @@
  * know — and offers the causes as possibilities, naming the one command that
  * can tell them apart. A PRESENCE check on data, never a license check.
  *
+ * It also says where the companion comes from: a free, open-source package,
+ * with a link to its repository and one to the project's site. The links
+ * are offered in every layout, the short one included — they are followed
+ * by the user and never fetched.
+ *
  * The illustration is the real Server tab, rendered inert from the public
  * demo app's page load and labelled as not this page's data.
- *
- * The link slot is deliberately empty until a public page exists.
  */
 import { computed, ref } from 'vue';
 import type { CompanionDataEvent, CompanionPayload } from '../../../../protocol';
+import { COMPANION_REPO_URL, SITE_URL } from '../../docs';
 import illustration from '../../server-illustration.json';
 import { NOT_OBSERVED_CAUSES, STATUS_COMMAND } from '../../viewmodel/companion';
 import { serverListRows } from '../../viewmodel/server';
@@ -104,6 +108,27 @@ const scale = computed(() =>
         repeated-query labels, each component's lifecycle timings and net memory change, and the
         jobs, mail and notifications it dispatched. It fills in when a response carries data from
         the optional Wireprobe companion package.
+      </p>
+      <p
+        class="text-text-secondary"
+        :class="short ? 'text-small leading-4' : 'text-body leading-[18px]'"
+        data-wp-companion-links
+      >
+        The companion is a free, open-source Laravel package: install it from
+        <a
+          :href="COMPANION_REPO_URL"
+          target="_blank"
+          rel="noreferrer"
+          class="wp-focus rounded-badge text-text-link hover:underline"
+          >GitHub</a
+        >, or read more at
+        <a
+          :href="SITE_URL"
+          target="_blank"
+          rel="noreferrer"
+          class="wp-focus rounded-badge text-text-link hover:underline"
+          >wireprobe.dev</a
+        >.
       </p>
 
       <template v-if="showDetails">

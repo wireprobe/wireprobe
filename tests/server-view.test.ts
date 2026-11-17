@@ -65,6 +65,22 @@ describe('Server tab — locked', () => {
     }
     view.unmount();
   });
+
+  it('says where the companion comes from, with a link to its repository and one to the site', async () => {
+    const view = await render(ServerView, [], false);
+    const proposal = view.target.querySelector('[data-wp-companion-links]')!;
+    expect(proposal.textContent).toContain('free, open-source Laravel package');
+    const links = [...proposal.querySelectorAll('a')];
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['GitHub', 'https://github.com/wireprobe/companion'],
+      ['wireprobe.dev', 'https://wireprobe.dev'],
+    ]);
+    for (const link of links) {
+      expect(link.getAttribute('target')).toBe('_blank');
+      expect(link.getAttribute('rel')).toBe('noreferrer');
+    }
+    view.unmount();
+  });
 });
 
 describe('Server tab — the payload list', () => {
