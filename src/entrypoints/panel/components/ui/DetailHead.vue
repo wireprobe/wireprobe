@@ -2,7 +2,8 @@
 /**
  * A detail's head (fresh look, Studio): an eyebrow that says what kind of
  * thing this is, the title in the display size with its badges, a line under
- * it (`sub`), and a strip of facts between two rules. In a short panel
+ * it (`sub`), the view's actions at the right of the title (`actions`), and a
+ * strip of facts between two rules. In a short panel
  * (DevTools docked to the bottom) the head folds onto one line and the facts
  * read as label-value pairs.
  */
@@ -40,6 +41,7 @@ withDefaults(defineProps<{ eyebrow: string; icon?: IconName; facts?: DetailFact[
             <slot name="title" />
           </h3>
           <slot name="badges" />
+          <span v-if="$slots.actions" class="ml-auto flex shrink-0 items-center gap-1"><slot name="actions" /></span>
         </div>
         <div v-if="$slots.sub" class="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-small text-text-muted">
           <slot name="sub" />
@@ -75,7 +77,7 @@ withDefaults(defineProps<{ eyebrow: string; icon?: IconName; facts?: DetailFact[
           <slot name="badges" />
         </span>
         <span v-if="$slots.sub" class="flex min-w-0 items-center gap-x-2 text-micro text-text-muted"><slot name="sub" /></span>
-        <span class="ml-auto flex shrink-0 items-center gap-2"><slot name="eyebrow-end" /></span>
+        <span class="ml-auto flex shrink-0 items-center gap-2"><slot name="eyebrow-end" /><slot name="actions" /></span>
       </div>
       <div
         v-if="facts.length > 0"

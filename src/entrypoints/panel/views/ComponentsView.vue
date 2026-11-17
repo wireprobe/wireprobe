@@ -23,7 +23,7 @@ import CopyButton from '../components/ui/CopyButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import IconButton from '../components/ui/IconButton.vue';
 import SearchField from '../components/ui/SearchField.vue';
-import ComponentHeading from '../components/ui/ComponentHeading.vue';
+import DetailHead from '../components/ui/DetailHead.vue';
 import SubTabs, { type SubTab } from '../components/ui/SubTabs.vue';
 import { maskJson } from '../viewmodel/mask';
 import SplitPane from '../components/ui/SplitPane.vue';
@@ -54,7 +54,7 @@ const connection = useConnectionStore();
 
 const { width: detailWidth, bind: bindDetail } = useContainerWidth();
 /** Below this the heading's actions take a row of their own under it, words kept. */
-const ACTIONS_ROW_BELOW = 1000;
+const ACTIONS_ROW_BELOW = 760;
 const actionsBelow = computed(() => detailWidth.value < ACTIONS_ROW_BELOW);
 /** The right column (Call a method) sits beside the regions from this width; under them below it. */
 const COLUMN_BESIDE = 760;
@@ -278,7 +278,7 @@ function callMethod(): void {
     <!-- ---------------------------------------------------------------- -->
     <template #list>
       <!-- The toolbar row: the filter and the tree's own controls. -->
-      <div class="flex h-8 shrink-0 items-center gap-1 px-2">
+      <div class="flex shrink-0 items-center gap-1 px-3 pt-3 pb-1">
         <SearchField
           v-model="ui.componentFilter"
           placeholder="Filter components…"
@@ -295,8 +295,8 @@ function callMethod(): void {
         />
       </div>
       <div class="shrink-0 border-b border-border-subtle">
-        <div class="flex h-6 items-center gap-1 px-2.5 text-micro text-text-muted">
-          <span class="tabular-nums"
+        <div class="flex h-7 items-center gap-1 px-4 text-micro text-text-muted">
+          <span class="uppercase tracking-[0.06em] tabular-nums"
             >{{ filteredRows.length }} component{{ filteredRows.length === 1 ? '' : 's' }}</span
           >
           <span class="ml-auto flex items-center gap-1.5">
@@ -312,7 +312,7 @@ function callMethod(): void {
         <!-- What was scanned — directly under the count it corroborates, because
              the doubt it answers ("is that all of them?") arrives while reading
              that count. At the foot of the pane it sat below the eye line. -->
-        <div v-if="scanLine !== null" class="flex h-6 items-center gap-1 pr-2 pl-2.5 text-micro" data-wp-scan-line>
+        <div v-if="scanLine !== null" class="flex h-6 items-center gap-1 pr-3 pl-4 text-micro" data-wp-scan-line>
           <WpIcon v-if="unregisteredRoots > 0" name="warn" :size="11" class="text-status-warning-text" />
           <span
             class="wp-truncate flex-1 tabular-nums"
@@ -329,7 +329,7 @@ function callMethod(): void {
         </div>
         <div
           v-if="scanExplainerOpen && scanLine !== null"
-          class="border-t border-border-subtle px-2 py-2"
+          class="border-t border-border-subtle px-4 py-2"
         >
           <p class="text-small leading-[1.45] text-text-secondary">
             One row per <span class="font-mono">wire:id</span> root — the marker Livewire
@@ -352,16 +352,8 @@ function callMethod(): void {
         </div>
       </div>
 
-      <!-- Columns, as every list in the panel (M6.6 outcome A). -->
       <div
-        v-if="rows.length > 0"
-        class="flex h-5.5 shrink-0 items-center gap-1.5 border-b border-border-subtle pr-2 pl-[44px] text-micro text-text-muted"
-        data-wp-components-columns
-      >
-        <span class="flex-1">Component</span><span>Id</span>
-      </div>
-      <div
-        class="min-h-0 flex-1 overflow-auto"
+        class="min-h-0 flex-1 overflow-auto py-1.5"
         @pointerleave="ui.setHovered(null)"
         @keydown="nav.onKeydown"
       >
@@ -385,11 +377,11 @@ function callMethod(): void {
           type="button"
           data-wp-row
           :tabindex="nav.tabIndex(row.component.id)"
-          class="wp-focus wp-transition flex h-6 w-full cursor-default items-center gap-1.5 px-2 text-left font-mono text-small"
+          class="wp-focus wp-transition mx-2 my-px flex h-7.5 w-[calc(100%-16px)] cursor-default items-center gap-1.5 rounded-card border px-2 text-left font-mono text-small text-text-primary"
           :class="
             row.component.id === ui.selectedComponentId
-              ? 'bg-surface-selected text-text-primary shadow-[inset_2px_0_0_var(--color-accent)] hover:bg-surface-selected-hover'
-              : 'text-text-primary hover:bg-surface-hover'
+              ? 'border-border-subtle bg-surface-panel font-semibold shadow-[inset_3px_0_0_var(--color-accent)]'
+              : 'border-transparent hover:bg-surface-panel'
           "
           :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
           :aria-current="row.component.id === ui.selectedComponentId ? 'true' : undefined"
@@ -414,7 +406,7 @@ function callMethod(): void {
             :size="11"
             class="text-accent"
           />
-          <span class="ml-auto shrink-0 text-micro text-text-muted">{{
+          <span class="ml-auto shrink-0 text-micro font-normal text-text-muted">{{
             shortId(row.component.id)
           }}</span>
         </button>
@@ -430,25 +422,16 @@ function callMethod(): void {
         body="Pick a component on the left to inspect its live state, call its methods, and highlight it on the page."
       />
       <div v-else :ref="(el) => bindDetail(el as Element | null)" class="flex min-h-0 flex-1 flex-col">
-        <!-- The shared component heading: the component reads the same here as
-             in Requests and Server. This tab is the full id's home. The four
-             actions sit in the heading's end slot; when the detail is too
-             narrow for them they take a row of their own, words kept. -->
-        <ComponentHeading :name="selected.name" data-wp-component-detail-heading>
-          <template #facts>
+        <!-- The detail head: what it is, its name, its full id and root
+             element. This tab is the full id's home. The four actions sit at
+             the right of the name; when the detail is too narrow for them they
+             take a row of their own, words kept. -->
+        <DetailHead eyebrow="Live component" icon="component" data-wp-component-detail-heading>
+          <template #title>{{ selected.name }}</template>
+          <template #badges>
             <CopyButton :value="selected.name" label="Copy component name" />
-            <span class="wp-truncate font-mono text-micro text-text-muted" :title="selected.id" data-wp-component-id>{{ selected.id }}</span>
-            <CopyButton :value="selected.id" label="Copy component id" />
-            <span v-if="!narrowDetail" class="shrink-0 text-micro text-text-muted">· live on this page</span>
-            <span
-              v-if="selected.descriptor && !actionsBelow"
-              class="flex min-w-0 items-center gap-1 font-mono text-micro text-text-muted"
-              title="The component's root element"
-              data-wp-component-root
-              ><WpIcon name="dom" :size="11" class="shrink-0" /><span class="wp-truncate">{{ selected.descriptor }}</span></span
-            >
           </template>
-          <template v-if="!actionsBelow" #end>
+          <template v-if="!actionsBelow" #actions>
             <span class="flex shrink-0 items-center gap-1" role="group" aria-label="Component actions" data-wp-component-actions>
               <WpButton
                 compact
@@ -485,13 +468,29 @@ function callMethod(): void {
               </WpButton>
             </span>
           </template>
-        </ComponentHeading>
+          <template #sub>
+            <span class="flex min-w-0 items-center gap-1">
+              <span class="wp-truncate font-mono" :title="selected.id" data-wp-component-id>{{ selected.id }}</span>
+              <CopyButton :value="selected.id" label="Copy component id" />
+            </span>
+            <span v-if="!narrowDetail" class="flex shrink-0 items-center gap-1"
+              ><WpIcon name="check" :size="11" class="text-status-success-text" />live on this page</span
+            >
+            <span
+              v-if="selected.descriptor && !actionsBelow"
+              class="flex min-w-0 items-center gap-1 font-mono"
+              title="The component's root element"
+              data-wp-component-root
+              ><WpIcon name="dom" :size="11" class="shrink-0" /><span class="wp-truncate">{{ selected.descriptor }}</span></span
+            >
+          </template>
+        </DetailHead>
 
         <!-- The actions' own row: the root element on the left, the four actions
              with their words on the right. -->
         <div
           v-if="actionsBelow"
-          class="flex min-h-7 shrink-0 items-center gap-x-2 border-b border-border-subtle px-3 py-[3px]"
+          class="flex min-h-8 shrink-0 items-center gap-x-2 border-y border-border-subtle px-4 py-1"
           data-wp-component-actions-row
         >
           <span

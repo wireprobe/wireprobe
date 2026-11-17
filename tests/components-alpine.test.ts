@@ -236,11 +236,11 @@ describe('Components Alpine-in-context section', () => {
 });
 
 describe('Components detail — the panel-wide frame (M6.6)', () => {
-  it('opens on the shared component heading, with its actions in the end slot', async () => {
+  it('opens on the detail head, with its actions beside the name', async () => {
     const rendered = await render(snapshot());
     const actions = rendered.buttons().find((b) => b.textContent?.trim() === 'Locate')!;
     expect(actions.closest('[data-wp-component-detail-heading]')).not.toBeNull();
-    expect(actions.closest('[data-wp-component-detail-heading]')!.className).toContain('bg-surface-band');
+    expect(actions.closest('[data-wp-detail-head]')).not.toBeNull();
     expect(rendered.text()).toContain('Refresh');
     expect(rendered.text()).toContain('Auto-refresh');
     rendered.unmount();
