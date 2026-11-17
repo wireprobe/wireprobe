@@ -82,7 +82,7 @@ const scale = computed(() =>
     <div
       class="flex shrink-0 flex-col"
       :class="[
-        split ? 'w-[560px] border-r border-border-subtle px-5 py-4' : narrow ? 'px-3 py-2.5' : 'max-w-[760px] px-6 py-5',
+        split ? 'w-[560px] border-r border-border-subtle px-5 py-4' : narrow ? 'px-4 py-2.5' : 'max-w-[760px] px-6 py-5',
         short ? 'gap-[7px]' : 'gap-2.5',
       ]"
     >
@@ -179,7 +179,7 @@ const scale = computed(() =>
     <div
       v-if="showDetails"
       class="flex min-w-0 flex-col gap-2"
-      :class="split ? 'flex-1 bg-surface-app px-5 py-4' : narrow ? 'px-3 pb-3' : 'px-6 pb-6'"
+      :class="split ? 'flex-1 bg-surface-app px-5 py-4' : narrow ? 'px-4 pb-3' : 'px-6 pb-6'"
     >
       <p class="text-body font-semibold text-text-primary">
         What it looks like

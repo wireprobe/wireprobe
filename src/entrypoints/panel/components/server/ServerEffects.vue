@@ -27,7 +27,7 @@ const notes = computed(() => effectNotes(props.data));
 <template>
   <section class="min-w-0" data-wp-effects>
     <div
-      class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap"
+      class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-4 whitespace-nowrap"
     >
       <WpIcon name="job" :size="13" class="shrink-0 text-kind-server" />
       <span class="text-body font-semibold text-text-primary">Effects</span>
@@ -44,13 +44,13 @@ const notes = computed(() => effectNotes(props.data));
       <WpIcon name="info" :size="11" class="mt-px" />
       <span>{{ note.reason }}</span>
     </p>
-    <p v-if="effects.length === 0" class="flex h-6 items-center px-3 text-small text-text-muted">
+    <p v-if="effects.length === 0" class="flex h-6 items-center px-4 text-small text-text-muted">
       No jobs, mail or notifications reported for this request.
     </p>
     <div
       v-for="item in effects"
       :key="item.key"
-      class="flex h-6 items-center gap-2 px-3 text-small whitespace-nowrap"
+      class="flex h-6 items-center gap-2 px-4 text-small whitespace-nowrap"
       data-wp-effect
     >
       <WpIcon :name="effectIcon(item.effect.type)" :size="12" class="shrink-0 text-kind-server" />

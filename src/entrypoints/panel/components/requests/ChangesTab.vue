@@ -90,7 +90,7 @@ function toggleRecord(key: string): void {
 <template>
   <div :ref="(el) => bind(el as Element | null)" class="flex min-h-0 flex-1" :class="detailsBeside ? '' : 'flex-col overflow-auto'" data-wp-changes>
     <section class="min-w-0" :class="detailsBeside ? 'flex-1 overflow-auto' : 'shrink-0'">
-      <p v-if="changes.length === 0" class="px-3 py-2 text-small text-text-muted">
+      <p v-if="changes.length === 0" class="px-4 py-2 text-small text-text-muted">
         No state to compare — the capture kept no snapshot for this request.
       </p>
       <template v-for="component in changes" :key="component.componentId">
@@ -99,19 +99,19 @@ function toggleRecord(key: string): void {
             <span class="text-micro text-text-muted">{{ component.changed.length }} changed · {{ component.unchanged.length }} unchanged</span>
           </template>
         </ComponentHeading>
-        <p v-if="component.changed.length === 0" class="px-3 py-2 text-small text-text-muted">
+        <p v-if="component.changed.length === 0" class="px-4 py-2 text-small text-text-muted">
           Nothing changed — the state returned equals the state sent.
         </p>
 
         <template v-else>
-          <div class="grid h-5.5 grid-cols-[16px_64px_minmax(0,0.8fr)_minmax(0,1.6fr)] items-center gap-x-2 border-b border-border-subtle px-3 text-micro text-text-muted">
+          <div class="grid h-5.5 grid-cols-[16px_64px_minmax(0,0.8fr)_minmax(0,1.6fr)] items-center gap-x-2 border-b border-border-subtle px-4 text-micro text-text-muted">
             <span /><span>Change</span><span>Property</span><span><span class="text-kind-client">Sent</span> → <span class="text-kind-server">Returned</span></span>
           </div>
           <button
             v-for="change in component.changed"
             :key="change.property"
             type="button"
-            class="wp-focus grid h-6 w-full cursor-default grid-cols-[16px_64px_minmax(0,0.8fr)_minmax(0,1.6fr)] items-center gap-x-2 px-3 text-left font-mono text-small"
+            class="wp-focus grid h-6 w-full cursor-default grid-cols-[16px_64px_minmax(0,0.8fr)_minmax(0,1.6fr)] items-center gap-x-2 px-4 text-left font-mono text-small"
             :class="selected?.change === change ? 'bg-surface-selected shadow-[inset_2px_0_0_var(--color-accent)]' : 'hover:bg-surface-hover'"
             :aria-current="selected?.change === change ? 'true' : undefined"
             data-wp-change-row
@@ -140,14 +140,14 @@ function toggleRecord(key: string): void {
             </span>
           </button>
           <template v-if="component.unchanged.length > 0">
-            <div class="mt-1 flex h-6.5 items-center gap-2 border-y border-border-subtle px-3">
+            <div class="mt-1 flex h-6.5 items-center gap-2 border-y border-border-subtle px-4">
               <span class="text-body font-semibold text-text-primary">Unchanged</span>
               <span class="text-micro text-text-muted">{{ component.unchanged.length }} properties</span>
             </div>
             <p
               v-for="item in component.unchanged"
               :key="item.property"
-              class="grid h-5.5 grid-cols-[16px_64px_minmax(0,0.8fr)_minmax(0,1.6fr)] items-center gap-x-2 px-3 font-mono text-micro"
+              class="grid h-5.5 grid-cols-[16px_64px_minmax(0,0.8fr)_minmax(0,1.6fr)] items-center gap-x-2 px-4 font-mono text-micro"
             >
               <span /><span class="text-text-muted">same</span><span class="wp-truncate text-text-secondary">{{ item.property }}</span>
               <span class="wp-truncate"><MaskGlyph v-if="masked && isScalar(item.value)" /><span v-else :class="valueClass(item.value)">{{ shapeText(item.value) }}</span></span>
@@ -164,12 +164,12 @@ function toggleRecord(key: string): void {
       :class="detailsBeside ? 'w-[340px] overflow-auto border-l border-border-subtle' : 'border-t border-border-subtle'"
       data-wp-change-details
     >
-      <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3">
+      <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-4">
         <WpIcon name="diff" :size="12" class="text-text-muted" />
         <span class="text-body font-semibold text-text-primary">Details</span>
         <span class="wp-truncate text-micro text-text-muted">property · {{ selected.change.property }}</span>
       </div>
-      <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 px-3 py-1.5 text-small">
+      <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 px-4 py-1.5 text-small">
         <dt class="text-text-muted">Change</dt>
         <dd class="font-mono" :class="TONE[selected.change.kind]">{{ GLYPH[selected.change.kind] }} {{ selected.change.kind }}</dd>
         <dt class="flex items-center gap-1 text-kind-client"><WpIcon name="update" :size="11" />Sent</dt>
@@ -189,7 +189,7 @@ function toggleRecord(key: string): void {
           <button
             v-if="grouped"
             type="button"
-            class="wp-focus flex h-6 w-full cursor-default items-center gap-1.5 border-t border-border-subtle px-3 text-left text-micro text-text-muted hover:bg-surface-hover"
+            class="wp-focus flex h-6 w-full cursor-default items-center gap-1.5 border-t border-border-subtle px-4 text-left text-micro text-text-muted hover:bg-surface-hover"
             :aria-expanded="openRecords.has(group.key!)"
             :aria-label="`${openRecords.has(group.key!) ? 'Close' : 'Open'} record ${group.key}`"
             data-wp-record-toggle
@@ -203,7 +203,7 @@ function toggleRecord(key: string): void {
             <p
               v-for="leaf in group.leaves"
               :key="leaf.path"
-              class="flex h-5.5 items-baseline gap-2 px-3 font-mono text-micro"
+              class="flex h-5.5 items-baseline gap-2 px-4 font-mono text-micro"
               data-wp-record-value
             >
               <span class="w-3 text-center" :class="TONE[leaf.kind]">{{ GLYPH[leaf.kind] }}</span>

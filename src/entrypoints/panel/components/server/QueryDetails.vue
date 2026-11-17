@@ -85,7 +85,7 @@ function jump(rowKey: string): void {
 <template>
   <div class="min-w-0" data-wp-query-details>
     <section class="min-w-0 border-b border-border-subtle">
-      <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap">
+      <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-4 whitespace-nowrap">
         <WpIcon name="query" :size="13" class="shrink-0 text-kind-server" />
         <span class="text-body font-semibold text-text-primary">Details</span>
         <span v-if="selection?.kind === 'row'" class="wp-truncate text-micro text-text-muted"
@@ -97,14 +97,14 @@ function jump(rowKey: string): void {
         <MaskTag v-if="masked && selection?.kind === 'row'" />
       </div>
 
-      <p v-if="selection === null" class="px-3 py-2 text-small leading-4 text-text-muted" data-wp-details-empty>
+      <p v-if="selection === null" class="px-4 py-2 text-small leading-4 text-text-muted" data-wp-details-empty>
         Select a query to see its variants, sample and origin, and the performance of the component that
         ran it.
       </p>
 
       <template v-else>
         <!-- The statement, whole: a label over an inset box. -->
-        <div class="px-3 pt-2 pb-1.5" data-wp-details-statement>
+        <div class="px-4 pt-2 pb-1.5" data-wp-details-statement>
           <div class="flex h-4 items-center gap-[5px] text-micro whitespace-nowrap text-text-muted">
             <WpIcon name="query" :size="11" class="text-kind-server" />Statement
           </div>
@@ -127,7 +127,7 @@ function jump(rowKey: string): void {
         <template v-if="selection.kind === 'row'">
           <p
             v-if="selection.label"
-            class="flex items-center gap-1.5 px-3 pb-1 text-small text-text-secondary"
+            class="flex items-center gap-1.5 px-4 pb-1 text-small text-text-secondary"
             data-wp-rule-line
           >
             <span
@@ -142,7 +142,7 @@ function jump(rowKey: string): void {
           </p>
           <p
             v-if="withheldView(selection.row)"
-            class="flex items-center gap-1.5 px-3 pb-1 text-small text-text-secondary"
+            class="flex items-center gap-1.5 px-4 pb-1 text-small text-text-secondary"
           >
             <WpIcon name="lock" :size="11" class="shrink-0 text-text-muted" data-wp-withheld />
             <span class="min-w-0">{{ withheldView(selection.row)!.text }}</span>
@@ -156,7 +156,7 @@ function jump(rowKey: string): void {
               selection.kind === 'row' ? selection.row.sql : selection.entry.sql,
             )
           "
-          class="px-3 pb-1 text-small leading-4 text-text-muted"
+          class="px-4 pb-1 text-small leading-4 text-text-muted"
           data-wp-statement-withheld-why
         >
           {{
@@ -168,7 +168,7 @@ function jump(rowKey: string): void {
         </p>
         <p
           v-if="selection.kind === 'across' && acrossWithheldText(selection.entry)"
-          class="flex items-center gap-1.5 px-3 pb-1 text-small text-text-secondary"
+          class="flex items-center gap-1.5 px-4 pb-1 text-small text-text-secondary"
           data-wp-withheld-line
         >
           <WpIcon name="lock" :size="11" class="shrink-0 text-text-muted" data-wp-withheld />
@@ -176,7 +176,7 @@ function jump(rowKey: string): void {
         </p>
         <p
           v-if="selection.kind === 'across' && acrossLabel(selection.entry)"
-          class="flex items-center gap-1.5 px-3 pb-1 text-small text-text-secondary"
+          class="flex items-center gap-1.5 px-4 pb-1 text-small text-text-secondary"
           data-wp-rule-line
         >
           <span
@@ -191,7 +191,7 @@ function jump(rowKey: string): void {
 
         <!-- The facts, each named. Origin, phase and order are the first execution's. -->
         <dl
-          class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 px-3 pt-1 pb-2 text-small"
+          class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 px-4 pt-1 pb-2 text-small"
           data-wp-details-facts
         >
           <template v-if="selection.kind === 'row'">
@@ -286,11 +286,11 @@ function jump(rowKey: string): void {
       :focus-note="focusNote"
     />
     <section v-else-if="outsideTiming" class="min-w-0" data-wp-performance-outside>
-      <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3">
+      <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-4">
         <WpIcon name="timing" :size="13" class="shrink-0 text-kind-server" />
         <span class="text-body font-semibold text-text-primary">Performance</span>
       </div>
-      <p class="px-3 py-2 text-small leading-4 text-text-secondary">{{ outsideTiming }}</p>
+      <p class="px-4 py-2 text-small leading-4 text-text-secondary">{{ outsideTiming }}</p>
     </section>
   </div>
 </template>

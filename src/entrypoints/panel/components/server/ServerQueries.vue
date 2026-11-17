@@ -231,7 +231,7 @@ function sortLabel(value: string): void {
   >
     <!-- Header: what the block is, its totals, and its one grouping rule. -->
     <div
-      class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap"
+      class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-4 whitespace-nowrap"
     >
       <WpIcon name="query" :size="13" class="shrink-0 text-kind-server" />
       <span class="text-body font-semibold text-text-primary">{{
@@ -258,13 +258,13 @@ function sortLabel(value: string): void {
     </div>
     <div
       v-if="narrow && !unavailable"
-      class="flex min-h-5.5 items-center border-b border-border-subtle px-3 text-micro text-text-muted"
+      class="flex min-h-5.5 items-center border-b border-border-subtle px-4 text-micro text-text-muted"
     >
       grouped by SQL text with quoted strings blanked
     </div>
 
     <!-- The collector disabled itself: a calm statement, not an error. -->
-    <div v-if="unavailable" class="px-3 py-2">
+    <div v-if="unavailable" class="px-4 py-2">
       <p class="flex gap-1.5 rounded-control bg-surface-inset px-2 py-[3px] text-micro leading-[14px] text-text-muted">
         <WpIcon name="info" :size="11" class="mt-px" />
         <span
@@ -287,7 +287,7 @@ function sortLabel(value: string): void {
 
       <p
         v-if="!anyRows && across.length === 0 && !refused"
-        class="px-3 py-2 text-body text-text-secondary"
+        class="px-4 py-2 text-body text-text-secondary"
       >
         No queries reported for this request.
       </p>
@@ -298,7 +298,7 @@ function sortLabel(value: string): void {
           <component
             :is="across.length > 0 ? 'button' : 'div'"
             :type="across.length > 0 ? 'button' : undefined"
-            class="flex h-5.5 w-full items-center gap-2 px-3 text-left text-micro text-text-muted whitespace-nowrap"
+            class="flex h-5.5 w-full items-center gap-2 px-4 text-left text-micro text-text-muted whitespace-nowrap"
             :class="across.length > 0 ? 'wp-focus cursor-default hover:text-text-secondary' : ''"
             :aria-expanded="across.length > 0 ? !hidden('across') : undefined"
             data-wp-section-toggle="across"
@@ -334,7 +334,7 @@ function sortLabel(value: string): void {
             <template v-for="(entry, index) in across" :key="`x${index}`">
               <button
                 type="button"
-                class="wp-focus grid h-6 w-full cursor-default items-center gap-x-2 px-3 text-left font-mono text-small whitespace-nowrap"
+                class="wp-focus grid h-6 w-full cursor-default items-center gap-x-2 px-4 text-left font-mono text-small whitespace-nowrap"
                 :class="[
                   narrow
                     ? 'grid-cols-[16px_minmax(0,1fr)]'
@@ -476,7 +476,7 @@ function sortLabel(value: string): void {
         >
           <button
             type="button"
-            class="wp-focus flex h-5.5 w-full cursor-default items-center gap-2 px-3 text-left text-micro text-text-muted whitespace-nowrap hover:text-text-secondary"
+            class="wp-focus flex h-5.5 w-full cursor-default items-center gap-2 px-4 text-left text-micro text-text-muted whitespace-nowrap hover:text-text-secondary"
             :title="section.kind === 'outside' ? OUTSIDE_WHY : undefined"
             :aria-expanded="!hidden(section.kind)"
             :data-wp-section-toggle="section.kind"
@@ -498,14 +498,14 @@ function sortLabel(value: string): void {
           </button>
           <p
             v-if="section.kind === 'outside' && narrow"
-            class="-mt-1 px-3 pb-1 text-micro leading-[14px] text-text-muted"
+            class="-mt-1 px-4 pb-1 text-micro leading-[14px] text-text-muted"
           >
             {{ OUTSIDE_WHY }}
           </p>
           <template v-if="!hidden(section.kind)">
             <div
               v-if="!narrow && section.rows > 0"
-              class="grid h-5.5 items-center gap-x-2 border-b border-border-subtle px-3 text-micro text-text-muted whitespace-nowrap"
+              class="grid h-5.5 items-center gap-x-2 border-b border-border-subtle px-4 text-micro text-text-muted whitespace-nowrap"
               :class="gridCols"
             >
               <span /><span>SQL</span><span class="text-right">Count</span
@@ -547,7 +547,7 @@ function sortLabel(value: string): void {
                 <template v-for="item in group.rows" :key="item.key">
                   <button
                     type="button"
-                    class="wp-focus grid w-full cursor-default items-center gap-x-2 px-3 text-left font-mono text-small whitespace-nowrap"
+                    class="wp-focus grid w-full cursor-default items-center gap-x-2 px-4 text-left font-mono text-small whitespace-nowrap"
                     :class="[
                       narrow ? 'grid-cols-[16px_minmax(0,1fr)] gap-y-px pt-1' : `${gridCols} h-6`,
                       isOpen(item.key) ? 'bg-surface-selected' : 'hover:bg-surface-hover',

@@ -156,7 +156,7 @@ const narrow = computed(() => width.value > 0 && width.value < 560);
     </ComponentHeading>
 
     <!-- The digest: what this component's part of the request did, before the detail. -->
-    <div v-if="row.terminal?.type === 'request:success'" class="border-b border-border-subtle px-3 py-1" data-wp-digest>
+    <div v-if="row.terminal?.type === 'request:success'" class="border-b border-border-subtle px-4 py-1" data-wp-digest>
       <p class="flex min-h-5.5 items-center gap-2 text-small" data-wp-digest-changed>
         <WpIcon name="diff" :size="13" class="text-text-muted" />
         <span class="w-16 shrink-0 text-small text-text-muted">Changed</span>
@@ -201,7 +201,7 @@ const narrow = computed(() => width.value > 0 && width.value < 560);
     </div>
 
     <!-- The two payloads, side by side when there is room. -->
-    <div class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-x-4 px-3 py-2">
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-x-4 px-4 py-2">
       <section data-wp-sent>
         <p class="flex h-5.5 items-center gap-1.5 border-b border-border-subtle text-body font-semibold text-text-primary" data-wp-payload-head>
           <WpIcon name="exchange" :size="12" class="text-kind-client" />Request payload

@@ -28,7 +28,7 @@ const ICON: Record<CalloutTone, string> = {
 </script>
 
 <template>
-  <div class="flex min-h-6 shrink-0 items-start gap-2 border-b px-3 py-1 text-small leading-4" :class="SHELL[tone]" role="status" data-wp-banner>
+  <div class="flex min-h-6 shrink-0 items-start gap-2 border-b px-4 py-1 text-small leading-4" :class="SHELL[tone]" role="status" data-wp-banner>
     <WpIcon :name="icon ?? GLYPH[tone]" :size="12" class="mt-0.5" :class="ICON[tone]" />
     <span class="min-w-0"><slot /></span>
   </div>

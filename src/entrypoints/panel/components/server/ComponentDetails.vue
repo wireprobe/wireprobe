@@ -76,7 +76,7 @@ function openQueries(): void {
 
 <template>
   <div class="min-w-0" data-wp-component-details>
-    <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap">
+    <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-4 whitespace-nowrap">
       <WpIcon name="component" :size="13" class="shrink-0 text-text-muted" />
       <span class="text-body font-semibold text-text-primary">Details</span>
       <span v-if="component" class="wp-truncate text-micro text-text-muted"
@@ -84,14 +84,14 @@ function openQueries(): void {
       >
     </div>
 
-    <p v-if="component === null" class="px-3 py-2 text-small leading-4 text-text-muted" data-wp-details-empty>
+    <p v-if="component === null" class="px-4 py-2 text-small leading-4 text-text-muted" data-wp-details-empty>
       Select a component to see its phases, memory, parent and children, and the queries it ran.
     </p>
 
     <template v-else>
       <!-- Who it is. -->
       <dl
-        class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 border-b border-border-subtle px-3 py-2 text-small"
+        class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 border-b border-border-subtle px-4 py-2 text-small"
         data-wp-component-facts
       >
         <dt class="text-text-muted">Component</dt>
@@ -136,12 +136,12 @@ function openQueries(): void {
 
       <!-- The phases, each named, on this component's own scale. -->
       <section class="border-b border-border-subtle" data-wp-component-phases>
-        <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3">
+        <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-4">
           <WpIcon name="timing" :size="13" class="shrink-0 text-kind-server" />
           <span class="text-body font-semibold text-text-primary">Phases</span>
         </div>
         <PhaseTable
-          class="px-3 pt-1"
+          class="px-4 pt-1"
           :timings="timings"
           :includes-children="children.length > 0"
           :queries="component?.queries"
@@ -150,7 +150,7 @@ function openQueries(): void {
 
       <!-- Its children, each with its own total: contained, never added. -->
       <section v-if="children.length > 0" class="border-b border-border-subtle" data-wp-component-children>
-        <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3">
+        <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-4">
           <WpIcon name="component" :size="13" class="shrink-0 text-text-muted" />
           <span class="text-body font-semibold text-text-primary">Children</span>
           <span class="text-micro text-text-muted">{{ children.length }} · inside its total</span>
@@ -159,7 +159,7 @@ function openQueries(): void {
           v-for="child in children"
           :key="child.id"
           type="button"
-          class="wp-focus grid h-6 w-full cursor-default grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-3 text-left text-small hover:bg-surface-hover"
+          class="wp-focus grid h-6 w-full cursor-default grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-4 text-left text-small hover:bg-surface-hover"
           :title="`Select ${child.name ?? 'component'}`"
           data-wp-component-jump
           @click="selectComponent(child.id)"
@@ -178,7 +178,7 @@ function openQueries(): void {
 
       <!-- Its queries, slowest first: a child's are the child's own. -->
       <section class="border-b border-border-subtle" data-wp-component-queries>
-        <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap">
+        <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-4 whitespace-nowrap">
           <WpIcon name="query" :size="13" class="shrink-0 text-kind-server" />
           <span class="text-body font-semibold text-text-primary">Queries</span>
           <span v-if="queryItems.length > 0" class="wp-truncate text-micro text-text-muted"
@@ -187,7 +187,7 @@ function openQueries(): void {
             phases</span
           >
         </div>
-        <p v-if="queryItems.length === 0" class="px-3 py-2 text-small text-text-muted">
+        <p v-if="queryItems.length === 0" class="px-4 py-2 text-small text-text-muted">
           No queries attributed to this component{{ children.length > 0 ? ' — its children\'s are their own' : '' }}.
         </p>
         <template v-else>
@@ -195,7 +195,7 @@ function openQueries(): void {
             v-for="item in queryItems.slice(0, QUERY_LINES)"
             :key="item.key"
             type="button"
-            class="wp-focus grid h-6 w-full cursor-default grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-x-2 px-3 text-left font-mono text-small hover:bg-surface-hover"
+            class="wp-focus grid h-6 w-full cursor-default grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-x-2 px-4 text-left font-mono text-small hover:bg-surface-hover"
             :title="item.row.sql ?? 'statement withheld'"
             data-wp-component-query
             @click="openQuery(item.key)"
@@ -210,7 +210,7 @@ function openQueries(): void {
           <button
             v-if="queryItems.length > QUERY_LINES"
             type="button"
-            class="wp-focus flex h-6 w-full cursor-default items-center px-3 text-left text-small text-text-link hover:underline"
+            class="wp-focus flex h-6 w-full cursor-default items-center px-4 text-left text-small text-text-link hover:underline"
             data-wp-component-queries-more
             @click="openQueries"
           >
@@ -221,7 +221,7 @@ function openQueries(): void {
 
       <p
         v-if="(component.validation?.length ?? 0) > 0"
-        class="border-b border-border-subtle px-3 py-2 text-small text-text-secondary"
+        class="border-b border-border-subtle px-4 py-2 text-small text-text-secondary"
       >
         {{ component.validation!.length }} validation
         {{ component.validation!.length === 1 ? 'entry' : 'entries' }} — shown in the Component detail.

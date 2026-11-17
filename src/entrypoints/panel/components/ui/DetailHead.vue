@@ -49,7 +49,7 @@ withDefaults(defineProps<{ eyebrow: string; icon?: IconName; facts?: DetailFact[
       </div>
       <div
         v-if="facts.length > 0"
-        class="mx-4 mb-3 grid grid-cols-[repeat(auto-fit,minmax(76px,1fr))] gap-y-2 border-y border-border-subtle py-2.5"
+        class="mx-4 mb-3 grid grid-cols-[repeat(auto-fit,minmax(62px,1fr))] gap-y-2 border-y border-border-subtle py-2.5"
         data-wp-detail-facts
       >
         <div

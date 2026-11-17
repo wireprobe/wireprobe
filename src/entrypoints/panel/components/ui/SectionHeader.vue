@@ -9,7 +9,7 @@ defineProps<{ title: string; meta?: string; masked?: boolean }>();
 
 <template>
   <div
-    class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-2.5"
+    class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-4"
   >
     <span class="text-body font-semibold text-text-primary">{{ title }}</span>
     <span v-if="meta" class="text-micro tabular-nums text-text-muted">{{ meta }}</span>

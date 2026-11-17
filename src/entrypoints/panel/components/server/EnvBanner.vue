@@ -11,7 +11,7 @@ defineProps<{ env: string }>();
 
 <template>
   <div
-    class="flex min-h-6.5 shrink-0 items-center gap-2 border-b border-status-warning-border bg-status-warning-bg px-3 py-1 text-small text-status-warning-text"
+    class="flex min-h-6.5 shrink-0 items-center gap-2 border-b border-status-warning-border bg-status-warning-bg px-4 py-1 text-small text-status-warning-text"
     role="status"
     data-wp-env-banner
   >

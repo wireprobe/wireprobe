@@ -38,12 +38,12 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
 </script>
 
 <template>
-  <p v-if="!companion" class="px-3 py-2 text-body text-text-muted" data-wp-no-companion-data>
+  <p v-if="!companion" class="px-4 py-2 text-body text-text-muted" data-wp-no-companion-data>
     no companion data for this request
   </p>
   <div v-else :ref="(el) => bind(el as Element | null)" class="flex min-h-0 flex-1" :class="railBeside ? '' : 'flex-col overflow-auto'" data-wp-request-server>
     <section class="min-w-0" :class="railBeside ? 'flex-1 overflow-auto' : 'shrink-0'">
-      <p v-if="components.length === 0" class="px-3 py-2 text-small text-text-muted">No components reported for this request.</p>
+      <p v-if="components.length === 0" class="px-4 py-2 text-small text-text-muted">No components reported for this request.</p>
       <article v-for="component in components" :key="component.id" class="border-b border-border-subtle">
         <ComponentHeading :name="component.name ?? null" :id="component.id" what="timing as the companion measured it">
           <template v-if="component.memory?.net_bytes !== undefined" #end>
@@ -52,10 +52,10 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
             <span class="font-mono text-small text-text-secondary">{{ signedBytes(component.memory.net_bytes) }}</span>
           </template>
         </ComponentHeading>
-        <div class="max-w-[480px] px-3 pt-1">
+        <div class="max-w-[480px] px-4 pt-1">
           <PhaseTable :timings="component.timings" :includes-children="hasChildren(component.id)" :queries="component.queries" />
         </div>
-        <div class="px-3 pb-2" data-wp-server-effects>
+        <div class="px-4 pb-2" data-wp-server-effects>
           <p v-if="(component.effects ?? []).length === 0" class="flex items-center gap-1.5 text-micro text-text-muted">
             <WpIcon name="job" :size="11" /><WpIcon name="mail" :size="11" /><WpIcon name="notify" :size="11" />Server effects · none — no jobs, mail or
             notifications reported.
@@ -74,12 +74,12 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
 
     <aside class="flex shrink-0 flex-col" :class="railBeside ? 'w-[340px] overflow-auto border-l border-border-subtle' : 'border-t border-border-subtle'" data-wp-query-summary>
       <!-- A region head, not a band: the band is a component heading and nothing else. -->
-      <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3" data-wp-query-summary-head>
+      <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-4" data-wp-query-summary-head>
         <WpIcon name="query" :size="12" class="text-kind-server" />
         <span class="text-body font-semibold text-text-primary">Queries</span>
         <span class="text-micro text-text-muted">summary · the full list lives in the Server tab</span>
       </div>
-      <div class="flex flex-col gap-2 px-3 py-2">
+      <div class="flex flex-col gap-2 px-4 py-2">
         <p v-if="queries" class="flex flex-wrap items-baseline gap-x-2">
           <span class="font-mono text-title font-semibold text-kind-server">{{ plural(queries.count, 'query', 'queries') }}</span>
           <span class="font-mono text-body text-text-secondary">{{ ms2(queries.timeMs) }} ms</span>

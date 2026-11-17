@@ -146,7 +146,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
     @keydown="onKeydown"
   >
     <div
-      class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap"
+      class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-4 whitespace-nowrap"
     >
       <WpIcon name="timing" :size="13" class="shrink-0 text-kind-server" />
       <span class="text-body font-semibold text-text-primary"
@@ -175,7 +175,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
 
     <p
       v-if="focusNote"
-      class="border-b border-border-subtle px-3 py-1.5 text-small leading-4 text-text-secondary"
+      class="border-b border-border-subtle px-4 py-1.5 text-small leading-4 text-text-secondary"
       data-wp-focus-note
     >
       {{ focusNote }}
@@ -183,7 +183,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
 
     <div
       v-if="!focus"
-      class="flex flex-col gap-[3px] border-b border-border-subtle px-3 pt-[5px] pb-1.5"
+      class="flex flex-col gap-[3px] border-b border-border-subtle px-4 pt-[5px] pb-1.5"
       data-wp-legend
     >
       <span class="flex flex-wrap gap-x-2.5 gap-y-0.5 text-micro text-text-secondary">
@@ -207,7 +207,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
       <span>{{ note.reason }}</span>
     </p>
 
-    <p v-if="count === 0" class="px-3 py-2 text-body text-text-secondary">
+    <p v-if="count === 0" class="px-4 py-2 text-body text-text-secondary">
       No components reported for this request.
     </p>
 
@@ -232,7 +232,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
             </button>
           </template>
         </ComponentHeading>
-        <div class="max-w-[440px] px-3 pt-1 pb-1.5">
+        <div class="max-w-[440px] px-4 pt-1 pb-1.5">
           <p v-if="row.includesChildren" class="text-micro text-text-muted">incl. children</p>
           <PhaseTable
             :timings="row.component.timings"
@@ -249,7 +249,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
 
     <template v-else>
       <div
-        class="grid items-center gap-x-2 border-b border-border-subtle px-3 text-micro text-text-muted"
+        class="grid items-center gap-x-2 border-b border-border-subtle px-4 text-micro text-text-muted"
         :class="[grid, small || rail ? 'min-h-5.5 py-1 leading-3' : 'h-5.5 whitespace-nowrap']"
       >
         <span>Component</span><span>Phases</span>
@@ -259,7 +259,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
 
       <template v-for="row in rows" :key="row.key">
         <div
-          class="grid min-h-6 items-center gap-x-2 px-3 text-small whitespace-nowrap"
+          class="grid min-h-6 items-center gap-x-2 px-4 text-small whitespace-nowrap"
           :class="[
             grid,
             isSelected(row)

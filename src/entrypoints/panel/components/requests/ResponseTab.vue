@@ -45,7 +45,7 @@ const sections = computed(() =>
 <template>
   <div class="min-h-0 flex-1 overflow-auto" data-wp-response>
     <!-- The request's own headers: content, not a heading — the blue bands below are components. -->
-    <div class="px-3 pt-2" data-wp-headers>
+    <div class="px-4 pt-2" data-wp-headers>
       <p class="flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="headers" :size="11" class="text-kind-html" />Request headers</p>
       <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
         <p v-if="headers.length === 0" class="text-text-muted">No headers retained.</p>
@@ -55,7 +55,7 @@ const sections = computed(() =>
         </p>
       </div>
     </div>
-    <div v-if="redirects.length > 0 || downloads.length > 0" class="flex flex-col gap-1 px-3 pt-2">
+    <div v-if="redirects.length > 0 || downloads.length > 0" class="flex flex-col gap-1 px-4 pt-2">
       <p v-for="(redirect, i) in redirects" :key="`r${i}`" class="flex items-center gap-1.5 rounded-control bg-surface-inset px-2 py-1 text-small text-text-secondary" data-wp-redirect>
         <WpIcon name="redirect" :size="12" class="text-kind-html" />A redirect was returned:
         <MaskGlyph v-if="masked" /><span v-else class="wp-truncate font-mono">{{ redirect.url }}</span>
@@ -69,7 +69,7 @@ const sections = computed(() =>
     </div>
 
     <div class="h-2" />
-    <p v-if="!success" class="px-3 py-2 text-small text-text-muted">{{ row.terminal ? 'the request failed — no response body' : 'no response yet' }}</p>
+    <p v-if="!success" class="px-4 py-2 text-small text-text-muted">{{ row.terminal ? 'the request failed — no response body' : 'no response yet' }}</p>
 
     <section v-for="(section, s) in sections" :key="`${row.requestId}-r${s}`" data-wp-response-component>
       <ComponentHeading :name="section.name" :id="section.entry.componentId ?? null" what="what came back">
@@ -78,7 +78,7 @@ const sections = computed(() =>
           <span class="font-mono text-micro text-text-muted">{{ bytes(section.total) }} HTML</span>
         </template>
       </ComponentHeading>
-      <div class="px-3 py-2">
+      <div class="px-4 py-2">
         <template v-if="section.excerpt">
           <p class="flex items-center gap-2">
             <span class="flex items-center gap-1.5 rounded-control bg-surface-inset px-2 py-[3px] text-micro text-text-secondary">

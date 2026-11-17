@@ -26,7 +26,7 @@ const collapsible = props.expanded !== undefined;
   <component
     :is="collapsible ? 'button' : 'div'"
     :type="collapsible ? 'button' : undefined"
-    class="flex h-6.5 w-full shrink-0 items-center gap-2 border-b border-border-subtle bg-surface-band px-3 text-left whitespace-nowrap"
+    class="flex h-6.5 w-full shrink-0 items-center gap-2 border-b border-border-subtle bg-surface-band px-4 text-left whitespace-nowrap"
     :class="collapsible ? 'wp-focus cursor-default' : ''"
     :aria-expanded="collapsible ? expanded : undefined"
     :disabled="collapsible ? disabled : undefined"
