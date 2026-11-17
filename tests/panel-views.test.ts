@@ -164,7 +164,7 @@ describe('Events view', () => {
 
   it('gives every event the event colour and its source only a glyph and a word (decision B)', async () => {
     const view = await render(EventsView, setup);
-    expect(view.target.querySelector('[data-wp-events-columns]')!.textContent).toMatch(/Event.*Source.*Origin.*Time/);
+    expect(view.target.querySelector('[data-wp-events-caption]')!.textContent).toContain('Latest events');
     const rows = [...view.target.querySelectorAll('[data-wp-row]')];
     expect(rows).toHaveLength(2);
     for (const row of rows) {
@@ -283,21 +283,20 @@ describe('Events view', () => {
     }
   });
 
-  it('shows the Origin column from 400 px of list, and leaves it to the detail below that', async () => {
+  it('keeps each event\'s origin on the row\'s second line at every width', async () => {
     const wide = await render(EventsView, setup);
-    expect(wide.target.querySelector('[data-wp-events-columns]')!.textContent).toContain('Origin');
     expect(wide.target.querySelector('[data-wp-row-origin]')).not.toBeNull();
     wide.unmount();
     const restore = withPaneWidth(320);
     try {
       const narrow = await render(EventsView, setup);
-      expect(narrow.target.querySelector('[data-wp-events-columns]')!.textContent).not.toContain('Origin');
-      expect(narrow.target.querySelector('[data-wp-row-origin]')).toBeNull();
+      expect(narrow.target.querySelector('[data-wp-row-origin]')).not.toBeNull();
       narrow.unmount();
     } finally {
       restore();
     }
   });
+
 
   it('reveals lifecycle rows once the toggle is on', async () => {
     const view = await render(EventsView, () => {

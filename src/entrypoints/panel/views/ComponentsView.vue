@@ -588,11 +588,11 @@ function callMethod(): void {
             aria-label="Custom method call"
             data-wp-call-column
           >
-            <div class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3">
+            <div class="flex h-8 shrink-0 items-center gap-2 border-b border-border-subtle px-4">
               <WpIcon name="call" :size="12" class="text-kind-client" />
               <span class="text-body font-semibold text-text-primary">Call a method</span>
             </div>
-            <div class="flex flex-col gap-1.5 px-3 py-2">
+            <div class="flex flex-col gap-1.5 px-4 py-3">
               <span class="flex min-w-0 items-end gap-1.5">
                 <TextInput
                   v-model="activeMethod"

@@ -32,6 +32,8 @@ import MaskTag from '../components/ui/MaskTag.vue';
 import SourceLabel from '../components/ui/SourceLabel.vue';
 import SearchField from '../components/ui/SearchField.vue';
 import SelectChip from '../components/ui/SelectChip.vue';
+import DetailHead from '../components/ui/DetailHead.vue';
+import ListItem from '../components/ui/ListItem.vue';
 import SplitPane from '../components/ui/SplitPane.vue';
 import WpButton from '../components/ui/WpButton.vue';
 import WpIcon from '../components/ui/WpIcon.vue';
@@ -120,9 +122,8 @@ function replay(): void {
 }
 
 /** Columns of the catalog: icon · event · source · origin · time. The origin joins from 400 px of list; below that it is in the detail. */
-const { width: listWidth, bind: bindList } = useContainerWidth();
-const showOrigin = computed(() => listWidth.value >= 400);
-const listGrid = computed(() => (showOrigin.value ? '14px minmax(0,1.2fr) 62px minmax(0,1fr) 48px' : '14px minmax(0,1fr) 62px 48px'));
+/** The detail head's eyebrow: what kind of event this is. */
+const EYEBROW = { server: 'Server-dispatched event', dom: 'DOM event', lifecycle: 'Lifecycle event' } as const;
 
 /** Filters that can empty a non-empty catalog. */
 const filtered = computed(
@@ -189,7 +190,7 @@ const payloadEntries = computed(() => {
     <!-- ---------------------------------------------------------------- -->
     <template #list>
       <!-- The toolbar row: the filter and the list's own controls. -->
-      <div class="flex h-8 shrink-0 items-center gap-2 px-2">
+      <div class="flex shrink-0 items-center gap-2 px-3 pt-3 pb-1">
         <SearchField
           v-model="ui.eventSearch"
           :placeholder="ui.prefs.maskValues ? 'Filter names (values masked)' : 'Filter events…'"
@@ -199,7 +200,7 @@ const payloadEntries = computed(() => {
         >
         <WpButton variant="ghost" @click="clear">Clear</WpButton>
       </div>
-      <div class="flex h-6.5 shrink-0 items-center gap-1.5 border-b border-border-subtle px-2 text-micro text-text-muted">
+      <div class="flex h-8 shrink-0 items-center gap-1.5 border-b border-border-subtle px-3 text-micro text-text-muted">
         <SelectChip
           label="Filter by source"
           width="w-24 min-w-0 shrink"
@@ -231,17 +232,12 @@ const payloadEntries = computed(() => {
         </span>
       </div>
 
-      <div :ref="(el) => bindList(el as Element | null)" class="flex min-h-0 flex-1 flex-col">
-        <!-- Columns, as every list in the panel. -->
-        <div
-          class="grid h-5.5 shrink-0 items-center gap-x-2 border-b border-border-subtle px-2 text-micro text-text-muted"
-          :style="{ gridTemplateColumns: listGrid }"
-          data-wp-events-columns
-        >
-          <span /><span>Event</span><span>Source</span><span v-if="showOrigin">Origin</span><span class="text-right">Time</span>
+      <div class="flex min-h-0 flex-1 flex-col">
+        <div class="flex shrink-0 items-center justify-between px-4 pt-2.5 pb-1.5 text-micro uppercase tracking-[0.06em] text-text-muted" data-wp-events-caption>
+          <span>Latest events</span><span class="tabular-nums">{{ rows.length }}</span>
         </div>
 
-        <div class="min-h-0 flex-1 overflow-auto" @keydown="nav.onKeydown">
+        <div class="min-h-0 flex-1 overflow-auto pb-2" @keydown="nav.onKeydown">
           <EmptyState
             v-if="rows.length === 0 && !filtered"
             icon="event"
@@ -250,32 +246,32 @@ const payloadEntries = computed(() => {
             link-label="Capture & privacy"
             :link-href="docsUrl('privacy')"
           />
-          <p v-else-if="rows.length === 0" class="px-2 py-3 text-body text-text-secondary" data-wp-events-no-match>
+          <p v-else-if="rows.length === 0" class="px-4 py-3 text-body text-text-secondary" data-wp-events-no-match>
             No event matches the filters.
           </p>
-          <button
+          <ListItem
             v-for="row in rows"
             :key="row.key"
-            type="button"
+            :active="row.key === ui.selectedEventKey"
             data-wp-row
             :tabindex="nav.tabIndex(row.key)"
-            class="wp-focus wp-transition grid h-6 w-full cursor-default items-center gap-x-2 px-2 text-left"
-            :style="{ gridTemplateColumns: listGrid }"
-            :class="
-              row.key === ui.selectedEventKey
-                ? 'bg-surface-selected shadow-[inset_2px_0_0_var(--color-accent)] hover:bg-surface-selected-hover'
-                : 'hover:bg-surface-hover'
-            "
             @click="ui.selectEvent(row.key)"
           >
-            <WpIcon name="event" :size="13" class="text-kind-event" />
-            <span class="wp-truncate font-mono text-small text-kind-event">{{ row.name }}</span>
-            <SourceLabel :provenance="row.provenance" />
-            <span v-if="showOrigin" class="wp-truncate text-micro text-text-muted" data-wp-row-origin>{{ row.origin ?? '' }}</span>
-            <span class="text-right text-micro tabular-nums whitespace-nowrap text-text-muted">{{
-              timestamp(row.ts, ui.prefs.timestampMode, now)
-            }}</span>
-          </button>
+            <template #title>
+              <span class="inline-flex min-w-0 items-center gap-1.5"
+                ><WpIcon name="event" :size="12" class="text-kind-event" /><span class="wp-truncate text-kind-event">{{ row.name }}</span></span
+              >
+            </template>
+            <template #aside>
+              <span class="text-micro text-text-muted">{{ timestamp(row.ts, ui.prefs.timestampMode, now) }}</span>
+            </template>
+            <template #meta>
+              <span data-wp-row-origin>{{ row.origin ?? 'no component' }}</span>
+            </template>
+            <template #meta-aside>
+              <SourceLabel :provenance="row.provenance" />
+            </template>
+          </ListItem>
         </div>
       </div>
     </template>
@@ -289,20 +285,21 @@ const payloadEntries = computed(() => {
         body="Pick an event to see where it came from, its captured payload, and whether it can be dispatched again."
       />
       <div v-else :ref="(el) => bindDetail(el as Element | null)" class="flex min-h-0 flex-1 flex-col">
-        <!-- The summary line: what the event is, its source, when. -->
-        <div
-          class="flex min-h-[34px] shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-border-subtle px-3 py-[7px]"
-          data-wp-event-summary
-        >
-          <span class="flex min-w-0 items-center gap-1.5 font-mono text-body font-semibold text-kind-event"
-            ><WpIcon name="event" :size="13" class="shrink-0" /><span class="wp-truncate">{{ selected.name }}</span></span
-          >
-          <CopyButton :value="selected.name" label="Copy event name" />
-          <SourceLabel :provenance="selected.provenance" long />
-          <span class="text-micro text-text-muted tabular-nums"
-            >{{ relativeTime(selected.ts, now) }} · <span class="font-mono">{{ absoluteTimeMs(selected.ts) }}</span></span
-          >
-        </div>
+        <!-- The head: what kind of event, its name, its source, when. -->
+        <DetailHead :eyebrow="EYEBROW[selected.provenance]" icon="event" data-wp-event-summary>
+          <template #title><span class="text-kind-event">{{ selected.name }}</span></template>
+          <template #badges>
+            <CopyButton :value="selected.name" label="Copy event name" />
+          </template>
+          <template #eyebrow-end>
+            <span class="text-micro tabular-nums"
+              >{{ relativeTime(selected.ts, now) }} · <span class="font-mono">{{ absoluteTimeMs(selected.ts) }}</span></span
+            >
+          </template>
+          <template #sub>
+            <SourceLabel :provenance="selected.provenance" long />
+          </template>
+        </DetailHead>
 
         <!-- The component the event belongs to, on the shared heading. A
              server-driven event names the commit whose response dispatched it;
@@ -356,7 +353,7 @@ const payloadEntries = computed(() => {
              as one instead of squeezing the payload under the action. -->
         <div class="flex min-h-0 flex-1" :class="columnBeside ? '' : 'flex-col overflow-auto'">
           <!-- The payload: a label over a value box holding the tree. -->
-          <section class="min-w-0 flex-1 px-3 py-2" :class="columnBeside ? 'min-h-0 overflow-auto' : 'min-h-[96px] shrink-0 basis-auto'" data-wp-event-payload>
+          <section class="min-w-0 flex-1 px-4 py-3" :class="columnBeside ? 'min-h-0 overflow-auto' : 'min-h-[96px] shrink-0 basis-auto'" data-wp-event-payload>
             <!-- Where this event leads: the request that carried its commit
                  where the runtime linked them, the commit in the Timeline, the
                  component in Components. -->
@@ -408,7 +405,7 @@ const payloadEntries = computed(() => {
               <MaskTag v-if="ui.prefs.maskValues" />
               <span>· bounded capture — values may be stubbed</span>
             </p>
-            <div class="mt-1 rounded-control bg-surface-inset py-1 pl-1">
+            <div class="mt-1.5 rounded-card border border-border-subtle bg-surface-inset py-1.5 pl-1">
               <p v-if="payloadEntries.length === 0" class="px-1.5 py-1 text-small text-text-secondary">
                 This event carried no payload.
               </p>
@@ -437,11 +434,11 @@ const payloadEntries = computed(() => {
             aria-label="Dispatch again"
             data-wp-dispatch-column
           >
-            <div class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3">
+            <div class="flex h-8 shrink-0 items-center gap-2 border-b border-border-subtle px-4">
               <WpIcon name="event" :size="12" class="text-kind-event" />
               <span class="text-body font-semibold text-text-primary">Dispatch again</span>
             </div>
-            <div class="flex flex-col items-start gap-2 px-3 py-2">
+            <div class="flex flex-col items-start gap-2 px-4 py-3">
               <WpButton
                 variant="primary"
                 :disabled="!selected.replay.replayable || !canDispatch"
