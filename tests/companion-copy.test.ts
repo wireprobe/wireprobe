@@ -157,7 +157,7 @@ describe('companion copy — exact wording', () => {
 describe('tier language (M8 §1e) — strings, comments and docs alike', () => {
   const files = [...walk(join(ROOT, 'src'), /\.(ts|vue|css|json|html)$/), ...walk(join(ROOT, 'docs'), /\.md$/)];
   // The companion is a public package: its repository may be named, and the
-  // locked Server tab links to it. No other repository of the organization
+  // waiting Server tab links to it. No other repository of the organization
   // may be named: only the extension's and the companion's. (`@wireprobe/…`
   // is a package scope, not a repository.)
   const banned =

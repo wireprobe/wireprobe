@@ -2,8 +2,8 @@
 /**
  * The Server tab (M6.3 §1, outcome A — "Columns"; M6.6 outcome FB inside that frame).
  *
- * Locked until this document carries a companion payload — the first gated
- * tab, gated by a store getter on data presence. Unlocked, it is a
+ * Waiting until this document carries a companion payload — a store getter
+ * on data presence decides, and nothing is withheld. With data it is a
  * master-detail over the document's payloads: newest first, following the
  * newest until one is picked, then staying (ADR-0008). A full page load
  * clears the list with the observed state; a `wire:navigate` swap does not.
@@ -13,7 +13,7 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import SplitPane from '../components/ui/SplitPane.vue';
 import ServerDetail from '../components/server/ServerDetail.vue';
 import ServerList from '../components/server/ServerList.vue';
-import ServerLocked from '../components/server/ServerLocked.vue';
+import ServerWaiting from '../components/server/ServerWaiting.vue';
 import { useListNav } from '../components/ui/use-list-nav';
 import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
@@ -74,7 +74,7 @@ const nav = useListNav({
 </script>
 
 <template>
-  <ServerLocked v-if="!mirror.companionObserved" />
+  <ServerWaiting v-if="!mirror.companionObserved" />
   <SplitPane
     v-else
     label="Server"

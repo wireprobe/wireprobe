@@ -332,7 +332,7 @@ const rows = computed(() => [
             :value="note.code"
             :note="note.reason"
           />
-          <!-- Not observed: the same possibilities the locked tab lists, and the
+          <!-- Not observed: the same possibilities the waiting Server tab lists, and the
                one command that can tell them apart. Never a diagnosis. -->
           <div v-if="!mirror.companionObserved" class="py-1.5" data-wp-not-observed-causes>
             <p class="text-small text-text-secondary">Possible causes:</p>

@@ -278,28 +278,31 @@ test('with no companion anywhere, the panel shows no server data and says so', a
 
 const serverTab = (panel: Page) => panel.locator('[data-wp-tab="server"]');
 
-test('the Server tab is locked without a payload and unlocks on the first one', async () => {
+test('the Server tab waits without a payload and fills in on the first one', async () => {
   const fixtures: CompanionFixtures = {};
   const { context, page } = await launch(fixtures);
   try {
     await page.goto(`${DEMO_URL}/harbor`);
     const panel = await openPanel(context);
-    await expect(serverTab(panel).locator('[data-wp-tab-locked]')).toBeVisible();
+    await expect(serverTab(panel)).toHaveAttribute('data-wp-tab-waiting', '');
+    // Dimmed, and no count: a 0 would read as "looked, found none".
+    await expect(serverTab(panel)).toHaveText(/^\s*Server\s*$/);
     await serverTab(panel).click();
-    const locked = panel.locator('[data-wp-server-locked]');
-    await expect(locked).toContainText('No companion response observed on this page');
-    await expect(locked).toContainText('php artisan wireprobe:status');
-    await expect(locked).not.toContainText('not installed');
-    const links = locked.locator('[data-wp-companion-links] a');
+    const waiting = panel.locator('[data-wp-server-waiting]');
+    await expect(waiting).toContainText('No companion response observed on this page');
+    await expect(waiting).toContainText('php artisan wireprobe:status');
+    await expect(waiting).not.toContainText('not installed');
+    await expect(waiting).not.toContainText('locked');
+    const links = waiting.locator('[data-wp-companion-links] a');
     await expect(links).toHaveCount(2);
     await expect(links.nth(0)).toHaveAttribute('href', 'https://github.com/wireprobe/companion');
     await expect(links.nth(1)).toHaveAttribute('href', 'https://wireprobe.dev');
 
-    // The first update that carries a payload unlocks it, in place.
+    // The first update that carries a payload fills it in, in place.
     fixtures.update = fixture(`valid/${MAJOR}-update.json`);
     await page.getByRole('button', { name: 'count cargo' }).click();
-    await expect(panel.locator('[data-wp-server-locked]')).toHaveCount(0);
-    await expect(serverTab(panel).locator('[data-wp-tab-locked]')).toHaveCount(0);
+    await expect(panel.locator('[data-wp-server-waiting]')).toHaveCount(0);
+    await expect(serverTab(panel)).not.toHaveAttribute('data-wp-tab-waiting');
     await expect(panel.locator('[data-wp-server-list] [data-wp-row]')).toHaveCount(1);
     await expect(panel.locator('[data-wp-queries]')).toContainText('N+1 suspected');
   } finally {

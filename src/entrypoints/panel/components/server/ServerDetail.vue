@@ -12,7 +12,7 @@
  * - Effects: the jobs, mail and notifications the request dispatched — a tab
  *   of its own since M6.5 (the user's call), not a section under Performance.
  *
- * Also rendered, inert, as the locked tab's illustration.
+ * Also rendered, inert, as the waiting tab's illustration.
  */
 import { computed } from 'vue';
 import type { CompanionPayload } from '../../../../protocol';

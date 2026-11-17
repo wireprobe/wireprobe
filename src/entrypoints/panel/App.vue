@@ -84,7 +84,7 @@ const showCount = (id: PanelTab): boolean =>
   ui.activeTab === id ? !steps.value.noActiveCount : !steps.value.inactiveIconOnly;
 /** A tab's name for its tooltip and accessible name when only its icon shows. */
 const tabName = (id: PanelTab, label: string): string =>
-  isLocked(id) ? `${label}, locked` : counts.value[id] > 0 ? `${label}, ${counts.value[id]}` : label;
+  isWaiting(id) ? `${label}, no data yet` : counts.value[id] > 0 ? `${label}, ${counts.value[id]}` : label;
 
 // --- connection presentation ----------------------------------------------
 
@@ -169,9 +169,10 @@ const counts = computed<Record<PanelTab, number>>(() => ({
   diagnostics: connection.lifecycle.length,
 }));
 
-/** The first gated tab: locked until a companion payload is observed in this
- * document. A presence check on data, never a license check. */
-const isLocked = (tab: PanelTab): boolean => tab === 'server' && !mirror.companionObserved;
+/** The Server tab has nothing to show until a companion payload is observed
+ * in this document: it is dimmed and carries no count, like a sub-tab that is
+ * waiting. A presence check on data — nothing is withheld. */
+const isWaiting = (tab: PanelTab): boolean => tab === 'server' && !mirror.companionObserved;
 
 // A narrow header scrolls its tabs; the active one is always kept in view,
 // or a tab chosen from elsewhere would be selected off-screen.
@@ -385,28 +386,22 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
               iconTab(tab.id) && steps.inactiveIconOnly ? 'px-1.5' : 'px-2',
               ui.activeTab === tab.id
                 ? 'text-accent-text shadow-[inset_0_-2px_0_var(--color-accent)]'
-                : tab.id === 'diagnostics'
+                : tab.id === 'diagnostics' || isWaiting(tab.id)
                   ? 'text-text-muted hover:text-text-secondary'
                   : 'text-text-secondary hover:text-text-primary',
             ]"
             :aria-current="ui.activeTab === tab.id ? 'page' : undefined"
             :title="iconTab(tab.id) ? tabName(tab.id, tab.label) : undefined"
             :data-wp-tab="tab.id"
+            :data-wp-tab-waiting="isWaiting(tab.id) ? '' : undefined"
             @click="ui.setTab(tab.id)"
           >
             <WpIcon :name="TAB_ICON[tab.id]" :size="13" />
             <!-- Icon-only, the label stays as the button's text for readers and tests. -->
             <span :class="iconTab(tab.id) ? 'sr-only' : ''">{{ tab.label }}</span>
-            <!-- Locked: the lock replaces the count, or sits beside the icon. -->
-            <WpIcon
-              v-if="isLocked(tab.id)"
-              name="lock"
-              :size="iconTab(tab.id) ? 9 : 11"
-              :class="ui.activeTab === tab.id ? 'text-accent-text' : 'text-text-muted'"
-              data-wp-tab-locked
-            />
+            <!-- Waiting for data: no count, where 0 would read as "looked, found none". -->
             <CountBadge
-              v-else-if="showCount(tab.id)"
+              v-if="!isWaiting(tab.id) && showCount(tab.id)"
               :count="counts[tab.id]"
               :active="ui.activeTab === tab.id"
             />

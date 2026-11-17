@@ -1,10 +1,12 @@
 <script setup lang="ts">
 /**
- * The locked Server tab (M6.3 §1, outcome A): teaser and troubleshooting at
- * once. It describes what the tab shows and sells nothing; it says "not
- * observed on this page" — never "not installed", which the extension cannot
- * know — and offers the causes as possibilities, naming the one command that
- * can tell them apart. A PRESENCE check on data, never a license check.
+ * The Server tab before any companion data (M6.3 §1, outcome A): teaser and
+ * troubleshooting at once. Nothing is withheld, so nothing here says
+ * "locked": the tab is waiting for data, and says so. It describes what the
+ * tab shows and sells nothing; it says "not observed on this page" — never
+ * "not installed", which the extension cannot know — and offers the causes
+ * as possibilities, naming the one command that can tell them apart. A
+ * PRESENCE check on data, never a license check.
  *
  * It also says where the companion comes from: a free, open-source package,
  * with a link to its repository and one to the project's site. The links
@@ -75,7 +77,7 @@ const scale = computed(() =>
     :ref="(el) => bindRoot(el as Element | null)"
     class="flex min-h-0 flex-1 overflow-auto bg-surface-panel"
     :class="split ? '' : 'flex-col'"
-    data-wp-server-locked
+    data-wp-server-waiting
   >
     <div
       class="flex shrink-0 flex-col"
@@ -84,14 +86,8 @@ const scale = computed(() =>
         short ? 'gap-[7px]' : 'gap-2.5',
       ]"
     >
-      <p class="flex items-center gap-2">
-        <span
-          class="inline-flex h-4.5 shrink-0 items-center gap-1 rounded-control border border-status-neutral-border bg-status-neutral-bg px-1.5 text-micro text-status-neutral-text"
-          ><WpIcon name="lock" :size="10" />locked</span
-        >
-        <span class="font-semibold text-text-primary" :class="short ? 'text-body' : 'text-title'"
-          >No companion response observed on this page</span
-        >
+      <p class="font-semibold text-text-primary" :class="short ? 'text-body' : 'text-title'">
+        No companion response observed on this page
       </p>
       <p v-if="short" class="text-small leading-4 text-text-secondary">
         This tab shows each request's queries, component timings and effects when the optional
@@ -165,7 +161,7 @@ const scale = computed(() =>
         <CopyButton :value="STATUS_COMMAND" label="Copy command" />
       </p>
       <p v-if="!short && !split && !narrow" class="text-small text-text-muted">
-        This tab unlocks on the first page load or Livewire request whose response carries
+        This tab fills in on the first page load or Livewire request whose response carries
         companion data.
       </p>
       <button

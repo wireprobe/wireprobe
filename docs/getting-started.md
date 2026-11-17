@@ -30,7 +30,7 @@ Open your browser DevTools (`F12`) on a Livewire page and select the
   [Timeline](timeline.md) for the differences between v3 and v4.
 - **Requests** — Livewire HTTP requests, payload and response sizes, captured
   data, and per-request state changes.
-- **Server** — locked until a response on the page carries data from the
+- **Server** — empty until a response on the page carries data from the
   optional [Wireprobe companion package](https://github.com/wireprobe/companion),
   which is free and open source; the tab itself says what it would show,
   where to get the package and what to check.

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-/** The Server tab (M6.3 §1, outcome A): locked, then a master-detail over
+/** The Server tab (M6.3 §1, outcome A): waiting, then a master-detail over
  * the document's payloads; every block renders what the payload says. */
 
 import { readFileSync } from 'node:fs';
@@ -51,7 +51,7 @@ const withEnv = (data: CompanionPayload, env: string): CompanionPayload => ({
   app: { ...data.app, env },
 });
 
-describe('Server tab — locked', () => {
+describe('Server tab — waiting for data', () => {
   it('says not observed, lists causes as possibilities, names the command, and sells nothing', async () => {
     const view = await render(ServerView, [], false);
     const text = view.text();
@@ -60,7 +60,7 @@ describe('Server tab — locked', () => {
     expect(text).toContain('viewWireprobe');
     expect(text).toContain('php artisan wireprobe:status');
     expect(text).toContain("illustration · not this page's data");
-    for (const banned of ['not installed', 'not detected', 'Pro', 'paid', 'license', 'buy']) {
+    for (const banned of ['not installed', 'not detected', 'Pro', 'paid', 'license', 'buy', 'locked', 'unlock']) {
       expect(text).not.toContain(banned);
     }
     view.unmount();

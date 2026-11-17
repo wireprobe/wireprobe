@@ -288,7 +288,7 @@ export function bindingsWithheldText(row: CompanionQueryRow): string | null {
 
 /**
  * Why no companion response may have been observed — possibilities, never a
- * diagnosis: the extension cannot tell them apart. The locked Server tab and
+ * diagnosis: the extension cannot tell them apart. The waiting Server tab and
  * Diagnostics show the same list. `code` parts render as code.
  */
 export const NOT_OBSERVED_CAUSES: readonly (readonly (string | { code: string })[])[] = [
