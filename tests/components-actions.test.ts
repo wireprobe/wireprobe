@@ -8,7 +8,8 @@ import { panel } from '../src/entrypoints/panel/port';
 import { useConnectionStore } from '../src/entrypoints/panel/stores/connection';
 import { useMirrorStore } from '../src/entrypoints/panel/stores/mirror';
 import { useUiStore } from '../src/entrypoints/panel/stores/ui';
-import type { ComponentSnapshot } from '../src/protocol';
+import { cmdCall, cmdResult, type ComponentSnapshot } from '../src/protocol';
+import { useCommandsStore } from '../src/entrypoints/panel/stores/commands';
 
 const snapshot = (id: string, name: string, order: number): ComponentSnapshot => ({
   id,
@@ -55,6 +56,26 @@ function type(target: HTMLElement, name: string, value: string): void {
 }
 
 describe('Components per-component actions', () => {
+  it('keeps refresh and call outcomes visible when method inputs are collapsed', async () => {
+    const rendered = await render();
+    const commands = useCommandsStore();
+    commands.register(cmdCall('refresh', 'counter-1', '$refresh', []));
+    commands.register(cmdCall('save', 'counter-1', 'save', []));
+    await nextTick();
+    const disclosure = rendered.target.querySelector<HTMLDetailsElement>('[data-wp-call-column]')!;
+    const outcome = rendered.target.querySelector('[data-wp-call-outcome]')!;
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.contains(outcome)).toBe(false);
+    expect(outcome.textContent).toContain('refreshing…');
+    expect(outcome.textContent).toContain('calling…');
+    commands.resolve(cmdResult('refresh', false, undefined, 'Refresh refused').data);
+    commands.timeout('save');
+    await nextTick();
+    expect(outcome.textContent).toContain('Refresh refused');
+    expect(outcome.textContent).toContain('unconfirmed');
+    rendered.unmount();
+  });
+
   it('keeps method and parameter drafts distinct for each component', async () => {
     const rendered = await render();
 

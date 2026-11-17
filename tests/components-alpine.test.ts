@@ -258,12 +258,14 @@ describe('Components detail — the panel-wide frame (M6.6)', () => {
     without.unmount();
   });
 
-  it('keeps Call a method in the right column, beside whichever view is open', async () => {
+  it('keeps Call a method collapsed below whichever view is open', async () => {
     for (const tab of ['state', 'alpine'] as const) {
       const rendered = await render(snapshot(), tab);
       const column = rendered.target.querySelector('[data-wp-call-column]')!;
       expect(column.textContent).toContain('Call a method');
-      expect(column.className).toContain('border-l');
+      expect(column.tagName).toBe('DETAILS');
+      expect(column.hasAttribute('open')).toBe(false);
+      expect(column.querySelector('summary')?.textContent).toContain('Call a method');
       expect(rendered.buttons().some((b) => b.textContent?.trim() === 'Call')).toBe(true);
       rendered.unmount();
     }

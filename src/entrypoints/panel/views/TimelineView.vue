@@ -300,7 +300,7 @@ const rowTime = (row: TimelineRow): number | null => {
           <!-- Three fixed columns (time · content · duration). The content opens
                with the row's kind icon; what follows is the row's own. -->
           <div
-            class="wp-focus wp-transition grid h-8 cursor-default grid-cols-[64px_minmax(0,1fr)_76px] items-center gap-3 px-4"
+            class="wp-reading wp-focus wp-transition grid min-h-11 cursor-default grid-cols-[64px_minmax(0,1fr)_76px] items-center gap-3 px-4 py-2"
             :class="isSelected(timelineRowKey(row)!) ? SELECTED : 'hover:bg-surface-hover'"
             role="button"
             :tabindex="nav.tabIndex(timelineRowKey(row)!)"
@@ -314,7 +314,7 @@ const rowTime = (row: TimelineRow): number | null => {
               timestamp(rowTime(row), ui.prefs.timestampMode, now)
             }}</span>
 
-            <span class="flex min-w-0 items-center gap-2">
+            <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <template v-if="row.kind === 'commit'">
                 <WpIcon name="commit" :size="12" class="text-text-muted" />
                 <StatusChip :tone="row.status" :compact="narrow" />

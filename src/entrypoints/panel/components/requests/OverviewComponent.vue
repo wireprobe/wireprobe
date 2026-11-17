@@ -201,43 +201,43 @@ const narrow = computed(() => width.value > 0 && width.value < 560);
     </div>
 
     <!-- The two payloads, side by side when there is room. -->
-    <div class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-x-4 px-4 py-2">
-      <section data-wp-sent>
-        <p class="flex h-5.5 items-center gap-1.5 border-b border-border-subtle text-body font-semibold text-text-primary" data-wp-payload-head>
-          <WpIcon name="exchange" :size="12" class="text-kind-client" />Request payload
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 px-4 py-5">
+      <section class="wp-payload-group min-w-0 rounded-card bg-surface-raised p-4" data-wp-sent>
+        <p class="flex h-5.5 items-center gap-1.5 text-emphasis font-semibold text-text-primary" data-wp-payload-head>
+          <WpIcon name="exchange" :size="12" class="text-kind-client" />Sent
         </p>
-        <p class="mt-1.5 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="update" :size="11" class="text-kind-client" />Updates</p>
-        <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
-          <p v-if="updates.length === 0" class="text-text-muted">—</p>
-          <p v-for="(update, i) in updates" :key="i" class="wp-truncate" data-wp-update-line>
+        <p class="mt-4 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="update" :size="11" class="text-kind-client" />Updates</p>
+        <div class="mt-2 font-mono text-emphasis">
+          <p v-if="updates.length === 0" class="font-ui text-small text-text-muted">No property updates sent.</p>
+          <p v-for="(update, i) in updates" :key="i" class="whitespace-pre-wrap [overflow-wrap:anywhere]" data-wp-update-line>
             <span class="text-value-prop">{{ update.path }}</span><span class="text-text-muted">{{ ' = ' }}</span
             ><span :class="VALUE_TONE[update.type]"><MaskedText :text="update.value" :masked="masked" /></span>
           </p>
         </div>
-        <p class="mt-1.5 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="call" :size="11" class="text-kind-client" />Calls</p>
-        <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
-          <p v-if="calls.length === 0" class="text-text-muted">—</p>
-          <p v-for="(call, i) in calls" :key="i" class="flex items-center gap-1 wp-truncate" :class="call.event ? 'text-kind-event' : 'text-kind-client'" data-wp-call-line>
+        <p class="mt-4 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="call" :size="11" class="text-kind-client" />Calls</p>
+        <div class="mt-2 font-mono text-emphasis">
+          <p v-if="calls.length === 0" class="font-ui text-small text-text-muted">No method calls sent.</p>
+          <p v-for="(call, i) in calls" :key="i" class="flex items-center gap-1 whitespace-pre-wrap [overflow-wrap:anywhere]" :class="call.event ? 'text-kind-event' : 'text-kind-client'" data-wp-call-line>
             <WpIcon v-if="call.event" name="event" :size="11" class="shrink-0" /><MaskedText :text="call.text" :masked="masked" />
           </p>
         </div>
       </section>
-      <section data-wp-returned>
-        <p class="flex h-5.5 items-center gap-1.5 border-b border-border-subtle text-body font-semibold text-text-primary" data-wp-payload-head>
-          <WpIcon name="server" :size="12" class="text-kind-server" />Response payload
+      <section class="wp-payload-group min-w-0 rounded-card bg-surface-raised p-4" data-wp-returned>
+        <p class="flex h-5.5 items-center gap-1.5 text-emphasis font-semibold text-text-primary" data-wp-payload-head>
+          <WpIcon name="server" :size="12" class="text-kind-server" />Returned
         </p>
         <template v-if="row.terminal?.type === 'request:success'">
-          <p class="mt-1.5 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="event" :size="11" class="text-kind-event" />Dispatched events</p>
-          <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
-            <p v-if="events.length === 0" class="text-text-muted">—</p>
-            <p v-for="(event, i) in events" :key="i" class="wp-truncate text-text-secondary" data-wp-dispatched-line>
+          <p class="mt-4 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="event" :size="11" class="text-kind-event" />Dispatched events</p>
+          <div class="mt-2 font-mono text-emphasis">
+            <p v-if="events.length === 0" class="font-ui text-small text-text-muted">No events dispatched.</p>
+            <p v-for="(event, i) in events" :key="i" class="whitespace-pre-wrap [overflow-wrap:anywhere] text-text-secondary" data-wp-dispatched-line>
               <span class="text-kind-event">{{ event.name }}</span
               ><template v-if="event.params !== null">{{ ' ' }}<MaskedText :text="event.params" :masked="masked" /></template>
             </p>
           </div>
-          <p class="mt-1.5 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="server" :size="11" class="text-kind-server" />Livewire effects</p>
-          <div class="mt-1 rounded-control bg-surface-inset py-1 pl-1">
-            <p v-if="effects.length === 0 && htmlBytes === null" class="px-1 font-mono text-micro text-text-muted">—</p>
+          <p class="mt-4 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="server" :size="11" class="text-kind-server" />Livewire effects</p>
+          <div class="mt-2">
+            <p v-if="effects.length === 0 && htmlBytes === null" class="px-1 text-small text-text-muted">No Livewire effects returned.</p>
             <StateNode
               v-for="effect in effects"
               :key="`${effect.slot}-${effect.key}`"

@@ -56,9 +56,6 @@ const { width: detailWidth, bind: bindDetail } = useContainerWidth();
 /** Below this the heading's actions take a row of their own under it, words kept. */
 const ACTIONS_ROW_BELOW = 760;
 const actionsBelow = computed(() => detailWidth.value < ACTIONS_ROW_BELOW);
-/** The right column (Call a method) sits beside the regions from this width; under them below it. */
-const COLUMN_BESIDE = 760;
-const columnBeside = computed(() => detailWidth.value >= COLUMN_BESIDE);
 /** A docked-side detail: "live on this page" gives the heading to the name and the id. */
 const narrowDetail = computed(() => detailWidth.value < 600);
 
@@ -421,7 +418,7 @@ function callMethod(): void {
         title="Select a component"
         body="Pick a component on the left to inspect its live state, call its methods, and highlight it on the page."
       />
-      <div v-else :ref="(el) => bindDetail(el as Element | null)" class="flex min-h-0 flex-1 flex-col">
+      <div v-else :ref="(el) => bindDetail(el as Element | null)" class="wp-reading flex min-h-0 flex-1 flex-col">
         <!-- The detail head: what it is, its name, its full id and root
              element. This tab is the full id's home. The four actions sit at
              the right of the name; when the detail is too narrow for them they
@@ -556,10 +553,9 @@ function callMethod(): void {
           @update:model-value="ui.setComponentDetailTab($event)"
         />
 
-        <!-- Stacked, the region keeps a floor: a short pane scrolls the two as
-             one instead of squeezing the region under the call form. -->
-        <div class="flex min-h-0 flex-1" :class="columnBeside ? '' : 'flex-col overflow-auto'">
-          <section v-if="detailTab === 'state'" class="flex min-w-0 flex-1 flex-col" :class="columnBeside ? 'min-h-0' : 'min-h-[132px]'" role="tabpanel">
+        <!-- State and method controls share a single reading scroll. -->
+        <div class="wp-component-content flex min-h-0 flex-1 flex-col overflow-auto">
+          <section v-if="detailTab === 'state'" class="flex min-h-[132px] min-w-0 shrink-0 flex-col" role="tabpanel">
             <ComponentState :component="selected" :uncommitted="uncommitted">
               <template #toolbar-end>
                 <span class="mx-0.5 h-4 w-px bg-border-subtle" />
@@ -571,27 +567,24 @@ function callMethod(): void {
               </template>
             </ComponentState>
           </section>
-          <section v-else class="flex min-w-0 flex-1 flex-col" :class="columnBeside ? 'min-h-0' : 'min-h-[132px]'" role="tabpanel">
+          <section v-else class="flex min-h-[132px] min-w-0 shrink-0 flex-col" role="tabpanel">
             <AlpineScopes v-if="selected.alpine && selected.alpine.count > 0" :component-id="selected.id" :forest="selected.alpine" />
             <p v-else class="px-3 py-2.5 text-body text-text-secondary" data-wp-no-alpine>
               No x-data scopes inside this component.
             </p>
           </section>
 
-          <!-- Call a method: the right column, beside the state the call
-               changes; under it in a narrow detail. Its outcome lines sit under
-               the inputs. -->
-          <aside
-            class="flex shrink-0 flex-col"
-            :class="columnBeside ? 'w-[340px] overflow-auto border-l border-border-subtle' : 'border-t border-border-subtle'"
+          <!-- Method inputs stay available below the state without reserving a column. -->
+          <details
+            class="wp-method-disclosure shrink-0 border-t border-border-subtle"
             role="group"
             aria-label="Custom method call"
             data-wp-call-column
           >
-            <div class="flex h-8 shrink-0 items-center gap-2 border-b border-border-subtle px-4">
+            <summary class="wp-focus cursor-default px-4 py-3 text-emphasis font-semibold">
               <WpIcon name="call" :size="12" class="text-kind-client" />
               <span class="text-body font-semibold text-text-primary">Call a method</span>
-            </div>
+            </summary>
             <div class="flex flex-col gap-1.5 px-4 py-3">
               <span class="flex min-w-0 items-end gap-1.5">
                 <TextInput
@@ -613,41 +606,41 @@ function callMethod(): void {
                 <WpButton variant="primary" :disabled="!canDispatch" @click="callMethod">Call</WpButton>
               </span>
               <p class="text-micro text-text-muted">Params: a JSON array — one entry per argument.</p>
-              <div class="flex flex-col gap-0.5 empty:hidden" data-wp-call-outcome>
-                <p v-if="activeCallError" class="flex items-center gap-1 text-micro text-status-error-text">
-                  <WpIcon name="x" :size="10" />{{ activeCallError }}
-                </p>
-                <p
-                  v-else-if="latestCustomCall?.status === 'pending'"
-                  class="flex items-center gap-1 text-micro italic text-text-muted"
-                >
-                  <WpIcon name="clock" :size="10" class="text-status-pending-text" />calling…
-                </p>
-                <p v-else-if="latestCustomCall?.status === 'error'" class="flex items-center gap-1 text-micro text-status-error-text">
-                  <WpIcon name="x" :size="10" />{{ latestCustomCall.error }}
-                </p>
-                <p
-                  v-else-if="latestCustomCall?.status === 'indeterminate'"
-                  class="flex items-center gap-1 text-micro text-text-muted"
-                >
-                  <WpIcon name="quest" :size="10" class="text-status-neutral-text" />unconfirmed — the call may not
-                  have run
-                </p>
-                <p v-if="latestRefresh?.status === 'pending'" class="flex items-center gap-1 text-micro italic text-text-muted">
-                  <WpIcon name="clock" :size="10" class="text-status-pending-text" />refreshing…
-                </p>
-                <p v-else-if="latestRefresh?.status === 'error'" class="flex items-center gap-1 text-micro text-status-error-text">
-                  <WpIcon name="x" :size="10" />{{ latestRefresh.error }}
-                </p>
-                <p
-                  v-else-if="latestRefresh?.status === 'indeterminate'"
-                  class="flex items-center gap-1 text-micro text-text-muted"
-                >
-                  <WpIcon name="quest" :size="10" class="text-status-neutral-text" />refresh unconfirmed
-                </p>
-              </div>
             </div>
-          </aside>
+          </details>
+          <div class="flex flex-col gap-1 px-4 py-2 empty:hidden" data-wp-call-outcome>
+            <p v-if="activeCallError" class="flex items-center gap-1 text-micro text-status-error-text">
+              <WpIcon name="x" :size="10" />{{ activeCallError }}
+            </p>
+            <p
+              v-else-if="latestCustomCall?.status === 'pending'"
+              class="flex items-center gap-1 text-micro italic text-text-muted"
+            >
+              <WpIcon name="clock" :size="10" class="text-status-pending-text" />calling…
+            </p>
+            <p v-else-if="latestCustomCall?.status === 'error'" class="flex items-center gap-1 text-micro text-status-error-text">
+              <WpIcon name="x" :size="10" />{{ latestCustomCall.error }}
+            </p>
+            <p
+              v-else-if="latestCustomCall?.status === 'indeterminate'"
+              class="flex items-center gap-1 text-micro text-text-muted"
+            >
+              <WpIcon name="quest" :size="10" class="text-status-neutral-text" />unconfirmed — the call may not
+              have run
+            </p>
+            <p v-if="latestRefresh?.status === 'pending'" class="flex items-center gap-1 text-micro italic text-text-muted">
+              <WpIcon name="clock" :size="10" class="text-status-pending-text" />refreshing…
+            </p>
+            <p v-else-if="latestRefresh?.status === 'error'" class="flex items-center gap-1 text-micro text-status-error-text">
+              <WpIcon name="x" :size="10" />{{ latestRefresh.error }}
+            </p>
+            <p
+              v-else-if="latestRefresh?.status === 'indeterminate'"
+              class="flex items-center gap-1 text-micro text-text-muted"
+            >
+              <WpIcon name="quest" :size="10" class="text-status-neutral-text" />refresh unconfirmed
+            </p>
+          </div>
         </div>
       </div>
     </template>

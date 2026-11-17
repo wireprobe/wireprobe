@@ -232,7 +232,7 @@ const payloadEntries = computed(() => {
         </span>
       </div>
 
-      <div class="flex min-h-0 flex-1 flex-col">
+      <div class="wp-reading flex min-h-0 flex-1 flex-col">
         <div class="flex shrink-0 items-center justify-between px-4 pt-2.5 pb-1.5 text-micro uppercase tracking-[0.06em] text-text-muted" data-wp-events-caption>
           <span>Latest events</span><span class="tabular-nums">{{ rows.length }}</span>
         </div>
@@ -284,7 +284,7 @@ const payloadEntries = computed(() => {
         title="Select an event"
         body="Pick an event to see where it came from, its captured payload, and whether it can be dispatched again."
       />
-      <div v-else :ref="(el) => bindDetail(el as Element | null)" class="flex min-h-0 flex-1 flex-col">
+      <div v-else :ref="(el) => bindDetail(el as Element | null)" class="wp-reading flex min-h-0 flex-1 flex-col">
         <!-- The head: what kind of event, its name, its source, when. -->
         <DetailHead :eyebrow="EYEBROW[selected.provenance]" icon="event" data-wp-event-summary>
           <template #title><span class="text-kind-event">{{ selected.name }}</span></template>
@@ -351,9 +351,9 @@ const payloadEntries = computed(() => {
 
         <!-- Stacked, the payload keeps a floor: a short pane scrolls the two
              as one instead of squeezing the payload under the action. -->
-        <div class="flex min-h-0 flex-1" :class="columnBeside ? '' : 'flex-col overflow-auto'">
+        <div class="flex min-h-0 flex-1 flex-col overflow-auto">
           <!-- The payload: a label over a value box holding the tree. -->
-          <section class="min-w-0 flex-1 px-4 py-3" :class="columnBeside ? 'min-h-0 overflow-auto' : 'min-h-[96px] shrink-0 basis-auto'" data-wp-event-payload>
+          <section class="min-h-[96px] min-w-0 shrink-0 px-4 py-5" data-wp-event-payload>
             <!-- Where this event leads: the request that carried its commit
                  where the runtime linked them, the commit in the Timeline, the
                  component in Components. -->
@@ -425,11 +425,9 @@ const payloadEntries = computed(() => {
             </div>
           </section>
 
-          <!-- The detail's one action, in the right column: beside the payload
-               it re-fires, under it in a narrow detail. -->
+          <!-- The replay action follows the captured payload. -->
           <aside
-            class="flex shrink-0 flex-col"
-            :class="columnBeside ? 'w-[340px] overflow-auto border-l border-border-subtle' : 'border-t border-border-subtle'"
+            class="mx-4 mb-5 flex shrink-0 flex-col rounded-card bg-surface-raised"
             role="group"
             aria-label="Dispatch again"
             data-wp-dispatch-column

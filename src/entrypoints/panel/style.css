@@ -397,3 +397,49 @@ body {
     var(--color-surface-panel) 6px 7px
   );
 }
+
+/* Reading content has a roomier scale than navigation and compact chrome. */
+.wp-reading {
+  --text-micro: 11px;
+  --text-micro--line-height: 16px;
+  --text-small: 13px;
+  --text-small--line-height: 20px;
+  --text-body: 13px;
+  --text-body--line-height: 20px;
+  --text-emphasis--line-height: 20px;
+  container-type: inline-size;
+}
+.wp-reading [data-wp-detail-eyebrow] {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.wp-reading [data-wp-detail-facts] {
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--color-surface-raised);
+  padding: 10px 12px;
+}
+.wp-reading [data-wp-detail-facts] > div { border: 0; }
+.wp-state-row { min-height: 30px; padding-block: 5px; }
+.wp-state-name { flex: 0 0 clamp(100px, 27%, 240px); min-width: 0; }
+.wp-state-value > .wp-truncate { white-space: normal; overflow-wrap: anywhere; }
+.wp-state-row input { width: 100%; min-height: 24px; }
+.wp-component-content [data-wp-state-toolbar] { flex-wrap: wrap; padding-block: 8px; }
+.wp-component-content > section { padding-bottom: 16px; }
+.wp-method-disclosure > summary > svg { display: inline; margin-inline: 6px; }
+.wp-method-disclosure input { height: 32px; }
+.wp-payload-group [data-wp-state-row] { flex-wrap: wrap; }
+.wp-reading [data-wp-diagnostics-row] { grid-template-columns: 124px minmax(0, 1fr); align-items: start; }
+.wp-reading [data-wp-diagnostics-row] > :nth-child(3) { grid-column: 2; }
+.wp-reading [data-wp-details-facts] { row-gap: 8px; }
+.wp-reading [data-wp-details-sql] { padding: 12px 16px; white-space: pre-wrap; line-height: 1.65; }
+@container (max-width: 480px) {
+  .wp-state-row { flex-wrap: wrap; }
+  .wp-state-name { flex-basis: 100%; }
+  .wp-state-value { padding-left: 18px; }
+  .wp-reading [data-wp-diagnostics-row] { grid-template-columns: 100px minmax(0, 1fr); }
+}
+@media (max-height: 460px) {
+  .wp-reading [data-wp-detail-facts] { padding-block: 4px; }
+  .wp-state-row { padding-block: 3px; min-height: 26px; }
+}

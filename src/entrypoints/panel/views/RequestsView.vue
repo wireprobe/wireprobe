@@ -278,7 +278,7 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
         title="Select a request"
         body="Pick a request to see what it sent, what changed, what the server did and what came back."
       />
-      <div v-else class="flex min-h-0 flex-1 flex-col">
+      <div v-else class="wp-reading flex min-h-0 flex-1 flex-col">
         <EnvBanner v-if="isNonLocalEnv(requestEnv)" :env="requestEnv" />
         <DetailHead
           :eyebrow="`${KIND_LABEL[identity(selected).kind]} · ${absoluteTimeMs(selected.ts)}`"

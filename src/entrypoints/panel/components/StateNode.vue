@@ -281,37 +281,41 @@ function toggleBoolean(): void {
 <template>
   <div>
     <div
-      class="group flex h-5.5 items-center gap-1.5 pr-2 font-mono text-small"
+      class="wp-state-row group flex items-start gap-1.5 pr-2 font-mono text-small"
+      data-wp-state-row
       :class="demoted ? 'opacity-60' : ''"
     >
-      <button
-        v-if="isContainer && entries.length > 0"
-        type="button"
-        class="wp-focus flex w-3 shrink-0 cursor-default items-center justify-center rounded-badge text-text-muted hover:text-text-primary"
-        :aria-expanded="expanded"
-        :aria-label="expanded ? `Collapse ${name}` : `Expand ${name}`"
-        @click="ui.toggleExpanded(componentId, expansionPath)"
-      >
-        <WpIcon :name="expanded ? 'cd' : 'cr'" :size="12" />
-      </button>
-      <span v-else class="w-3 shrink-0" />
-
-      <!-- Uncommitted gutter: reserved whenever marks are supplied, so a row
-           never shifts sideways the moment a value changes. -->
-      <template v-if="uncommitted">
-        <span
-          v-if="uncommittedMark"
-          class="w-3 shrink-0 text-center text-status-warning-text"
-          :title="uncommittedTitle"
-          :aria-label="uncommittedTitle"
-          >~</span
+      <span class="wp-state-name flex items-center gap-1.5">
+        <button
+          v-if="isContainer && entries.length > 0"
+          type="button"
+          class="wp-focus flex w-3 shrink-0 cursor-default items-center justify-center rounded-badge text-text-muted hover:text-text-primary"
+          :aria-expanded="expanded"
+          :aria-label="expanded ? `Collapse ${name}` : `Expand ${name}`"
+          @click="ui.toggleExpanded(componentId, expansionPath)"
         >
-        <span v-else class="w-3 shrink-0" aria-hidden="true" />
-      </template>
+          <WpIcon :name="expanded ? 'cd' : 'cr'" :size="12" />
+        </button>
+        <span v-else class="w-3 shrink-0" />
 
-      <span class="shrink-0 text-value-prop">{{ name }}</span>
-      <TypeBadge v-if="badge" :label="badge" />
-      <span class="shrink-0 text-text-muted">:</span>
+        <!-- Uncommitted gutter: reserved whenever marks are supplied, so a row
+             never shifts sideways the moment a value changes. -->
+        <template v-if="uncommitted">
+          <span
+            v-if="uncommittedMark"
+            class="w-3 shrink-0 text-center text-status-warning-text"
+            :title="uncommittedTitle"
+            :aria-label="uncommittedTitle"
+            >~</span
+          >
+          <span v-else class="w-3 shrink-0" aria-hidden="true" />
+        </template>
+
+        <span class="min-w-0 [overflow-wrap:anywhere] text-value-prop">{{ name }}</span>
+        <TypeBadge v-if="badge" :label="badge" />
+      </span>
+
+      <span class="wp-state-value min-w-0 flex-1 [overflow-wrap:anywhere]">
 
       <span v-if="alpineWire" class="wp-truncate text-accent-text"
         >bound to Livewire #{{ alpineWire }}</span
@@ -326,8 +330,8 @@ function toggleBoolean(): void {
       <span v-else-if="isContainer" class="shrink-0 text-text-secondary">{{ containerLabel }}</span>
       <template v-else>
         <MaskGlyph v-if="masked" />
-        <span v-else-if="!editing" class="wp-truncate" :class="scalarClass">{{ scalarDisplay }}</span>
-        <span v-else class="flex shrink-0 items-center gap-1">
+        <span v-else-if="!editing" class="whitespace-pre-wrap" :class="scalarClass">{{ scalarDisplay }}</span>
+        <span v-else class="flex min-w-0 items-center gap-1">
           <input
             v-model="draft"
             class="wp-focus-inset h-4.5 min-w-0 rounded-control border border-border-focus bg-surface-inset px-1.5 font-mono text-small text-text-primary outline-none"
@@ -358,6 +362,7 @@ function toggleBoolean(): void {
         </span>
       </template>
 
+      </span>
       <button
         v-if="inspectable"
         type="button"

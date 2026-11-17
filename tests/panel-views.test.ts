@@ -188,14 +188,14 @@ describe('Events view', () => {
     view.unmount();
   });
 
-  it('keeps Dispatch again in the right column of the detail, beside the payload', async () => {
+  it('keeps Dispatch again after the payload', async () => {
     const view = await render(EventsView, () => {
       setup();
       useUiStore().selectEvent('server|beacon-pinged|1000|1');
     });
     const column = view.target.querySelector('[data-wp-dispatch-column]')!;
     expect(column.textContent).toContain('Dispatch again');
-    expect(column.className).toContain('border-l');
+    expect(view.target.querySelector('[data-wp-event-payload]')!.nextElementSibling).toBe(column);
     expect(view.target.querySelector('[data-wp-event-summary]')!.textContent).toContain('server-driven');
     // The payload is a label over a value box.
     expect(view.target.querySelector('[data-wp-event-payload] .bg-surface-inset')!.textContent).toContain('pings');
@@ -249,7 +249,7 @@ describe('Events view', () => {
         setup();
         useUiStore().selectEvent('server|beacon-pinged|1000|1');
       });
-      expect(view.target.querySelector('[data-wp-dispatch-column]')!.className).toContain('border-t');
+      expect(view.target.querySelector('[data-wp-event-payload]')!.nextElementSibling).toBe(view.target.querySelector('[data-wp-dispatch-column]'));
       const heading = view.target.querySelector('[data-wp-event-origin] [data-wp-component-heading]')!;
       expect(heading.textContent).not.toContain('commit');
       const digest = view.target.querySelector('[data-wp-event-digest]')!;
@@ -430,10 +430,10 @@ describe('Requests view', () => {
     const view = await render(RequestsView, withEffects({}));
     const sent = view.target.querySelector('[data-wp-sent]')!;
     const returned = view.target.querySelector('[data-wp-returned]')!;
-    expect(sent.textContent).toContain('Request payload');
+    expect(sent.textContent).toContain('Sent');
     expect(sent.textContent).toContain('manifest.0.qty = 14');
     expect(sent.textContent).toContain('jettison(3)');
-    expect(returned.textContent).toContain('Response payload');
+    expect(returned.textContent).toContain('Returned');
     expect(returned.textContent).toContain('beacon-pinged {"pings":4}');
     // The payload heads are words under a glyph in the kind's tint, never a fill:
     // a band is a component heading and nothing else (fresh look: the words stay ink).

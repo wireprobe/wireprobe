@@ -199,7 +199,7 @@ const extensionRows = computed(() => [
 const HEAD = 'flex h-7 items-center gap-1.5 text-body font-semibold whitespace-nowrap text-text-primary';
 const META = 'ml-auto font-normal text-small text-text-muted tracking-normal normal-case tabular-nums';
 /** Fresh look: a ruled list under the title, no well. */
-const BOX = 'mt-0.5 border-t border-border-subtle';
+const BOX = 'mt-2 rounded-card bg-surface-raised px-3 py-2';
 
 /** Severity only where the value itself is a problem. */
 function companionTone(row: { label: string; value: string; note: string | null }): StatusTone | null {
@@ -281,7 +281,7 @@ const rows = computed(() => [
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col overflow-auto bg-surface-panel">
+  <div class="wp-reading flex min-h-0 flex-1 flex-col overflow-auto bg-surface-panel">
     <!-- One document, not items to pick. Columns at wide widths (three at
          1440, two at 1159, one below ~900), filled in DOM order, so select-all
          and paste still give the sections in this order. -->
