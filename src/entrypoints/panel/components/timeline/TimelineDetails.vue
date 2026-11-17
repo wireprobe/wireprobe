@@ -157,7 +157,7 @@ const errorTone = (action: ActionRow): string =>
         @click="emit('close')"
       />
       <WpIcon :name="head.icon" :size="13" class="shrink-0" :class="head.tone" />
-      <span class="text-micro font-semibold tracking-[0.08em] text-text-muted uppercase">Details</span>
+      <span class="text-body font-semibold text-text-primary">Details</span>
       <span class="wp-truncate text-micro text-text-muted" data-wp-timeline-details-what>{{ head.kind }} · {{ head.name }}</span>
       <MaskTag v-if="masked && value !== null" />
       <IconButton
@@ -325,7 +325,7 @@ const errorTone = (action: ActionRow): string =>
         <section v-if="selection.commit.actions.length > 0" data-wp-timeline-commit-calls>
           <div class="flex h-6.5 items-center gap-2 border-y border-border-subtle px-3">
             <WpIcon name="call" :size="13" class="text-kind-client" />
-            <span class="text-micro font-semibold tracking-[0.08em] text-text-muted uppercase">Calls</span>
+            <span class="text-body font-semibold text-text-primary">Calls</span>
             <span class="font-mono text-micro text-text-muted">{{ selection.commit.actions.length }}</span>
           </div>
           <button
@@ -344,7 +344,7 @@ const errorTone = (action: ActionRow): string =>
         <section v-if="selection.commit.dispatches.length > 0" data-wp-timeline-commit-events>
           <div class="flex h-6.5 items-center gap-2 border-y border-border-subtle px-3">
             <WpIcon name="event" :size="13" class="text-kind-event" />
-            <span class="text-micro font-semibold tracking-[0.08em] text-text-muted uppercase">Dispatched events</span>
+            <span class="text-body font-semibold text-text-primary">Dispatched events</span>
             <span class="font-mono text-micro text-text-muted">{{ selection.commit.dispatches.length }}</span>
           </div>
           <button

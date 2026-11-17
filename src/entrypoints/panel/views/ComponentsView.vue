@@ -355,7 +355,7 @@ function callMethod(): void {
       <!-- Columns, as every list in the panel (M6.6 outcome A). -->
       <div
         v-if="rows.length > 0"
-        class="flex h-5.5 shrink-0 items-center gap-1.5 border-b border-border-subtle pr-2 pl-[44px] text-micro font-semibold tracking-[0.06em] text-text-muted uppercase"
+        class="flex h-5.5 shrink-0 items-center gap-1.5 border-b border-border-subtle pr-2 pl-[44px] text-micro text-text-muted"
         data-wp-components-columns
       >
         <span class="flex-1">Component</span><span>Id</span>
@@ -591,7 +591,7 @@ function callMethod(): void {
           >
             <div class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3">
               <WpIcon name="call" :size="12" class="text-kind-client" />
-              <span class="text-micro font-semibold tracking-[0.08em] text-text-muted uppercase">Call a method</span>
+              <span class="text-body font-semibold text-text-primary">Call a method</span>
             </div>
             <div class="flex flex-col gap-1.5 px-3 py-2">
               <span class="flex min-w-0 items-end gap-1.5">

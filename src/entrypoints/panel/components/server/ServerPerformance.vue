@@ -149,7 +149,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
       class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap"
     >
       <WpIcon name="timing" :size="13" class="shrink-0 text-kind-server" />
-      <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted"
+      <span class="text-body font-semibold text-text-primary"
         >Performance</span
       >
       <span v-if="focus" class="wp-truncate text-micro tabular-nums text-text-muted"
@@ -249,7 +249,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
 
     <template v-else>
       <div
-        class="grid items-center gap-x-2 border-b border-border-subtle px-3 text-micro font-semibold tracking-[0.06em] text-text-muted uppercase"
+        class="grid items-center gap-x-2 border-b border-border-subtle px-3 text-micro text-text-muted"
         :class="[grid, small || rail ? 'min-h-5.5 py-1 leading-3' : 'h-5.5 whitespace-nowrap']"
       >
         <span>Component</span><span>Phases</span>

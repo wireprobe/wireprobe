@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * Master-detail split (M5 §1) — list left, detail right, resizable divider.
- * Idle divider is a 1px hairline; hover/drag swells it to 3px accent with a
- * grip. The position is a panel-local pref (localStorage, no permission).
+ * Master-detail split (M5 §1; fresh look) — the list on the soft surface at
+ * left, the detail at right, a 1px divider with a 9px hit area laid over it
+ * (so a hover never moves the layout) and a grip that shows on hover and
+ * focus. The position is a panel-local pref (localStorage, no permission).
  *
  * Below NARROW_WIDTH the split STACKS rather than shrinking into
  * unusability: the list becomes the view and a selection pushes a full-width
@@ -32,8 +33,8 @@ const { width: hostWidth, bind } = useContainerWidth();
 const dragging = ref(false);
 
 const narrow = computed(() => hostWidth.value < NARROW_WIDTH);
-/** Width of the separator band, which the list's ceiling must allow for. */
-const DIVIDER = 7;
+/** Width of the separator line, which the list's ceiling must allow for. */
+const DIVIDER = 1;
 
 // The divider may not eat the whole pane on a small viewport: cap the left
 // pane so the detail always keeps room, whatever the stored preference says.
@@ -77,21 +78,19 @@ function nudge(delta: number): void {
 <template>
   <div :ref="(el) => mount(el as HTMLElement | null)" class="flex min-h-0 min-w-0 flex-1">
     <template v-if="narrow">
-      <div v-if="!hasSelection" class="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-panel">
+      <div v-if="!hasSelection" class="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-raised">
         <slot name="list" />
       </div>
       <div v-else class="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-panel">
-        <div
-          class="flex h-7 shrink-0 items-center gap-1.5 border-b border-border-subtle px-1.5"
-        >
+        <div class="flex h-8 shrink-0 items-center gap-1.5 border-b border-border-subtle px-2">
           <button
             type="button"
-            class="wp-focus inline-flex h-6 w-6 cursor-default items-center justify-center rounded-control text-text-muted hover:bg-surface-hover hover:text-text-primary"
+            class="wp-focus inline-flex h-6.5 w-6.5 cursor-default items-center justify-center rounded-control text-text-muted hover:bg-surface-raised hover:text-text-primary"
             :aria-label="`Back to ${label}`"
             :title="`Back to ${label}`"
             @click="emit('back')"
           >
-            <WpIcon name="back" :size="13" />
+            <WpIcon name="arrowleft" :size="14" />
           </button>
           <span class="text-body text-text-muted">{{ label }}</span>
           <span class="text-body text-text-muted">/</span>
@@ -103,28 +102,25 @@ function nudge(delta: number): void {
 
     <template v-else>
       <div
-        class="flex min-h-0 shrink-0 flex-col bg-surface-panel"
+        class="flex min-h-0 shrink-0 flex-col bg-surface-raised"
         :style="{ width: `${listWidth}px` }"
       >
         <slot name="list" />
       </div>
-      <!-- The same groove-and-grip as the stacked split, on the other axis:
-           7px of target, a recessed ground, and a grip mark that is always
-           visible. The 1px version was hard to hit and grew on hover, moving
-           the layout out from under the pointer (field-reported 2026-08-26). -->
       <div
         role="separator"
         tabindex="0"
         :aria-label="`Resize ${label} list`"
         aria-orientation="vertical"
-        class="wp-focus group relative flex w-[7px] shrink-0 cursor-col-resize touch-none items-center justify-center border-x border-border-subtle bg-surface-app"
+        class="wp-focus group relative z-10 w-px shrink-0 cursor-col-resize touch-none bg-border-subtle"
         @pointerdown="startDrag"
         @keydown.left.prevent="nudge(-16)"
         @keydown.right.prevent="nudge(16)"
       >
+        <span class="absolute inset-y-0 -left-1 -right-1" />
         <span
-          class="wp-transition pointer-events-none flex h-[22px] w-[7px] shrink-0 justify-between"
-          :class="dragging ? 'text-accent' : 'text-border-strong group-hover:text-accent'"
+          class="wp-transition pointer-events-none absolute top-1/2 left-1/2 h-6 w-[5px] -translate-x-1/2 -translate-y-1/2 justify-between"
+          :class="dragging ? 'flex text-accent' : 'hidden text-border-strong group-hover:flex group-focus-visible:flex'"
         >
           <span class="h-full w-px bg-current" />
           <span class="h-full w-px bg-current" />

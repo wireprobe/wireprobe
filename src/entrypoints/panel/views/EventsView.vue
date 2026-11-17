@@ -234,7 +234,7 @@ const payloadEntries = computed(() => {
       <div :ref="(el) => bindList(el as Element | null)" class="flex min-h-0 flex-1 flex-col">
         <!-- Columns, as every list in the panel. -->
         <div
-          class="grid h-5.5 shrink-0 items-center gap-x-2 border-b border-border-subtle px-2 text-micro font-semibold tracking-[0.06em] text-text-muted uppercase"
+          class="grid h-5.5 shrink-0 items-center gap-x-2 border-b border-border-subtle px-2 text-micro text-text-muted"
           :style="{ gridTemplateColumns: listGrid }"
           data-wp-events-columns
         >
@@ -334,7 +334,7 @@ const payloadEntries = computed(() => {
             data-wp-event-digest
           >
             <WpIcon :name="origin ? 'commit' : 'dom'" :size="12" class="text-text-muted" />
-            <span class="text-micro font-semibold tracking-[0.08em] whitespace-nowrap text-text-muted uppercase">{{
+            <span class="text-body font-semibold whitespace-nowrap text-text-primary">{{
               origin ? 'Dispatched by' : 'Target'
             }}</span>
             <span class="flex min-w-0 flex-wrap items-center gap-x-2">
@@ -439,7 +439,7 @@ const payloadEntries = computed(() => {
           >
             <div class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3">
               <WpIcon name="event" :size="12" class="text-kind-event" />
-              <span class="text-micro font-semibold tracking-[0.08em] text-text-muted uppercase">Dispatch again</span>
+              <span class="text-body font-semibold text-text-primary">Dispatch again</span>
             </div>
             <div class="flex flex-col items-start gap-2 px-3 py-2">
               <WpButton

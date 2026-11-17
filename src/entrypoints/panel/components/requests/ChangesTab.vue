@@ -104,7 +104,7 @@ function toggleRecord(key: string): void {
         </p>
 
         <template v-else>
-          <div class="grid h-5.5 grid-cols-[16px_64px_minmax(0,0.8fr)_minmax(0,1.6fr)] items-center gap-x-2 border-b border-border-subtle px-3 text-micro font-semibold uppercase tracking-[0.06em] text-text-muted">
+          <div class="grid h-5.5 grid-cols-[16px_64px_minmax(0,0.8fr)_minmax(0,1.6fr)] items-center gap-x-2 border-b border-border-subtle px-3 text-micro text-text-muted">
             <span /><span>Change</span><span>Property</span><span><span class="text-kind-client">Sent</span> → <span class="text-kind-server">Returned</span></span>
           </div>
           <button
@@ -141,7 +141,7 @@ function toggleRecord(key: string): void {
           </button>
           <template v-if="component.unchanged.length > 0">
             <div class="mt-1 flex h-6.5 items-center gap-2 border-y border-border-subtle px-3">
-              <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Unchanged</span>
+              <span class="text-body font-semibold text-text-primary">Unchanged</span>
               <span class="text-micro text-text-muted">{{ component.unchanged.length }} properties</span>
             </div>
             <p
@@ -166,7 +166,7 @@ function toggleRecord(key: string): void {
     >
       <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3">
         <WpIcon name="diff" :size="12" class="text-text-muted" />
-        <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Details</span>
+        <span class="text-body font-semibold text-text-primary">Details</span>
         <span class="wp-truncate text-micro text-text-muted">property · {{ selected.change.property }}</span>
       </div>
       <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 px-3 py-1.5 text-small">

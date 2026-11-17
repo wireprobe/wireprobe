@@ -234,7 +234,7 @@ function sortLabel(value: string): void {
       class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap"
     >
       <WpIcon name="query" :size="13" class="shrink-0 text-kind-server" />
-      <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">{{
+      <span class="text-body font-semibold text-text-primary">{{
         context === 'request' ? 'Queries · server' : 'Queries'
       }}</span>
       <span v-if="headerMeta" class="text-micro tabular-nums text-text-muted">{{ headerMeta }}</span>
@@ -310,7 +310,7 @@ function sortLabel(value: string): void {
               :size="12"
               class="-ml-0.5 shrink-0"
             />
-            <span class="font-semibold uppercase tracking-[0.08em]">Across components</span>
+            <span class="font-semibold">Across components</span>
             <span v-if="across.length > 0" class="wp-truncate"
               >{{ across.length }} · statements that ran in more than one component</span
             >
@@ -413,7 +413,7 @@ function sortLabel(value: string): void {
                 data-wp-across-matches
               >
                 <div
-                  class="grid h-5 items-center gap-x-2 text-micro font-semibold tracking-[0.06em] text-text-muted uppercase"
+                  class="grid h-5 items-center gap-x-2 text-micro text-text-muted"
                   :class="narrow ? 'grid-cols-[minmax(0,1fr)_40px_48px]' : 'grid-cols-[minmax(0,1fr)_40px_48px_200px]'"
                 >
                   <span class="wp-truncate">Ran in · {{ entry.components }} components</span>
@@ -483,7 +483,7 @@ function sortLabel(value: string): void {
             @click="ui.toggleQuerySection(section.kind)"
           >
             <WpIcon :name="hidden(section.kind) ? 'cr' : 'cd'" :size="12" class="-ml-0.5 shrink-0" />
-            <span class="font-semibold uppercase tracking-[0.08em]">{{
+            <span class="font-semibold">{{
               section.kind === 'outside' ? 'Outside components' : 'By component'
             }}</span>
             <span class="tabular-nums">{{ sectionMeta(section) }}</span>
@@ -505,7 +505,7 @@ function sortLabel(value: string): void {
           <template v-if="!hidden(section.kind)">
             <div
               v-if="!narrow && section.rows > 0"
-              class="grid h-5.5 items-center gap-x-2 border-b border-border-subtle px-3 text-micro font-semibold tracking-[0.06em] text-text-muted uppercase whitespace-nowrap"
+              class="grid h-5.5 items-center gap-x-2 border-b border-border-subtle px-3 text-micro text-text-muted whitespace-nowrap"
               :class="gridCols"
             >
               <span /><span>SQL</span><span class="text-right">Count</span

@@ -53,7 +53,7 @@ const bindingText = (value: CompanionBinding): string =>
 <template>
   <div data-wp-variants>
     <div
-      class="grid h-5 grid-cols-[minmax(0,1fr)_44px_64px] items-center gap-x-2.5 text-micro font-semibold tracking-[0.06em] text-text-muted uppercase"
+      class="grid h-5 grid-cols-[minmax(0,1fr)_44px_64px] items-center gap-x-2.5 text-micro text-text-muted"
     >
       <span>Variants · bindings</span><span class="text-right">Count</span
       ><span class="text-right">Time</span>

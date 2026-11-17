@@ -159,7 +159,7 @@ const narrow = computed(() => width.value > 0 && width.value < 560);
     <div v-if="row.terminal?.type === 'request:success'" class="border-b border-border-subtle px-3 py-1" data-wp-digest>
       <p class="flex min-h-5.5 items-center gap-2 text-small" data-wp-digest-changed>
         <WpIcon name="diff" :size="13" class="text-text-muted" />
-        <span class="w-16 shrink-0 text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Changed</span>
+        <span class="w-16 shrink-0 text-small text-text-muted">Changed</span>
         <span v-if="!changed || changed.changed.length === 0" class="text-text-muted">nothing — the state returned equals the state sent</span>
         <span v-else class="wp-truncate min-w-0 font-mono">
           <template v-for="(c, i) in changed.changed.slice(0, MAX_DIGEST)" :key="c.property"
@@ -175,7 +175,7 @@ const narrow = computed(() => width.value > 0 && width.value < 560);
       </p>
       <p v-if="serverParts.length > 0" class="flex min-h-5.5 items-center gap-2 text-small" data-wp-digest-server>
         <WpIcon name="timing" :size="13" class="text-kind-server" />
-        <span class="w-16 shrink-0 text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Server</span>
+        <span class="w-16 shrink-0 text-small text-text-muted">Server</span>
         <!-- Only the facts the payload has, joined: no separator before the first. -->
         <span class="min-w-0 font-mono" :class="narrow ? 'py-[3px] leading-4' : 'wp-truncate'">
           <template v-for="(part, p) in serverParts" :key="p"
@@ -190,7 +190,7 @@ const narrow = computed(() => width.value > 0 && width.value < 560);
       </p>
       <p v-if="htmlBytes !== null" class="flex min-h-5.5 items-center gap-2 text-small" data-wp-digest-response>
         <WpIcon name="html" :size="13" class="text-kind-html" />
-        <span class="w-16 shrink-0 text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Response</span>
+        <span class="w-16 shrink-0 text-small text-text-muted">Response</span>
         <span class="wp-truncate min-w-0 font-mono"
           ><span class="text-kind-html">{{ bytes(htmlBytes) }} HTML</span
           ><span v-if="responseBytes" class="text-text-muted"> · {{ Math.round((htmlBytes / responseBytes) * 100) }} % of the response</span></span
@@ -203,8 +203,8 @@ const narrow = computed(() => width.value > 0 && width.value < 560);
     <!-- The two payloads, side by side when there is room. -->
     <div class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-x-4 px-3 py-2">
       <section data-wp-sent>
-        <p class="flex h-5.5 items-center gap-1.5 border-b border-border-subtle text-micro font-semibold uppercase tracking-[0.08em] text-kind-client" data-wp-payload-head>
-          <WpIcon name="exchange" :size="12" />Request Payload
+        <p class="flex h-5.5 items-center gap-1.5 border-b border-border-subtle text-body font-semibold text-text-primary" data-wp-payload-head>
+          <WpIcon name="exchange" :size="12" class="text-kind-client" />Request payload
         </p>
         <p class="mt-1.5 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="update" :size="11" class="text-kind-client" />Updates</p>
         <div class="mt-1 rounded-control bg-surface-inset p-1.5 font-mono text-micro">
@@ -223,8 +223,8 @@ const narrow = computed(() => width.value > 0 && width.value < 560);
         </div>
       </section>
       <section data-wp-returned>
-        <p class="flex h-5.5 items-center gap-1.5 border-b border-border-subtle text-micro font-semibold uppercase tracking-[0.08em] text-kind-server" data-wp-payload-head>
-          <WpIcon name="server" :size="12" />Response Payload
+        <p class="flex h-5.5 items-center gap-1.5 border-b border-border-subtle text-body font-semibold text-text-primary" data-wp-payload-head>
+          <WpIcon name="server" :size="12" class="text-kind-server" />Response payload
         </p>
         <template v-if="row.terminal?.type === 'request:success'">
           <p class="mt-1.5 flex items-center gap-1.5 text-micro text-text-muted"><WpIcon name="event" :size="11" class="text-kind-event" />Dispatched events</p>

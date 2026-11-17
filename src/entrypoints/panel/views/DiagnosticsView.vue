@@ -196,7 +196,7 @@ const extensionRows = computed(() => [
 ]);
 
 /** Layout classes shared by every section. */
-const HEAD = 'flex h-5.5 items-center gap-1.5 px-0.5 text-micro font-semibold tracking-[0.08em] whitespace-nowrap text-text-muted uppercase';
+const HEAD = 'flex h-5.5 items-center gap-1.5 px-0.5 text-body font-semibold whitespace-nowrap text-text-primary';
 const META = 'ml-0.5 font-normal tracking-normal normal-case tabular-nums';
 const BOX = 'mt-0.5 rounded-card bg-surface-inset px-2.5 py-1';
 

@@ -46,7 +46,7 @@ function onSelect(event: Event): void {
 
 <template>
   <div :ref="(el) => bind(el as Element | null)" class="shrink-0 border-b border-border-subtle" v-bind="stripAttr">
-    <div v-if="!narrow" class="flex h-7 items-stretch gap-4 px-3" role="tablist" :aria-label="label">
+    <div v-if="!narrow" class="flex h-8 items-stretch gap-3.5 px-4" role="tablist" :aria-label="label">
       <button
         v-for="tab in tabs"
         :key="tab.id"
@@ -77,7 +77,7 @@ function onSelect(event: Event): void {
         }}</span>
       </button>
     </div>
-    <label v-else class="flex h-7 items-center gap-2 px-2 text-small">
+    <label v-else class="flex h-8 items-center gap-2 px-3 text-small">
       <WpIcon v-if="current" :name="current.icon" :size="13" :class="current.tone" />
       <span class="sr-only">{{ label }}</span>
       <select

@@ -58,7 +58,7 @@ const COLUMNS = 'grid-cols-[14px_58px_minmax(0,1fr)_48px_62px]';
       </span>
     </div>
     <div
-      class="grid h-5.5 shrink-0 items-center gap-x-1.5 border-b border-border-subtle pr-7 pl-2 text-micro font-semibold tracking-[0.06em] whitespace-nowrap text-text-muted uppercase"
+      class="grid h-5.5 shrink-0 items-center gap-x-1.5 border-b border-border-subtle pr-7 pl-2 text-micro whitespace-nowrap text-text-muted"
       :class="COLUMNS"
     >
       <span /><span>Payload</span><span /><span class="text-right">Queries</span><span class="text-right">Server</span>

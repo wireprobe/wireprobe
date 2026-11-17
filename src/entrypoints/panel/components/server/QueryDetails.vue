@@ -87,7 +87,7 @@ function jump(rowKey: string): void {
     <section class="min-w-0 border-b border-border-subtle">
       <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3 whitespace-nowrap">
         <WpIcon name="query" :size="13" class="shrink-0 text-kind-server" />
-        <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Details</span>
+        <span class="text-body font-semibold text-text-primary">Details</span>
         <span v-if="selection?.kind === 'row'" class="wp-truncate text-micro text-text-muted"
           >{{ selection.group.name !== null ? `query · in ${selection.group.name}` : 'query · outside components' }}</span
         >
@@ -248,7 +248,7 @@ function jump(rowKey: string): void {
         <!-- A cross-component entry: the components it ran in, matched
              against the rows already here — never recounted. -->
         <div v-else class="mx-3 mb-2 border-l border-border-subtle pl-2" data-wp-across-matches>
-          <div class="flex h-5 items-center text-micro font-semibold tracking-[0.06em] text-text-muted uppercase">
+          <div class="flex h-5 items-center text-micro text-text-muted">
             Ran in · {{ selection.entry.components }} components
           </div>
           <button
@@ -288,7 +288,7 @@ function jump(rowKey: string): void {
     <section v-else-if="outsideTiming" class="min-w-0" data-wp-performance-outside>
       <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-3">
         <WpIcon name="timing" :size="13" class="shrink-0 text-kind-server" />
-        <span class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">Performance</span>
+        <span class="text-body font-semibold text-text-primary">Performance</span>
       </div>
       <p class="px-3 py-2 text-small leading-4 text-text-secondary">{{ outsideTiming }}</p>
     </section>

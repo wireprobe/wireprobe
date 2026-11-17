@@ -427,19 +427,19 @@ describe('Requests view', () => {
     view.unmount();
   });
 
-  it('opens on Overview: the request payload in the client tint, the response payload in the server tint', async () => {
+  it('opens on Overview: the request payload under the client glyph, the response payload under the server glyph', async () => {
     const view = await render(RequestsView, withEffects({}));
     const sent = view.target.querySelector('[data-wp-sent]')!;
     const returned = view.target.querySelector('[data-wp-returned]')!;
-    expect(sent.textContent).toContain('Request Payload');
+    expect(sent.textContent).toContain('Request payload');
     expect(sent.textContent).toContain('manifest.0.qty = 14');
     expect(sent.textContent).toContain('jettison(3)');
-    expect(returned.textContent).toContain('Response Payload');
+    expect(returned.textContent).toContain('Response payload');
     expect(returned.textContent).toContain('beacon-pinged {"pings":4}');
-    // The payload heads are an icon and words in the kind's text tint, never a fill:
-    // a band is a component heading and nothing else.
+    // The payload heads are words under a glyph in the kind's tint, never a fill:
+    // a band is a component heading and nothing else (fresh look: the words stay ink).
     const heads = [...view.target.querySelectorAll('[data-wp-payload-head]')];
-    expect(heads.map((head) => head.className.includes('text-kind-'))).toEqual([true, true]);
+    expect(heads.map((head) => head.querySelector('svg')!.getAttribute('class')!.includes('text-kind-'))).toEqual([true, true]);
     expect(heads.some((head) => /\bbg-/.test(head.className))).toBe(false);
     // An update reads in the state tree's colours; a dispatched event's name in the event tint.
     const update = sent.querySelector('[data-wp-update-line]')!;

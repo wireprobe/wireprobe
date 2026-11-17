@@ -13,7 +13,7 @@ const emit = defineEmits<{ 'update:modelValue': [string] }>();
 
 <template>
   <div
-    class="wp-focus-inset inline-flex h-6 items-center gap-1.5 rounded-control border border-border-strong bg-surface-inset px-[7px] focus-within:border-border-focus"
+    class="inline-flex h-7 items-center gap-1.5 rounded-[6px] border border-border-subtle bg-surface-panel px-2.5 focus-within:border-border-focus"
     :class="width"
   >
     <WpIcon name="search" :size="12" class="text-text-muted" />

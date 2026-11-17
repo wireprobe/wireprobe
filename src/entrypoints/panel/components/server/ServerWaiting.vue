@@ -128,7 +128,7 @@ const scale = computed(() =>
       </p>
 
       <template v-if="showDetails">
-        <p class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">
+        <p class="text-body font-semibold text-text-primary">
           Possible causes
         </p>
         <ul class="flex flex-col gap-0.5" data-wp-causes>
@@ -181,7 +181,7 @@ const scale = computed(() =>
       class="flex min-w-0 flex-col gap-2"
       :class="split ? 'flex-1 bg-surface-app px-5 py-4' : narrow ? 'px-3 pb-3' : 'px-6 pb-6'"
     >
-      <p class="text-micro font-semibold uppercase tracking-[0.08em] text-text-muted">
+      <p class="text-body font-semibold text-text-primary">
         What it looks like
         <span class="font-normal normal-case tracking-normal"
           >· illustration: the public demo app's page load</span
