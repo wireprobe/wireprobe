@@ -126,7 +126,7 @@ function onListKeydown(event: KeyboardEvent): void {
   }
   nav.onKeydown(event);
 }
-const SELECTED = 'bg-surface-selected shadow-[inset_2px_0_0_var(--color-accent)]';
+const SELECTED = 'bg-surface-selected shadow-[inset_3px_0_0_var(--color-accent)]';
 
 const componentOptions = computed(() => [
   { value: '', label: 'Component: All' },
@@ -204,7 +204,7 @@ const rowTime = (row: TimelineRow): number | null => {
          then the component, the search and the time format); below 560 px
          the kind chips keep their check and glyph. Nothing scrolls sideways. -->
     <div class="shrink-0 border-b border-border-subtle" data-wp-timeline-filters>
-      <div class="flex min-h-8 items-center gap-1.5 px-2" :class="twoRows ? 'flex-wrap py-1' : ''">
+      <div class="flex min-h-10 items-center gap-1.5 px-3" :class="twoRows ? 'flex-wrap py-1.5' : ''">
         <span class="flex items-center gap-1.5" data-wp-timeline-kinds>
           <FilterChip
             v-for="kind in TIMELINE_KINDS"
@@ -285,10 +285,10 @@ const rowTime = (row: TimelineRow): number | null => {
         :link-href="docsUrl('timeline')"
       />
 
-      <div v-for="(row, index) in rows" :key="index">
+      <div v-for="(row, index) in rows" :key="index" class="border-b border-border-subtle">
         <!-- A wire:navigate visit: a full-width boundary, never filtered away.
              A full reload clears the stream, so every boundary is a navigation. -->
-        <div v-if="row.kind === 'navigated'" class="flex h-6.5 items-center gap-2 px-2" data-wp-boundary>
+        <div v-if="row.kind === 'navigated'" class="flex h-8 items-center gap-2 bg-surface-raised px-4" data-wp-boundary>
           <span class="h-px flex-1 bg-border-subtle" />
           <span class="flex items-center gap-1.5 text-micro tabular-nums text-text-muted"
             ><WpIcon name="navigation" :size="11" />navigation · {{ timestamp(row.ts, 'absolute', now) }}</span
@@ -300,7 +300,7 @@ const rowTime = (row: TimelineRow): number | null => {
           <!-- Three fixed columns (time · content · duration). The content opens
                with the row's kind icon; what follows is the row's own. -->
           <div
-            class="wp-focus wp-transition grid h-5.5 cursor-default grid-cols-[64px_minmax(0,1fr)_76px] items-center gap-2 px-2"
+            class="wp-focus wp-transition grid h-8 cursor-default grid-cols-[64px_minmax(0,1fr)_76px] items-center gap-3 px-4"
             :class="isSelected(timelineRowKey(row)!) ? SELECTED : 'hover:bg-surface-hover'"
             role="button"
             :tabindex="nav.tabIndex(timelineRowKey(row)!)"
@@ -382,7 +382,7 @@ const rowTime = (row: TimelineRow): number | null => {
             <div
               v-for="action in showsNestedActions(filters) ? row.actions : []"
               :key="action.actionId"
-              class="wp-focus grid h-5 cursor-default grid-cols-[64px_minmax(0,1fr)_76px] items-center gap-2 px-2"
+              class="wp-focus grid h-6.5 cursor-default grid-cols-[64px_minmax(0,1fr)_76px] items-center gap-3 px-4"
               :class="isSelected(actionKey(action.actionId)) ? SELECTED : 'hover:bg-surface-hover'"
               role="button"
               :tabindex="nav.tabIndex(actionKey(action.actionId))"
@@ -419,7 +419,7 @@ const rowTime = (row: TimelineRow): number | null => {
             <div
               v-for="(dispatch, d) in showsDispatches(filters) ? row.dispatches : []"
               :key="`d${d}`"
-              class="wp-focus grid h-5 cursor-default grid-cols-[64px_minmax(0,1fr)_76px] items-center gap-2 px-2"
+              class="wp-focus grid h-6.5 cursor-default grid-cols-[64px_minmax(0,1fr)_76px] items-center gap-3 px-4"
               :class="isSelected(dispatchKey(row.commitId, d)) ? SELECTED : 'hover:bg-surface-hover'"
               role="button"
               :tabindex="nav.tabIndex(dispatchKey(row.commitId, d))"
@@ -442,7 +442,7 @@ const rowTime = (row: TimelineRow): number | null => {
 
             <p
               v-if="row.error"
-              class="grid grid-cols-[64px_minmax(0,1fr)_76px] gap-2 px-2 pb-1 text-micro text-status-error-text"
+              class="grid grid-cols-[64px_minmax(0,1fr)_76px] gap-3 px-4 pb-1.5 text-micro text-status-error-text"
             >
               <span /><span class="pl-[22px]">{{ row.error }}</span><span />
             </p>
@@ -451,7 +451,7 @@ const rowTime = (row: TimelineRow): number | null => {
           <!-- Degraded-capture note: calm inset, deliberately NOT a warning. -->
           <p
             v-if="row.kind === 'dom-event' && row.dropped > 0"
-            class="grid grid-cols-[64px_minmax(0,1fr)_76px] gap-2 px-2 pb-1"
+            class="grid grid-cols-[64px_minmax(0,1fr)_76px] gap-3 px-4 pb-1.5"
           >
             <span />
             <span class="rounded-control bg-surface-inset px-1.5 py-0.5 text-micro text-text-secondary"
