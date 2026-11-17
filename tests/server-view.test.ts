@@ -649,8 +649,8 @@ describe('Server tab — the panel-wide language (M6.6)', () => {
     expect(kinds.map((k) => k.textContent?.trim())).toEqual(['update', 'page load']);
     for (const kind of kinds) expect(kind.className).not.toContain('border');
     const header = view.target.querySelector('[data-wp-server-list]')!.textContent!;
-    expect(header).toContain('Payload');
-    expect(header).toContain('Queries');
+    // Two-line rows (fresh look): no column header; the caption counts payloads.
+    expect(header).toContain('2 payloads');
     expect(header).not.toContain('Component');
     // A component name is mono; the count a page load carries is UI text.
     const titles = [...view.target.querySelectorAll('[data-wp-payload-title]')];

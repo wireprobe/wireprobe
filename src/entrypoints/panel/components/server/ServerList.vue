@@ -4,12 +4,14 @@
  * document produced, newest first, the page load and each `wire:navigate`
  * visit labelled as such. The list
  * follows the newest until a row is picked, then stays (ADR-0008's rule).
- * Columns (M6.6 outcome FB): the payload — kind icon and word, then what it
- * carried — its queries, the server time; one treatment for every kind, no
- * pills. A component name is mono; the count a page load carries is UI text.
+ * Two-line rows (fresh look, Studio): what the payload carried and its server
+ * time, then its kind (icon and word) and its queries; one treatment for
+ * every kind, no pills. A component name is mono; the count a page load
+ * carries is UI text.
  */
 import type { ServerListRow } from '../../viewmodel/server';
 import { ms2 } from '../../viewmodel/server';
+import { panelFrame } from '../ui/panel-frame';
 import WpIcon from '../ui/WpIcon.vue';
 import { PAYLOAD_KIND_ICON as KIND_ICON } from './payload-kind';
 
@@ -26,21 +28,16 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{ select: [string]; follow: []; 'open-request': [ServerListRow] }>();
-
-/** Icon · kind · what it carried · queries · server time. */
-const COLUMNS = 'grid-cols-[14px_58px_minmax(0,1fr)_48px_62px]';
 </script>
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col" data-wp-server-list>
-    <div
-      class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-2.5 text-small text-text-muted whitespace-nowrap"
-    >
-      <span class="wp-truncate"
+    <div class="flex shrink-0 items-center gap-2 px-4 pt-3 pb-1.5 text-micro text-text-muted whitespace-nowrap">
+      <span class="wp-truncate uppercase tracking-[0.06em]"
         >{{ rows.length }} {{ rows.length === 1 ? 'payload' : 'payloads' }} · this page</span
       >
       <span class="ml-auto flex shrink-0 items-center gap-1.5">
-        <span v-if="following" class="inline-flex items-center gap-1.5 text-micro text-text-secondary" data-wp-following
+        <span v-if="following" class="inline-flex items-center gap-1.5 text-text-secondary" data-wp-following
           ><span class="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />following newest</span
         >
         <template v-else>
@@ -57,67 +54,64 @@ const COLUMNS = 'grid-cols-[14px_58px_minmax(0,1fr)_48px_62px]';
         </template>
       </span>
     </div>
-    <div
-      class="grid h-5.5 shrink-0 items-center gap-x-1.5 border-b border-border-subtle pr-7 pl-2 text-micro whitespace-nowrap text-text-muted"
-      :class="COLUMNS"
-    >
-      <span /><span>Payload</span><span /><span class="text-right">Queries</span><span class="text-right">Server</span>
-    </div>
-    <div class="min-h-0 flex-1 overflow-auto" @keydown="onKeydown?.($event)">
+    <div class="min-h-0 flex-1 overflow-auto pb-2" @keydown="onKeydown?.($event)">
       <div
         v-for="row in rows"
         :key="row.key"
-        class="wp-transition flex h-6 items-center pr-1"
+        class="wp-transition mx-2 my-0.5 flex items-stretch rounded-card border"
         :class="
           selectedKey === row.key
-            ? 'bg-surface-selected shadow-[inset_2px_0_0_var(--color-accent)] hover:bg-surface-selected-hover'
-            : 'hover:bg-surface-hover'
+            ? 'border-border-subtle bg-surface-panel shadow-[inset_3px_0_0_var(--color-accent)]'
+            : 'border-transparent hover:bg-surface-panel'
         "
       >
-      <button
-        type="button"
-        data-wp-row
-        :tabindex="tabIndexOf ? tabIndexOf(row.key) : 0"
-        class="wp-focus grid h-6 min-w-0 flex-1 cursor-default items-center gap-x-1.5 pl-2 text-left text-small"
-        :class="COLUMNS"
-        @click="emit('select', row.key)"
-      >
-        <WpIcon :name="KIND_ICON[row.kind]" :size="12" class="text-text-muted" />
-        <span class="whitespace-nowrap text-text-secondary" data-wp-payload-kind>{{ row.kind }}</span>
-        <span
-          class="wp-truncate"
-          :class="row.kind === 'update' ? 'font-mono' : 'text-text-secondary'"
-          :title="row.title"
-          data-wp-payload-title
-          >{{ row.title }}</span
+        <button
+          type="button"
+          data-wp-row
+          :tabindex="tabIndexOf ? tabIndexOf(row.key) : 0"
+          class="wp-focus grid min-w-0 flex-1 cursor-default grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 rounded-card pl-2.5 text-left"
+          :class="panelFrame.short ? 'py-1' : 'py-2'"
+          :aria-current="selectedKey === row.key ? 'true' : undefined"
+          @click="emit('select', row.key)"
         >
-        <span class="flex items-center justify-end gap-1 font-mono">
-          <WpIcon
-            v-if="row.warn"
-            name="warn"
-            :size="10"
-            class="text-status-warning-text"
-            aria-label="N+1 suspected in this payload"
-          /><span class="text-kind-server">{{ row.queryCount ?? '—' }}</span></span
+          <span
+            class="wp-truncate text-body font-semibold"
+            :class="row.kind === 'update' ? 'font-mono' : ''"
+            :title="row.title"
+            data-wp-payload-title
+            >{{ row.title }}</span
+          >
+          <span class="text-right font-mono text-small whitespace-nowrap text-text-secondary">{{
+            row.durationMs === null ? '—' : `${ms2(row.durationMs)} ms`
+          }}</span>
+          <span class="flex min-w-0 items-center gap-1.5 text-small text-text-muted">
+            <WpIcon :name="KIND_ICON[row.kind]" :size="11" />
+            <span class="whitespace-nowrap" data-wp-payload-kind>{{ row.kind }}</span>
+          </span>
+          <span class="flex items-center justify-end gap-1 font-mono text-micro text-text-muted">
+            <WpIcon
+              v-if="row.warn"
+              name="warn"
+              :size="10"
+              class="text-status-warning-text"
+              aria-label="N+1 suspected in this payload"
+            />{{ row.queryCount ?? '—' }} q</span
+          >
+        </button>
+        <button
+          v-if="requestLink?.(row) === 'open'"
+          type="button"
+          class="wp-focus my-1 mr-1 flex w-6 shrink-0 cursor-default items-center justify-center rounded-control text-text-link hover:bg-surface-raised"
+          aria-label="Open request in the Requests tab"
+          title="Open request"
+          data-wp-open-request
+          @click="emit('open-request', row)"
         >
-        <span class="text-right whitespace-nowrap font-mono text-text-muted">{{
-          row.durationMs === null ? '—' : `${ms2(row.durationMs)} ms`
-        }}</span>
-      </button>
-      <button
-        v-if="requestLink?.(row) === 'open'"
-        type="button"
-        class="wp-focus flex h-5 w-5 shrink-0 cursor-default items-center justify-center rounded-control text-text-link hover:bg-surface-hover"
-        aria-label="Open request in the Requests tab"
-        title="Open request"
-        data-wp-open-request
-        @click="emit('open-request', row)"
-      >
-        <WpIcon name="arrow" :size="11" />
-      </button>
-      <span v-else class="w-5 shrink-0" />
+          <WpIcon name="arrow" :size="12" />
+        </button>
+        <span v-else class="w-2.5 shrink-0" />
       </div>
-      <p v-if="rows.length === 1" class="p-2.5 text-small leading-4 text-text-muted">
+      <p v-if="rows.length === 1" class="px-4 py-2.5 text-small leading-4 text-text-muted">
         Each Livewire request or <code class="font-mono">wire:navigate</code> visit adds a row here. A
         full page reload clears the list.
       </p>
