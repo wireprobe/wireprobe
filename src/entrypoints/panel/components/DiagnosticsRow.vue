@@ -16,8 +16,8 @@ defineProps<{ label: string; value: string; note?: string | null; tone?: StatusT
 </script>
 
 <template>
-  <div class="grid min-h-5.5 grid-cols-[124px_auto_minmax(0,1fr)] items-center gap-x-2" data-wp-diagnostics-row>
-    <span class="text-small whitespace-nowrap text-text-secondary">{{ label }}</span>
+  <div class="grid min-h-8 grid-cols-[124px_auto_minmax(0,1fr)] items-center gap-x-2 border-b border-border-subtle py-1" data-wp-diagnostics-row>
+    <span class="text-small whitespace-nowrap text-text-muted">{{ label }}</span>
     <span class="flex min-w-0 items-center gap-1.5">
       <StatusChip v-if="tone" :tone="tone" :label="value" />
       <span v-else class="min-w-0 font-mono text-small tabular-nums [overflow-wrap:anywhere]">{{ value }}</span>

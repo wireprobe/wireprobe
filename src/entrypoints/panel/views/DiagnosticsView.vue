@@ -196,9 +196,10 @@ const extensionRows = computed(() => [
 ]);
 
 /** Layout classes shared by every section. */
-const HEAD = 'flex h-5.5 items-center gap-1.5 px-0.5 text-body font-semibold whitespace-nowrap text-text-primary';
-const META = 'ml-0.5 font-normal tracking-normal normal-case tabular-nums';
-const BOX = 'mt-0.5 rounded-card bg-surface-inset px-2.5 py-1';
+const HEAD = 'flex h-7 items-center gap-1.5 text-body font-semibold whitespace-nowrap text-text-primary';
+const META = 'ml-auto font-normal text-small text-text-muted tracking-normal normal-case tabular-nums';
+/** Fresh look: a ruled list under the title, no well. */
+const BOX = 'mt-0.5 border-t border-border-subtle';
 
 /** Severity only where the value itself is a problem. */
 function companionTone(row: { label: string; value: string; note: string | null }): StatusTone | null {
@@ -284,8 +285,8 @@ const rows = computed(() => [
     <!-- One document, not items to pick. Columns at wide widths (three at
          1440, two at 1159, one below ~900), filled in DOM order, so select-all
          and paste still give the sections in this order. -->
-    <div class="columns-[430px] gap-x-5 px-3 pt-2 pb-3" data-wp-diagnostics-sections>
-      <section class="break-inside-avoid pb-2.5" data-wp-diagnostics-session>
+    <div class="columns-[430px] gap-x-8 px-5 pt-4 pb-4" data-wp-diagnostics-sections>
+      <section class="break-inside-avoid pb-5" data-wp-diagnostics-session>
         <h3 :class="HEAD"><WpIcon name="pageload" :size="12" />Session<span :class="META">{{ rows.length }} entries</span></h3>
         <div :class="BOX">
           <DiagnosticsRow
@@ -304,14 +305,14 @@ const rows = computed(() => [
         </CalloutBanner>
       </section>
 
-      <section class="break-inside-avoid pb-2.5">
+      <section class="break-inside-avoid pb-5">
         <h3 :class="HEAD"><WpIcon name="probe" :size="12" />Extension</h3>
         <div :class="BOX">
           <DiagnosticsRow v-for="row in extensionRows" :key="row.label" :label="row.label" :value="row.value" :note="row.note" />
         </div>
       </section>
 
-      <section class="break-inside-avoid pb-2.5">
+      <section class="break-inside-avoid pb-5">
         <h3 :class="HEAD"><WpIcon name="server" :size="12" />Companion</h3>
         <EnvBanner v-if="isNonLocalEnv(companionEnv)" :env="companionEnv" class="mb-1" />
         <div :class="BOX" data-wp-companion>
@@ -360,7 +361,7 @@ const rows = computed(() => [
         </div>
       </section>
 
-      <section class="break-inside-avoid pb-2.5">
+      <section class="break-inside-avoid pb-5">
         <h3 :class="HEAD">
           <WpIcon name="skip" :size="12" />Runtime coverage<span :class="META">{{
             coverageRows.length === 0 ? 'nothing reported' : String(coverageRows.length)
@@ -385,7 +386,7 @@ const rows = computed(() => [
         </div>
       </section>
 
-      <section class="break-inside-avoid pb-2.5">
+      <section class="break-inside-avoid pb-5">
         <h3 :class="HEAD">
           <WpIcon name="timeline" :size="12" />Connection log<span :class="META">{{ connection.lifecycle.length }}</span>
         </h3>
