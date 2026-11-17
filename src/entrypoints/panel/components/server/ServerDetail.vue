@@ -21,10 +21,10 @@ import { absoluteTimeMs, bytes } from '../../viewmodel/format';
 import { maskPayload } from '../../viewmodel/mask';
 import { isNonLocalEnv, ms2 } from '../../viewmodel/server';
 import CopyButton from '../ui/CopyButton.vue';
+import DetailHead, { type DetailFact } from '../ui/DetailHead.vue';
 import WpIcon from '../ui/WpIcon.vue';
 import { PAYLOAD_KIND_ICON as KIND_ICON } from './payload-kind';
 import {
-  NARROW_WIDTH,
   RAIL_BESIDE_WIDTH,
   useContainerHeight,
   useContainerWidth,
@@ -37,7 +37,6 @@ import ServerQueries from './ServerQueries.vue';
 import ComponentDetails from './ComponentDetails.vue';
 import type { ServerDetailTab } from '../../stores/ui';
 import type { PayloadKind } from '../../viewmodel/server';
-import type { IconName } from '../ui/icons';
 import SubTabs, { type SubTab } from '../ui/SubTabs.vue';
 
 
@@ -47,14 +46,12 @@ const props = withDefaults(
     /** When the panel received it (absent on the illustration). */
     ts?: number;
     title: string;
-    /** The narrow layout carries the title in its back bar instead. */
-    showTitle?: boolean;
     /** An update's request: in the Requests list (`open`), or gone from it. */
     requestLink?: 'open' | 'gone' | null;
     /** What the payload was: its icon leads the summary. */
     kind?: PayloadKind;
   }>(),
-  { showTitle: true, kind: 'update' },
+  { kind: 'update' },
 );
 
 const emit = defineEmits<{ 'open-request': [] }>();
@@ -62,15 +59,13 @@ const ui = useUiStore();
 const masked = computed(() => ui.prefs.maskValues);
 const { width, bind } = useContainerWidth();
 const railBeside = computed(() => width.value >= RAIL_BESIDE_WIDTH);
-const { width: rootWidth, bind: bindRootWidth } = useContainerWidth();
+const { bind: bindRootWidth } = useContainerWidth();
 const { height: rootHeight, bind: bindRootHeight } = useContainerHeight();
 function bindRoot(element: Element | null): void {
   bindRootWidth(element);
   bindRootHeight(element);
 }
-/** Narrow, the back bar carries the title. */
-const titled = computed(() => props.showTitle && rootWidth.value >= NARROW_WIDTH);
-/** A very short pane: the summary keeps to one line. */
+/** A very short pane: the head keeps the copy note to itself. */
 const SHORT_HEIGHT = 300;
 const short = computed(() => rootHeight.value < SHORT_HEIGHT);
 
@@ -78,24 +73,22 @@ const env = computed(() => props.data.app?.env);
 const queries = computed(() => props.data.request?.queries);
 const components = computed(() => props.data.components?.length ?? 0);
 
-type Part = string | { b: string } | { icon: IconName; tone: string };
-
-/** The summary's facts, each present only when the payload carries it. */
-const facts = computed((): Part[][] => {
-  const out: Part[][] = [];
+/** The head's facts strip, each present only when the payload carries it. */
+const facts = computed((): DetailFact[] => {
+  const out: DetailFact[] = [];
   const request = props.data.request;
-  if (props.ts !== undefined) out.push([absoluteTimeMs(props.ts)]);
-  if (request?.duration_ms !== undefined) out.push(['request ', { b: `${ms2(request.duration_ms)} ms` }]);
-  const peak = request?.memory?.peak_allocated_bytes;
-  if (peak !== undefined) out.push([{ icon: 'memory', tone: '' }, 'peak memory ', { b: bytes(peak) }]);
+  if (request?.duration_ms !== undefined) out.push({ label: 'Request', value: ms2(request.duration_ms), unit: 'ms' });
   const q = queries.value;
+  out.push({ label: 'Queries', value: q !== undefined ? String(q.count) : '—', ...(q !== undefined && q.duplicates > 0 ? { tone: 'text-status-warning-text' } : {}) });
   if (q !== undefined) {
-    out.push([{ icon: 'query', tone: 'text-kind-server' }, { b: String(q.count) }, ' queries in ', { b: `${ms2(q.time_ms)} ms` }]);
-    out.push([{ b: String(q.duplicates) }, ' duplicates']);
-  } else {
-    out.push(['queries —']);
+    out.push({ label: 'Query time', value: ms2(q.time_ms), unit: 'ms' });
+    out.push({ label: 'Duplicates', value: String(q.duplicates) });
   }
-  out.push([{ b: String(components.value) }, components.value === 1 ? ' component' : ' components']);
+  const peak = request?.memory?.peak_allocated_bytes;
+  if (peak !== undefined) {
+    const [value, unit] = bytes(peak).split(' ');
+    out.push({ label: 'Peak memory', value: value!, ...(unit ? { unit } : {}) });
+  }
   return out;
 });
 
@@ -138,27 +131,12 @@ const payloadJson = computed(() =>
   >
     <EnvBanner v-if="isNonLocalEnv(env)" :env="env" />
 
-    <div
-      class="flex shrink-0 items-center gap-x-2.5 gap-y-[5px] border-b border-border-subtle px-3"
-      :class="short ? 'h-6 flex-nowrap' : titled ? 'min-h-[34px] flex-wrap py-[7px]' : 'min-h-[34px] flex-nowrap !items-start py-[7px]'"
-      data-wp-server-summary
-    >
-      <span v-if="titled" class="flex items-center gap-1.5 font-mono text-body font-semibold"
-        ><WpIcon :name="KIND_ICON[kind]" :size="14" class="text-text-muted" />{{ title }}</span
-      >
-      <span class="text-micro leading-4 text-text-muted" :class="short ? 'wp-truncate' : titled ? '' : 'min-w-0 flex-1'">
-        <template v-for="(fact, f) in facts" :key="f"
-          ><template v-if="f > 0"> · </template
-          ><template v-for="(part, p) in fact" :key="p"
-            ><WpIcon v-if="typeof part !== 'string' && 'icon' in part" :name="part.icon" :size="11" class="mr-0.5 inline-block align-[-2px]" :class="part.tone" /><b
-              v-else-if="typeof part !== 'string'"
-              class="font-mono font-normal text-text-secondary"
-              >{{ part.b }}</b
-            ><template v-else>{{ part }}</template></template
-          ></template
-        >
-      </span>
-      <span class="ml-auto flex shrink-0 items-center gap-1.5">
+    <DetailHead :eyebrow="kind === 'update' ? 'Server payload · update' : 'Server payload'" :icon="KIND_ICON[kind]" :facts="facts" data-wp-server-summary>
+      <template #title>{{ title }}</template>
+      <template v-if="ts !== undefined" #eyebrow-end>
+        <span class="font-mono text-micro tabular-nums">{{ absoluteTimeMs(ts) }}</span>
+      </template>
+      <template #actions>
         <button
           v-if="requestLink === 'open'"
           type="button"
@@ -171,15 +149,17 @@ const payloadJson = computed(() =>
         <span v-else-if="requestLink === 'gone'" class="text-small whitespace-nowrap text-text-muted" data-wp-request-gone
           >request no longer in the list</span
         >
-        <span v-if="masked && !short" class="text-micro text-text-muted"
-          >Copy JSON — as shown, values masked</span
-        >
         <CopyButton
           :value="payloadJson"
           :label="masked ? 'Copy payload JSON as shown, values masked' : 'Copy payload JSON'"
         />
-      </span>
-    </div>
+      </template>
+      <template #sub>
+        <span class="flex items-center gap-1"><WpIcon name="query" :size="11" class="text-kind-server" />Companion{{ env ? ` · ${env}` : '' }}</span>
+        <span class="tabular-nums">{{ components }} {{ components === 1 ? 'component' : 'components' }}</span>
+        <span v-if="masked && !short">Copy JSON — as shown, values masked</span>
+      </template>
+    </DetailHead>
 
     <SubTabs
       :tabs="tabs"
