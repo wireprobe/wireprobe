@@ -24,6 +24,7 @@ import {
   isFrame,
   syncRequest,
 } from '../../protocol';
+import { navigationPath } from '../../shared/navigation';
 import { PanelHandshakePolicy } from '../../shared/messaging/panel-policy';
 import { ReplayGate } from '../../shared/messaging/replay-gate';
 import { randomId } from '../../shared/messaging/random-id';
@@ -324,11 +325,12 @@ export function startPanelConnection(): PanelConnection {
     handshake();
   }
 
-  // Navigation = new epoch: clear the latch and re-handshake (spec §6).
-  browser.devtools.network.onNavigated.addListener(() => {
+  // Navigation = new epoch: clear the latch and re-handshake (spec §6). The
+  // browser names the address the tab moved to; the log keeps its path.
+  browser.devtools.network.onNavigated.addListener((url?: string) => {
     latch.onNavigated();
     connection.clearLatch();
-    connection.log('page navigated');
+    connection.logNavigation(typeof url === 'string' ? navigationPath(url) : undefined);
     connection.setStatus('connecting');
     handshake();
   });

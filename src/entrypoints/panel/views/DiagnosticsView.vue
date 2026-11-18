@@ -32,6 +32,7 @@ import { useConnectionStore } from '../stores/connection';
 import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
 import { absoluteTime, bytes } from '../viewmodel/format';
+import { navigationPathText } from '../viewmodel/mask';
 import {
   ACCEPTED_CONTRACTS,
   companionDiagnostics,
@@ -406,7 +407,13 @@ const rows = computed(() => [
               class="min-w-0 py-[3px] text-small text-text-secondary"
               :class="entry.hint ? 'cursor-help' : ''"
               :title="entry.hint"
-              >{{ entry.text }}</span
+              >{{ entry.text
+              }}<template v-if="entry.path !== undefined">
+                ·
+                <span class="font-mono [overflow-wrap:anywhere] text-text-primary" data-wp-log-path>{{
+                  navigationPathText(entry.path, ui.prefs.maskValues)
+                }}</span></template
+              ></span
             >
           </div>
         </div>

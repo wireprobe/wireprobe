@@ -25,6 +25,12 @@ export interface LifecycleEntry {
    * excusing its jargon should never drift apart in two files.
    */
   hint?: string;
+  /**
+   * Where a `page navigated` line led: the path and query string of the
+   * document the tab moved to. Kept apart from the text so the view can hide
+   * the query string while values are masked.
+   */
+  path?: string;
 }
 
 export const useConnectionStore = defineStore('connection', {
@@ -46,6 +52,11 @@ export const useConnectionStore = defineStore('connection', {
     },
     log(text: string, hint?: string) {
       this.lifecycle.push({ ts: Date.now(), text, ...(hint === undefined ? {} : { hint }) });
+    },
+    /** A full navigation of the inspected tab, and where it led when the
+     * browser said. */
+    logNavigation(path?: string) {
+      this.lifecycle.push({ ts: Date.now(), text: 'page navigated', ...(path === undefined ? {} : { path }) });
     },
     latch() {
       this.latched = true;

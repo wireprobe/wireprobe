@@ -891,6 +891,22 @@ describe('Diagnostics connection log', () => {
     view.unmount();
   });
 
+  it('says where a page navigation led, with the query string hidden while values are masked', async () => {
+    const view = await render(DiagnosticsView, () => {
+      const connection = useConnectionStore();
+      connection.logNavigation('/dashboard?tab=dues');
+      connection.logNavigation();
+    });
+    const entries = () => [...view.target.querySelectorAll('[data-wp-log-entry]')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim());
+    // Newest first: the one the browser gave no address for, then the one it did.
+    expect(entries()[0]).toMatch(/page navigated$/);
+    expect(entries()[1]).toMatch(/page navigated · \/dashboard\?tab=dues$/);
+    useUiStore().setMaskValues(true);
+    await nextTick();
+    expect(entries()[1]).toMatch(/page navigated · \/dashboard\?•••$/);
+    view.unmount();
+  });
+
   it('carries a hint as the row tooltip, and leaves plain lines untouched', async () => {
     const view = await render(DiagnosticsView, () => {
       const connection = useConnectionStore();
