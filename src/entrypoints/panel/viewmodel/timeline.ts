@@ -66,6 +66,8 @@ export interface MorphRow {
 export interface NavigationRow {
   kind: 'navigated';
   ts: number;
+  /** Where the visit landed, when the agent said (path and query string). */
+  path?: string;
 }
 
 /** Documented Livewire/Alpine document event (M5 §3), closed name set. */
@@ -292,7 +294,7 @@ export function buildTimeline(
         rows.push({ kind: 'lifecycle', ts: event.ts, name: event.name });
         break;
       case 'page:navigated':
-        rows.push({ kind: 'navigated', ts: event.ts });
+        rows.push({ kind: 'navigated', ts: event.ts, ...(event.path !== undefined ? { path: event.path } : {}) });
         break;
       default:
         break; // livewire:detected and component:* are not timeline rows
@@ -359,7 +361,7 @@ const rowText = (row: TimelineRow): string => {
     case 'lifecycle':
       return row.name;
     case 'navigated':
-      return 'navigation';
+      return row.path === undefined ? 'navigation' : `navigation ${row.path}`;
   }
 };
 

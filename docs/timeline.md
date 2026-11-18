@@ -41,7 +41,10 @@ relationship from nearby timestamps.
 
 ### Navigation
 
-A `navigation` divider marks a `wire:navigate` transition. Timeline
+A `navigation` divider marks a `wire:navigate` transition and says where the
+visit landed: the path and query string, as in `navigation · /members?page=2`.
+The Server tab names the same path on the payload that visit produced. With
+**Mask values** on, the path stays and the query string is hidden. Timeline
 history continues across this soft navigation. A full browser reload starts a
 new Wireprobe session and replaces the previous page's timeline.
 

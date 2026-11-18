@@ -107,6 +107,19 @@ describe('Server tab — the payload list', () => {
     expect(rows.map((r) => r.kind)).toEqual(['navigation', 'update', 'navigation', 'update', 'page load']);
   });
 
+  it("gives a navigation's payload the path of its visit, and no other row one", () => {
+    const rows = serverListRows([
+      pro(BOOT, 1),
+      pageNavigated(3, '/members?page=2'),
+      pro(BOOT, 3),
+      pro(UPDATE, 4, 'r2'),
+      pageNavigated(5),
+      pro(BOOT, 6),
+    ]);
+    // Newest first: a visit that said nothing, the update, the visit to /members, the page load.
+    expect(rows.map((r) => r.path)).toEqual([undefined, undefined, '/members?page=2', undefined]);
+  });
+
   it('a session that starts with no navigation has only a page load', () => {
     expect(serverListRows([pro(BOOT, 1)]).map((r) => r.kind)).toEqual(['page load']);
   });

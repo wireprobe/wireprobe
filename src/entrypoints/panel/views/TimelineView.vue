@@ -49,7 +49,7 @@ import { docsUrl } from '../docs';
 import { useMirrorStore } from '../stores/mirror';
 import { TIMELINE_KINDS, useUiStore } from '../stores/ui';
 import { duration, shortId, timestamp } from '../viewmodel/format';
-import { jsonText } from '../viewmodel/mask';
+import { jsonText, navigationPathText } from '../viewmodel/mask';
 import {
   actionKey,
   buildTimeline,
@@ -288,13 +288,24 @@ const rowTime = (row: TimelineRow): number | null => {
 
       <div v-for="(row, index) in rows" :key="index" class="border-b border-border-subtle">
         <!-- A wire:navigate visit: a full-width boundary, never filtered away.
-             A full reload clears the stream, so every boundary is a navigation. -->
+             A full reload clears the stream, so every boundary is a navigation.
+             It says where the visit landed, when the agent reported it. -->
         <div v-if="row.kind === 'navigated'" class="flex h-8 items-center gap-2 bg-surface-raised px-4" data-wp-boundary>
-          <span class="h-px flex-1 bg-border-subtle" />
-          <span class="flex items-center gap-1.5 text-micro tabular-nums text-text-muted"
-            ><WpIcon name="navigation" :size="11" />navigation · {{ timestamp(row.ts, 'absolute', now) }}</span
+          <span class="h-px min-w-4 flex-1 bg-border-subtle" />
+          <span class="flex min-w-0 items-center gap-1.5 text-micro tabular-nums whitespace-nowrap text-text-muted"
+            ><WpIcon name="navigation" :size="11" class="shrink-0" />navigation
+            <template v-if="row.path !== undefined"
+              >·
+              <span
+                class="wp-truncate font-mono text-text-secondary"
+                :title="navigationPathText(row.path, masked)"
+                data-wp-boundary-path
+                >{{ navigationPathText(row.path, masked) }}</span
+              ></template
+            >
+            · {{ timestamp(row.ts, 'absolute', now) }}</span
           >
-          <span class="h-px flex-1 bg-border-subtle" />
+          <span class="h-px min-w-4 flex-1 bg-border-subtle" />
         </div>
 
         <template v-else>

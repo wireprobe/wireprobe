@@ -148,6 +148,9 @@ export interface ServerListRow {
   key: string;
   event: CompanionDataEvent;
   kind: PayloadKind;
+  /** A navigation's path and query string, when the agent said where the
+   * visit landed. */
+  path?: string;
   /** The page load, or the components the update touched. */
   title: string;
   queryCount: number | null;
@@ -163,18 +166,25 @@ export interface ServerListRow {
 export function serverListRows(events: readonly NormalizedEvent[]): ServerListRow[] {
   const seen = new Set<string>();
   const rows: ServerListRow[] = [];
-  // The agent emits `page:navigated` before the visit's boot payload.
+  // The agent emits `page:navigated` before the visit's boot payload, so the
+  // path of the visit a boot payload belongs to is the last one said.
   let navigated = false;
+  let path: string | undefined;
   for (const event of events) {
-    if (event.type === 'page:navigated') navigated = true;
+    if (event.type === 'page:navigated') {
+      navigated = true;
+      path = event.path;
+    }
     if (event.type !== 'pro:data') continue;
     const key = `${event.payloadId}:${event.ts}`;
     if (seen.has(key)) continue;
     seen.add(key);
+    const kind: PayloadKind = event.phase !== 'boot' ? 'update' : navigated ? 'navigation' : 'page load';
     rows.push({
       key,
       event,
-      kind: event.phase !== 'boot' ? 'update' : navigated ? 'navigation' : 'page load',
+      kind,
+      ...(kind === 'navigation' && path !== undefined ? { path } : {}),
       title: payloadTitle(event.data),
       queryCount: event.data.request?.queries?.count ?? null,
       durationMs: event.data.request?.duration_ms ?? null,

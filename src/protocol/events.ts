@@ -41,10 +41,20 @@ export interface LivewireDetectedEvent {
   ts: number;
 }
 
+/** The longest `path` a `page:navigated` event may carry. */
+export const NAV_PATH_MAX = 2048;
+
 /** `wire:navigate` soft reset within the same agent session (M2 §3). */
 export interface PageNavigatedEvent {
   type: 'page:navigated';
   ts: number;
+  /**
+   * Where the visit landed: the document's path and query string, without
+   * the origin or the fragment (`/members?page=2`). Optional — a recording
+   * made before this field has none, and neither does a visit whose address
+   * did not parse.
+   */
+  path?: string;
 }
 
 /** A component entered the registry; carries its complete snapshot. */
@@ -596,7 +606,11 @@ export const domEvent = (
   ...(dropped !== undefined ? { dropped } : {}),
 });
 
-export const pageNavigated = (ts: number): PageNavigatedEvent => ({ type: 'page:navigated', ts });
+export const pageNavigated = (ts: number, path?: string): PageNavigatedEvent => ({
+  type: 'page:navigated',
+  ts,
+  ...(path !== undefined ? { path } : {}),
+});
 
 export const companionData = (
   ts: number,
@@ -659,7 +673,7 @@ export function isNormalizedEvent(value: unknown): value is NormalizedEvent {
     case 'livewire:detected':
       return ev['version'] === 3 || ev['version'] === 4 || ev['version'] === 'legacy';
     case 'page:navigated':
-      return true;
+      return ev['path'] === undefined || (typeof ev['path'] === 'string' && ev['path'].length <= NAV_PATH_MAX);
     case 'component:init':
     case 'component:state':
       return isComponentSnapshot(ev['component']);

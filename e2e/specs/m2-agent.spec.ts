@@ -211,6 +211,9 @@ test('wire:navigate is a soft reload: page:navigated, replaced registry, same se
 
     const events = await capturedEvents(page);
     const navIndex = events.findIndex((e) => e.type === 'page:navigated');
+    // The event says where the visit landed: the path, never the origin.
+    expect((events[navIndex] as { path?: string }).path).toBe(new URL(page.url()).pathname + new URL(page.url()).search);
+    expect((events[navIndex] as { path?: string }).path).toMatch(/^\/./);
     const reInits = events
       .slice(navIndex)
       .filter((e) => e.type === 'component:init')

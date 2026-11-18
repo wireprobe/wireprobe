@@ -16,6 +16,7 @@ import {
   morphDone,
   pageNavigated,
 } from '../../../protocol';
+import { navigationPath } from '../../../shared/navigation';
 import { randomId } from '../../../shared/messaging/random-id';
 import { serializeParams } from '../../../shared/serialization';
 import { createV4CommandExecutor, unsupportedCommand } from '../commands';
@@ -399,7 +400,7 @@ export function createV4Adapter(): LivewireAdapter {
           return;
         }
         lastHref = href;
-        emit(pageNavigated(epochNow()));
+        emit(pageNavigated(epochNow(), navigationPath(href)));
         registry.clear();
         enumerate();
       });

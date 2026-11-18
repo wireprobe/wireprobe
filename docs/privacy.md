@@ -42,6 +42,9 @@ page — and verifying it requires only the manifest.
   reads that one value — Livewire state through Livewire's API, Alpine state
   through Alpine's. Nothing is fetched in the background, and nothing leaves
   your machine either way.
+- **A navigation's address is its path.** For a `wire:navigate` visit the
+  panel shows the path and query string the page moved to — never the origin
+  or the fragment — and **Mask values** hides the query string.
 - **Large content is measured, not carried.** Responses are summarized: sizes
   are exact, and content is bounded. A file download returned by a component
   contributes only its filename and content type — never the file itself.

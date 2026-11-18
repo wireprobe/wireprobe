@@ -17,6 +17,7 @@ import ServerWaiting from '../components/server/ServerWaiting.vue';
 import { useListNav } from '../components/ui/use-list-nav';
 import { useMirrorStore } from '../stores/mirror';
 import { useUiStore } from '../stores/ui';
+import { navigationPathText } from '../viewmodel/mask';
 import { selectedServerRow, serverListRows, type ServerListRow } from '../viewmodel/server';
 import { deriveRequestRows } from '../viewmodel/requests';
 import WpIcon from '../components/ui/WpIcon.vue';
@@ -48,7 +49,9 @@ const following = computed(
 const title = computed(() => {
   const row = selected.value;
   if (row === null) return '';
-  return row.kind === 'update' ? `update · ${row.title}` : row.kind;
+  if (row.kind === 'update') return `update · ${row.title}`;
+  // A navigation says where the visit landed, when the agent reported it.
+  return row.path === undefined ? row.kind : `${row.kind} · ${navigationPathText(row.path, ui.prefs.maskValues)}`;
 });
 
 /** Narrow: the list is a page of its own until a row is opened. */

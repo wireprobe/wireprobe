@@ -38,6 +38,16 @@ export function maskJson(value: JsonValue): JsonValue {
   return out;
 }
 
+/**
+ * A navigation's path for display. Masked, the path stays — it is where the
+ * reader is, like a request's address — and the query string, which carries
+ * values, is replaced by the glyph.
+ */
+export function navigationPathText(path: string, masked: boolean): string {
+  const at = path.indexOf('?');
+  return masked && at >= 0 ? `${path.slice(0, at)}?${MASK_GLYPH}` : path;
+}
+
 /** `value` as JSON text, masked when asked. */
 export function jsonText(value: JsonValue | undefined, masked: boolean): string {
   if (value === undefined) return '';

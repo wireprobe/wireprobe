@@ -422,6 +422,8 @@ describe('livewire:navigated (M2 §3)', () => {
     document.dispatchEvent(new Event('livewire:navigated'));
 
     expect(ofType(h.events, 'page:navigated')).toHaveLength(1);
+    // The event says where the visit landed: the path, never the origin.
+    expect(ofType(h.events, 'page:navigated')[0]!.path).toBe('/second');
     expect(h.registry.snapshots().map((s) => s.id)).toEqual(['n9']);
     const lastInit = ofType(h.events, 'component:init').at(-1)!;
     expect(lastInit.component.name).toBe('second-page');

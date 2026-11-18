@@ -29,6 +29,7 @@ import {
   morphDone,
   pageNavigated,
 } from '../../../protocol';
+import { navigationPath } from '../../../shared/navigation';
 import { randomId } from '../../../shared/messaging/random-id';
 import { serializeParams } from '../../../shared/serialization';
 import type { AdapterServices, LivewireAdapter } from '../contract';
@@ -263,7 +264,7 @@ export function createV3Adapter(): LivewireAdapter {
           return;
         }
         lastHref = href;
-        emit(pageNavigated(epochNow()));
+        emit(pageNavigated(epochNow(), navigationPath(href)));
         registry.clear();
         enumerate();
       });

@@ -9,6 +9,9 @@
  * every kind, no pills. A component name is mono; the count a page load
  * carries is UI text.
  */
+import { computed } from 'vue';
+import { useUiStore } from '../../stores/ui';
+import { navigationPathText } from '../../viewmodel/mask';
 import type { ServerListRow } from '../../viewmodel/server';
 import { ms2 } from '../../viewmodel/server';
 import { panelFrame } from '../ui/panel-frame';
@@ -26,6 +29,9 @@ defineProps<{
   /** An update's request: in the Requests list (`open`), gone from it, or none. */
   requestLink?: (row: ServerListRow) => 'open' | 'gone' | null;
 }>();
+
+const ui = useUiStore();
+const masked = computed(() => ui.prefs.maskValues);
 
 const emit = defineEmits<{ select: [string]; follow: []; 'open-request': [ServerListRow] }>();
 </script>
@@ -87,6 +93,14 @@ const emit = defineEmits<{ select: [string]; follow: []; 'open-request': [Server
           <span class="flex min-w-0 items-center gap-1.5 text-small text-text-muted">
             <WpIcon :name="KIND_ICON[row.kind]" :size="11" />
             <span class="whitespace-nowrap" data-wp-payload-kind>{{ row.kind }}</span>
+            <!-- A navigation: where the visit landed, giving way before the kind does. -->
+            <span
+              v-if="row.path !== undefined"
+              class="wp-truncate font-mono text-micro"
+              :title="navigationPathText(row.path, masked)"
+              data-wp-payload-path
+              >{{ navigationPathText(row.path, masked) }}</span
+            >
           </span>
           <span class="flex items-center justify-end gap-1 font-mono text-micro text-text-muted">
             <WpIcon

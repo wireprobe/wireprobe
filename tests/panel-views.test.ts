@@ -1001,9 +1001,21 @@ describe('Timeline — the panel-wide row grammar (M6.6)', () => {
   ];
   const mount = () => render(TimelineView, () => useMirrorStore().appendEvents(events));
 
+  it('says where a navigation landed, with the query string hidden while values are masked', async () => {
+    const view = await render(TimelineView, () => useMirrorStore().appendEvents([pageNavigated(1, '/members?page=2')]));
+    const path = () => view.target.querySelector('[data-wp-boundary] [data-wp-boundary-path]')!;
+    expect(path().textContent).toBe('/members?page=2');
+    useUiStore().setMaskValues(true);
+    await nextTick();
+    expect(path().textContent).toBe('/members?•••');
+    view.unmount();
+  });
+
   it('reads a boundary as a navigation, dispatches in the event colour, and draws no pills', async () => {
     const view = await mount();
     expect(view.target.querySelector('[data-wp-boundary]')!.textContent).toContain('navigation');
+    // No path said, none shown.
+    expect(view.target.querySelector('[data-wp-boundary-path]')).toBeNull();
     expect(view.text()).not.toContain('page navigated');
     const dispatch = view.target.querySelector('[data-wp-dispatch-row]')!;
     expect(dispatch.querySelector('span.text-kind-event')!.textContent).toBe('saved');
