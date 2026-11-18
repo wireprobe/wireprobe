@@ -150,13 +150,22 @@ down a list reads each row's detail in turn:
   same `$wire` API your own code uses: walking the tree sends nothing to your
   server. **Refresh** and **Auto-refresh** are the ones that commit — see
   [Refreshing a component](#refreshing-a-component).
-- **Events** — the payload and the **Dispatch again** column follow. Nothing
+- **Events** — the payload and **Dispatch again**, under it, follow. Nothing
   is re-fired until you press that button.
 - **Timeline** — the row's details open and follow, nested calls and
   dispatched events included. `Enter` or `Space` opens them for the row you
   are on, and `Esc` closes them.
 - **Requests** — the newest request is already open before you select
   anything, so the cursor starts on the row you are looking at.
+- **Server** — a query's details open under its row: the statement in full,
+  then **Origin and execution details**, **Bindings and samples** and
+  **Component timing**, each of which opens and closes and stays as you left
+  it from row to row. The bindings start open on a row labelled *N+1
+  suspected* or as a repeated query — they are what the label is about.
+  `Enter` or `Space` closes the row you are on. The **Performance** list
+  works the same way. When the panel is short and wide — DevTools docked to
+  the bottom — the details sit beside the list instead, so each row's
+  details are in view as you move.
 
 ### What the cursor walks
 
@@ -342,10 +351,12 @@ that ground already and covers it well.
 
 ## Calling a method
 
-**Call a method** sits in a column beside the selected component's state, so
-you can call and watch the state change in one place; in a narrow panel it
-moves under the state. Give the method name and its params as a JSON array,
-one entry per argument.
+**Call a method** sits under the selected component's state, so you can call
+and watch the state change in one place. Open it to show the form, and it
+stays open as you move between components. Give the method name and its
+params as a JSON array, one entry per argument. A call sends the component's
+uncommitted changes with it, as any Livewire request does. What happened to
+the call is reported under the form, whether it is open or not.
 
 ## Where an event came from
 
@@ -370,9 +381,9 @@ let Wireprobe pair them honestly.
 
 ## Re-firing an event
 
-Select a row in **Events** and choose **Dispatch again**, in the column
-beside the payload (under it in a narrow panel). Wireprobe re-fires it through
-Livewire's own dispatch API, using the payload it captured.
+Select a row in **Events** and choose **Dispatch again**, under the payload.
+Wireprobe re-fires it through Livewire's own dispatch API, using the payload
+it captured.
 
 The button is disabled — with the reason shown — when re-firing would be
 dishonest: a payload that was truncated at capture time, an event aimed at a
