@@ -94,10 +94,14 @@ const HISTORY_WAYS = [
   { delta: -1, name: 'back', word: 'Back', icon: 'arrowleft' },
   { delta: 1, name: 'forward', word: 'Forward', icon: 'arrow' },
 ] as const satisfies readonly { delta: -1 | 1; name: string; word: string; icon: IconName }[];
+const SERVER_TAB_LABEL = { queries: 'Queries', performance: 'Performance', effects: 'Effects' } as const;
 function historyLabel(way: (typeof HISTORY_WAYS)[number]): string {
   const tab = ui.historyTarget(way.delta);
   if (tab === null) return `${way.word} — no ${way.delta < 0 ? 'earlier' : 'later'} view`;
-  return `${way.word} to ${PANEL_TABS.find((entry) => entry.id === tab)!.label}`;
+  const label = PANEL_TABS.find((entry) => entry.id === tab)!.label;
+  // A step inside the Server tab names the sub-tab it leads to.
+  const serverTab = tab === 'server' && ui.activeTab === 'server' ? ui.historyServerTab(way.delta) : null;
+  return serverTab === null ? `${way.word} to ${label}` : `${way.word} to ${label} · ${SERVER_TAB_LABEL[serverTab]}`;
 }
 /** A section's name for its tooltip and accessible name when only its icon shows. */
 const tabName = (id: PanelTab, label: string): string =>
@@ -361,7 +365,8 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
       </span>
 
       <!-- Back and forward through the views visited: a link that leads to
-           another tab can be walked back, and forward again. -->
+           another tab, or elsewhere inside the Server tab, can be walked back,
+           and forward again. -->
       <span class="flex shrink-0 items-center gap-0.5" role="group" aria-label="History" data-wp-history>
         <button
           v-for="way in HISTORY_WAYS"

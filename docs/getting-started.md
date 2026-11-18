@@ -104,11 +104,15 @@ Livewire v4 does and v3 does not; without it the panel says *no request link*
 rather than guessing from timing. A target that has since left the history is
 named as gone instead of being linked.
 
-**Back** and **Forward**, in the header, walk the tabs you visited. A step is
+**Back** and **Forward**, in the header, walk the views you visited. A step is
 a change of tab — by its button or by one of these links — so after following
 *Show in Timeline* from an event, **Back** returns you to that event, still
-selected. Selecting another row inside a tab is not a step: you come back to
-the row you last had open there. Each button's tooltip names where it leads.
+selected. A link inside the **Server** tab is a step too: open a query from a
+component's details under **Performance** and **Back** returns to that
+component; the same holds for the component named under a query's
+**Component timing**. Selecting another row, or another sub-tab, by hand is
+not a step: you come back to what you last had open there. Each button's
+tooltip names where it leads.
 
 ## Keyboard navigation
 

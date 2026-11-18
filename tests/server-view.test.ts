@@ -252,6 +252,52 @@ describe('Server tab — the detail', () => {
     view.unmount();
   });
 
+  it('a link inside the tab is a step of the history: Back returns to the component, Forward to the query', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    view.ui.setTab('server');
+    view.ui.setServerDetailTab('performance');
+    view.ui.selectServerComponent(BOOT.id, 'Lg7Qm2Xs9Vt4Kp1Rw8Zc');
+    await nextTick();
+    expect(view.ui.historyTarget(-1)).toBe('components');
+
+    // A query in the component's Details: the Queries sub-tab, that row selected.
+    view.target.querySelector<HTMLButtonElement>('[data-wp-component-query]')!.click();
+    await nextTick();
+    expect(view.ui.serverDetailTab).toBe('queries');
+    expect(view.ui.historyTarget(-1)).toBe('server');
+    expect(view.ui.historyServerTab(-1)).toBe('performance');
+
+    view.ui.goBack();
+    await nextTick();
+    expect(view.ui.activeTab).toBe('server');
+    expect(view.ui.serverDetailTab).toBe('performance');
+    expect(view.target.querySelector('[data-wp-perf-select][aria-current="true"]')!.textContent).toContain('ship-log');
+    expect(view.target.querySelector('[data-wp-component-details]')).not.toBeNull();
+
+    view.ui.goForward();
+    await nextTick();
+    expect(view.ui.serverDetailTab).toBe('queries');
+    expect(view.target.querySelector('[data-wp-query-row][aria-current="true"]')!.getAttribute('data-wp-row-key')).toBe('c0:0');
+
+    // And the way back from there: the component in the query's timing is a link too.
+    view.ui.setDisclosure('query.timing', true);
+    await nextTick();
+    view.target.querySelector<HTMLButtonElement>('[data-wp-performance-focus] [data-wp-perf-select]')!.click();
+    await nextTick();
+    expect(view.ui.serverDetailTab).toBe('performance');
+    view.ui.goBack();
+    await nextTick();
+    expect(view.ui.serverDetailTab).toBe('queries');
+    expect(view.target.querySelector('[data-wp-query-row][aria-current="true"]')).not.toBeNull();
+
+    // Picking a row, or a sub-tab, by hand is not a step.
+    const before = view.ui.nav.entries.length;
+    view.ui.setServerDetailTab('effects');
+    view.ui.selectServerQuery(BOOT.id, 'c1:0');
+    expect(view.ui.nav.entries.length).toBe(before);
+    view.unmount();
+  });
+
   it("a focused component in a query's Details opens it in the Performance tab", async () => {
     const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
     view.ui.selectServerQuery(BOOT.id, 'c0:0');

@@ -43,6 +43,14 @@ export type RequestDetailTab = 'overview' | 'changes' | 'server' | 'response';
 
 export type PanelTab = 'components' | 'events' | 'timeline' | 'requests' | 'server' | 'diagnostics';
 
+/** Where the reader is inside the Server tab: the part of it a link there
+ * changes, kept with each Server entry of the history. */
+export interface ServerWithin {
+  detailTab: ServerDetailTab;
+  query: { payload: string; key: string } | null;
+  component: { payload: string; id: string } | null;
+}
+
 export const PANEL_TABS: { id: PanelTab; label: string }[] = [
   { id: 'components', label: 'Components' },
   { id: 'events', label: 'Events' },
@@ -63,8 +71,9 @@ export const useUiStore = defineStore('ui', {
   state: () => ({
     activeTab: 'components' as PanelTab,
     /** The views visited, for the header's back and forward (M6.6): this
-     * session only, never a pref. A step is a change of tab. */
-    nav: emptyHistory<PanelTab>({ tab: 'components', target: null }) as NavHistory<PanelTab>,
+     * session only, never a pref. A step is a change of tab, or a link
+     * followed inside one. */
+    nav: emptyHistory<PanelTab, ServerWithin>({ tab: 'components', target: null }) as NavHistory<PanelTab, ServerWithin>,
     selectedComponentId: null as string | null,
     selectedRequestId: null as string | null,
     selectedEventKey: null as string | null,
@@ -176,7 +185,7 @@ export const useUiStore = defineStore('ui', {
     },
 
     /** What is selected in a tab: the part of a view the history keeps. */
-    locationOf(tab: PanelTab): NavLocation<PanelTab> {
+    locationOf(tab: PanelTab): NavLocation<PanelTab, ServerWithin> {
       const target =
         tab === 'components'
           ? this.selectedComponentId
@@ -189,7 +198,16 @@ export const useUiStore = defineStore('ui', {
                 : tab === 'server'
                   ? this.selectedServerKey
                   : null;
-      return { tab, target };
+      if (tab !== 'server') return { tab, target };
+      return {
+        tab,
+        target,
+        within: {
+          detailTab: this.serverDetailTab,
+          query: this.selectedServerQuery,
+          component: this.selectedServerComponent,
+        },
+      };
     },
     /** Every change of tab goes through here, so each one is a step of the
      * history. A link sets what it selects first, then moves. */
@@ -213,8 +231,16 @@ export const useUiStore = defineStore('ui', {
       if (tab === 'components') this.selectedComponentId = target;
       else if (tab === 'events') this.selectedEventKey = target;
       else if (tab === 'requests') this.selectedRequestId = target;
-      else if (tab === 'server') this.selectedServerKey = target;
-      else if (tab === 'timeline') {
+      else if (tab === 'server') {
+        this.selectedServerKey = target;
+        // The sub-tab and what was selected under it, as the reader left them.
+        const { within } = next.entries[next.index]!;
+        if (within) {
+          this.serverDetailTab = within.detailTab;
+          this.selectedServerQuery = within.query;
+          this.selectedServerComponent = within.component;
+        }
+      } else if (tab === 'timeline') {
         // A commit, or a row under one, needs the commits shown, as when a link led here.
         if (target !== null && !/^(dom|lifecycle|morph):/.test(target) && !this.isTimelineKindOn('commits')) {
           this.toggleTimelineKind('commits');
@@ -232,6 +258,50 @@ export const useUiStore = defineStore('ui', {
     /** Where a step would lead, or null: the buttons' state and their names. */
     historyTarget(delta: -1 | 1): PanelTab | null {
       return neighbour(this.nav, delta)?.tab ?? null;
+    },
+    /** The Server sub-tab a step would lead to, where the entry names one. */
+    historyServerTab(delta: -1 | 1): ServerDetailTab | null {
+      return neighbour(this.nav, delta)?.within?.detailTab ?? null;
+    },
+    /**
+     * A link followed INSIDE the Server tab is a step too: `leaving` is where
+     * the reader was before the link changed anything, and where they are now
+     * is added, so Back returns to the list, the row and the sub-tab they
+     * came from. Nothing is added when the link led nowhere new.
+     */
+    stepWithinServer(leaving: NavLocation<PanelTab, ServerWithin>) {
+      if (this.activeTab !== 'server') return;
+      const arriving = this.locationOf('server');
+      const a = leaving.within;
+      const b = arriving.within;
+      if (
+        a !== undefined &&
+        b !== undefined &&
+        a.detailTab === b.detailTab &&
+        a.query?.payload === b.query?.payload &&
+        a.query?.key === b.query?.key &&
+        a.component?.payload === b.component?.payload &&
+        a.component?.id === b.component?.id
+      ) {
+        return;
+      }
+      this.nav = visit(this.nav, leaving, arriving);
+    },
+    /** Server › a component's Details → Queries: that query's row, selected —
+     * or, with no key, the list ("N more in the Queries tab"). */
+    openServerQuery(payload: string, key: string | null) {
+      const leaving = this.locationOf('server');
+      this.showQuerySection('components');
+      if (key !== null) this.selectedServerQuery = { payload, key };
+      this.serverDetailTab = 'queries';
+      this.stepWithinServer(leaving);
+    },
+    /** Server › a query's Details → Performance: that component, selected. */
+    openServerComponent(payload: string, id: string) {
+      const leaving = this.locationOf('server');
+      this.selectedServerComponent = { payload, id };
+      this.serverDetailTab = 'performance';
+      this.stepWithinServer(leaving);
     },
     select(componentId: string | null) {
       this.selectedComponentId = componentId;

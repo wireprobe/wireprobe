@@ -143,3 +143,24 @@ describe('The view history — in the panel', () => {
     expect(ui.selectedComponentId).toBeNull();
   });
 });
+
+describe('a step inside a tab', () => {
+  it('keeps where the reader was inside the tab with each entry, and walks back through them', () => {
+    type Within = { sub: string };
+    let history = emptyHistory<'server' | 'requests', Within>({ tab: 'requests', target: 'r1' });
+    history = visit(history, { tab: 'requests', target: 'r1' }, { tab: 'server', target: 'p1', within: { sub: 'performance' } });
+    // A link inside the tab: the same tab and target, another place in it.
+    history = visit(
+      history,
+      { tab: 'server', target: 'p1', within: { sub: 'performance' } },
+      { tab: 'server', target: 'p1', within: { sub: 'queries' } },
+    );
+    expect(history.entries).toHaveLength(3);
+    expect(neighbour(history, -1)).toEqual({ tab: 'server', target: 'p1', within: { sub: 'performance' } });
+
+    const back = step(history, { tab: 'server', target: 'p1', within: { sub: 'queries' } }, -1)!;
+    expect(back.entries[back.index]!.within).toEqual({ sub: 'performance' });
+    expect(neighbour(back, 1)!.within).toEqual({ sub: 'queries' });
+    expect(neighbour(back, -1)).toEqual({ tab: 'requests', target: 'r1' });
+  });
+});

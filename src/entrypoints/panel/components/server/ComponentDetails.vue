@@ -63,15 +63,14 @@ function selectComponent(id: string): void {
   ui.selectServerComponent(props.data.id, id);
 }
 
+/** Links to the Queries sub-tab: steps of the header's history, so Back
+ * returns here with this component still selected. */
 function openQuery(key: string): void {
-  ui.showQuerySection('components');
-  ui.selectServerQuery(props.data.id, key);
-  ui.setServerDetailTab('queries');
+  ui.openServerQuery(props.data.id, key);
 }
 
 function openQueries(): void {
-  ui.showQuerySection('components');
-  ui.setServerDetailTab('queries');
+  ui.openServerQuery(props.data.id, null);
 }
 </script>
 

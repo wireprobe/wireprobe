@@ -96,8 +96,10 @@ const INLINE_DETAILS =
 /** Selecting here — inline, a second click closes the row — or, from a
  * focused row, opening it in the Performance tab. */
 function choose(row: PerformanceRow): void {
-  ui.selectServerComponent(props.data.id, props.inline && isSelected(row) ? null : row.key);
-  if (props.focus !== undefined) ui.setServerDetailTab('performance');
+  // From a query's Details the row is a link to the Performance tab: a step
+  // of the header's history, so Back returns to the query.
+  if (props.focus !== undefined) ui.openServerComponent(props.data.id, row.key);
+  else ui.selectServerComponent(props.data.id, props.inline && isSelected(row) ? null : row.key);
 }
 
 /** Keyboard (selectable mode): the rows as drawn, folded children left out;
