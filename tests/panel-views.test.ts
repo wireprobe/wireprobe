@@ -485,6 +485,39 @@ describe('Requests view', () => {
     view.unmount();
   });
 
+  it('says when a changed value is shortened, and how long it is whole; masked, it copies what is shown', async () => {
+    const before = `<p>${'a'.repeat(200)}</p>`;
+    const after = `<p>${'a'.repeat(199)}b</p>`;
+    const view = await render(RequestsView, () => {
+      useMirrorStore().appendEvents([
+        requestStart(1, 'r1', '/livewire/update', 'POST', 100, [], [{ componentId: 'c1', name: 'Mailer', bytes: 40, data: { body: before } }]),
+        requestSuccess(2, 'r1', 200, 12, 200, [{ componentId: 'c1', bytes: 40, data: { body: after } }]),
+      ]);
+      useUiStore().selectRequest('r1');
+    });
+    await tab(view.target, 'changes');
+    const details = view.target.querySelector('[data-wp-change-details]')!;
+    // The two values differ only past the cut: shown, they look the same.
+    const shown = [...details.querySelectorAll('[data-wp-change-side]')].map((side) => side.querySelector('span')!.textContent);
+    expect(shown[0]).toBe(shown[1]);
+    expect([...details.querySelectorAll('[data-wp-change-shortened]')].map((note) => note.textContent)).toEqual([
+      `shortened here · ${before.length} characters in all`,
+      `shortened here · ${after.length} characters in all`,
+    ]);
+    expect(details.querySelectorAll('[data-wp-change-copy]')).toHaveLength(2);
+
+    useUiStore().setMaskValues(true);
+    await nextTick();
+    const masked = [...details.querySelectorAll('[data-wp-change-copy]')];
+    expect(masked.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Copy the sent value of body as shown, masked',
+      'Copy the returned value of body as shown, masked',
+    ]);
+    // Masked, the length is not said either.
+    expect(details.querySelector('[data-wp-change-shortened]')).toBeNull();
+    view.unmount();
+  });
+
   it('shows Changes by property, with before and after, and keeps the sub-tab for the next request', async () => {
     const view = await render(RequestsView, () => {
       useMirrorStore().appendEvents([
@@ -504,6 +537,13 @@ describe('Requests view', () => {
     expect(rowEl.textContent).toContain('1');
     expect(rowEl.textContent).toContain('2');
     expect(view.target.querySelector('[data-wp-change-details]')!.textContent).toContain('crates');
+    // Each side of the selected change copies whole, for a diff viewer.
+    const copies = [...view.target.querySelectorAll('[data-wp-change-details] [data-wp-change-copy]')];
+    expect(copies.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Copy the whole sent value of crates',
+      'Copy the whole returned value of crates',
+    ]);
+    expect(view.target.querySelector('[data-wp-change-shortened]')).toBeNull();
     // The last sub-tab used is kept for the next request selected.
     useUiStore().selectRequest('r2');
     await nextTick();

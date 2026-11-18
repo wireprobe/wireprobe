@@ -6,19 +6,28 @@
  * one record open at a time to start, each record opening on click, so a long
  * list never pushes the other changes away. Glyph and word on every change
  * (`~ changed`, `+ added`, `− removed`), never colour alone.
+ *
+ * A long value is shortened where it is shown, and two long values cannot be
+ * compared by eye anyway: each side of the selected change has a copy button
+ * that yields it whole, in the form a diff viewer wants (`changeCopyText`).
+ * Masked, it copies what is shown.
  */
 import { computed, ref, watch } from 'vue';
 import type { JsonValue } from '../../../../protocol';
 import { isSerializedStub } from '../../../../shared/serialization';
 import { useUiStore } from '../../stores/ui';
+import { maskJson } from '../../viewmodel/mask';
 import {
+  changeCopyText,
   leafGroups,
   leafLabel,
   shapeText,
+  shortenedLength,
   type ComponentChanges,
   type PropertyChange,
 } from '../../viewmodel/request-detail';
 import type { DiffKind } from '../../viewmodel/requests';
+import CopyButton from '../ui/CopyButton.vue';
 import MaskGlyph from '../ui/MaskGlyph.vue';
 import WpIcon from '../ui/WpIcon.vue';
 import ComponentHeading from '../ui/ComponentHeading.vue';
@@ -65,6 +74,18 @@ const valueClass = (value: JsonValue | undefined): string =>
           : value !== undefined && isSerializedStub(value)
             ? 'italic text-value-stub'
             : 'text-text-secondary';
+
+/** One side of the selected change for the clipboard, or null when there is none. */
+const copyText = (value: JsonValue | undefined): string | null =>
+  changeCopyText(props.masked && value !== undefined ? maskJson(value) : value);
+const sides = computed(() => {
+  const change = selected.value?.change;
+  if (!change) return [];
+  return [
+    { id: 'sent', label: 'Sent', icon: 'update', tone: 'text-kind-client', value: change.before },
+    { id: 'returned', label: 'Returned', icon: 'server', tone: 'text-kind-server', value: change.after },
+  ] as const;
+});
 
 const groups = computed(() => (selected.value ? leafGroups(selected.value.change) : []));
 const grouped = computed(() => groups.value.length > 0 && groups.value[0]!.key !== null);
@@ -172,10 +193,39 @@ function toggleRecord(key: string): void {
       <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-4 text-small">
         <dt class="text-text-muted">Change</dt>
         <dd class="font-mono" :class="TONE[selected.change.kind]">{{ GLYPH[selected.change.kind] }} {{ selected.change.kind }}</dd>
-        <dt class="flex items-center gap-1 text-kind-client"><WpIcon name="update" :size="11" />Sent</dt>
-        <dd class="min-w-0 whitespace-pre-wrap font-mono [overflow-wrap:anywhere]"><MaskGlyph v-if="masked && isScalar(selected.change.before)" /><span v-else :class="valueClass(selected.change.before)">{{ shapeText(selected.change.before) }}</span></dd>
-        <dt class="flex items-center gap-1 text-kind-server"><WpIcon name="server" :size="11" />Returned</dt>
-        <dd class="min-w-0 whitespace-pre-wrap font-mono [overflow-wrap:anywhere]"><MaskGlyph v-if="masked && isScalar(selected.change.after)" /><span v-else :class="valueClass(selected.change.after)">{{ shapeText(selected.change.after) }}</span></dd>
+        <template v-for="side in sides" :key="side.id">
+          <dt class="flex items-start gap-1 whitespace-nowrap" :class="side.tone">
+            <span class="flex h-5 items-center gap-1"><WpIcon :name="side.icon" :size="11" />{{ side.label }}</span>
+          </dt>
+          <dd class="min-w-0" :data-wp-change-side="side.id">
+            <span class="whitespace-pre-wrap font-mono [overflow-wrap:anywhere]"
+              ><MaskGlyph v-if="masked && isScalar(side.value)" /><span v-else :class="valueClass(side.value)">{{ shapeText(side.value) }}</span></span
+            >
+            <!-- The whole value, for a diff viewer: what is shown above is cut. -->
+            <span v-if="copyText(side.value) !== null" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <CopyButton
+                class="-ml-1"
+                :value="copyText(side.value)!"
+                :label="
+                  masked
+                    ? `Copy the ${side.id} value of ${selected.change.property} as shown, masked`
+                    : `Copy the whole ${side.id} value of ${selected.change.property}`
+                "
+                :text="masked ? 'Copy — as shown, masked' : 'Copy value'"
+                data-wp-change-copy
+              />
+              <span v-if="shortenedLength(side.value) !== null && !masked" class="text-micro text-text-muted" data-wp-change-shortened
+                >shortened here · {{ shortenedLength(side.value) }} characters in all</span
+              >
+            </span>
+            <span
+              v-else-if="side.value !== undefined && isSerializedStub(side.value)"
+              class="mt-1 block text-micro text-text-muted"
+              data-wp-change-stub
+              >too large to capture whole — only its size was kept, so there is nothing to copy</span
+            >
+          </dd>
+        </template>
         <template v-if="!selected.change.scalar">
           <dt class="text-text-muted">Values</dt>
           <dd class="font-mono">

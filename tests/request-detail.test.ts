@@ -10,7 +10,9 @@ import {
   leafLabel,
   querySummary,
   requestIdentity,
+  changeCopyText,
   shapeText,
+  shortenedLength,
 } from '../src/entrypoints/panel/viewmodel/request-detail';
 
 const row = (sent: object, returned: object, calls = [{ method: 'searchPlate', params: [] }], updates: object = {}) =>
@@ -114,5 +116,24 @@ describe('Update lines read Livewire\'s own update paths', () => {
       { path: 'open', value: 'true', type: 'boolean' },
       { path: 'note', value: 'null', type: 'null' },
     ]);
+  });
+});
+
+describe('a change side for the clipboard', () => {
+  it('copies a string as its own text and anything else as indented JSON', () => {
+    const body = `<p>Dear <strong>{{full_name}}</strong>,</p>\n${'x'.repeat(120)}`;
+    // Shown shortened; copied whole, with its line break and without quotes.
+    expect(shapeText(body).length).toBeLessThan(body.length);
+    expect(shortenedLength(body)).toBe(body.length);
+    expect(changeCopyText(body)).toBe(body);
+    expect(shortenedLength('short')).toBeNull();
+    expect(changeCopyText({ a: 1, list: ['x'] })).toBe('{\n  "a": 1,\n  "list": [\n    "x"\n  ]\n}');
+    expect(changeCopyText(0)).toBe('0');
+    expect(changeCopyText(null)).toBe('null');
+  });
+
+  it('has nothing to copy for an absent side or a stub', () => {
+    expect(changeCopyText(undefined)).toBeNull();
+    expect(changeCopyText({ __lw_stub: true, type: 'string', size: 20480, reason: 'size' } as never)).toBeNull();
   });
 });

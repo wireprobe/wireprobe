@@ -150,6 +150,9 @@ export function componentChanges(row: RequestRow): ComponentChanges[] {
   return out;
 }
 
+/** Strings past this many characters are shortened by `shapeText`. */
+export const SHAPE_TEXT_MAX = 80;
+
 /** A short description of a value's shape: `3 records`, `[ ]`, `"IGF0088"`. */
 export function shapeText(value: JsonValue | undefined): string {
   if (value === undefined) return '—';
@@ -163,8 +166,26 @@ export function shapeText(value: JsonValue | undefined): string {
     const n = Object.keys(value).length;
     return n === 0 ? '{ }' : `{${n} ${n === 1 ? 'key' : 'keys'}}`;
   }
-  if (typeof value === 'string') return JSON.stringify(value.length > 80 ? `${value.slice(0, 79)}…` : value);
+  if (typeof value === 'string') return JSON.stringify(value.length > SHAPE_TEXT_MAX ? `${value.slice(0, SHAPE_TEXT_MAX - 1)}…` : value);
   return String(value);
+}
+
+/** How many characters a string value has when `shapeText` shortened it, else null. */
+export function shortenedLength(value: JsonValue | undefined): number | null {
+  return typeof value === 'string' && value.length > SHAPE_TEXT_MAX ? value.length : null;
+}
+
+/**
+ * A side of a change, whole, for the clipboard — the form a diff viewer wants:
+ * a string as its own text (real line breaks, no quotes or escapes), anything
+ * else as indented JSON, one key or item per line. Null where there is nothing
+ * to copy: the side is absent (added, removed), or the capture kept only a
+ * stub of it.
+ */
+export function changeCopyText(value: JsonValue | undefined): string | null {
+  if (value === undefined || isSerializedStub(value)) return null;
+  if (typeof value === 'string') return value;
+  return JSON.stringify(value, null, 2);
 }
 
 /** Leaves of one property, grouped by record (`items.0.*`, `items.1.*`) when it is a list. */
