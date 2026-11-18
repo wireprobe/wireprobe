@@ -891,53 +891,66 @@ describe('Diagnostics connection log', () => {
     view.unmount();
   });
 
-  it('says where a page navigation led, with the query string hidden while values are masked', async () => {
+  it('logs a wire:navigate visit once, from the agent\'s event, with its path — masked, without the query string', async () => {
     const view = await render(DiagnosticsView, () => {
       const connection = useConnectionStore();
-      connection.logNavigation('/dashboard?tab=dues');
-      connection.logNavigation();
+      connection.logNavigations([pageNavigated(1_000, '/dashboard?tab=dues'), pageNavigated(2_000)]);
+      // A re-sync replays the buffer: nothing is logged twice.
+      expect(connection.logNavigations([pageNavigated(1_000, '/dashboard?tab=dues'), pageNavigated(2_000)])).toBe(0);
+      expect(connection.logNavigations([pageNavigated(3_000, '/members')])).toBe(1);
     });
+    const connection = useConnectionStore();
+    // Each line carries the time the visit happened, not the time it was logged.
+    expect(connection.lifecycle.map((entry) => [entry.ts, entry.path ?? null])).toEqual([
+      [1_000, '/dashboard?tab=dues'],
+      [2_000, null],
+      [3_000, '/members'],
+    ]);
     const entries = () => [...view.target.querySelectorAll('[data-wp-log-entry]')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim());
-    // Newest first: the one the browser gave no address for, then the one it did.
-    expect(entries()[0]).toMatch(/page navigated$/);
-    expect(entries()[1]).toMatch(/page navigated · \/dashboard\?tab=dues$/);
+    // Newest first.
+    expect(entries()[0]).toMatch(/page navigated · \/members$/);
+    expect(entries()[1]).toMatch(/page navigated$/);
+    expect(entries()[2]).toMatch(/page navigated · \/dashboard\?tab=dues$/);
     useUiStore().setMaskValues(true);
     await nextTick();
-    expect(entries()[1]).toMatch(/page navigated · \/dashboard\?•••$/);
+    expect(entries()[2]).toMatch(/page navigated · \/dashboard\?•••$/);
+
+    connection.logSessionReplaced('/login');
+    await nextTick();
+    expect(entries()[0]).toMatch(/session replaced — page fully reloaded · \/login$/);
     view.unmount();
   });
 
-  it('counts syncs that found nothing new on one line, and gives a sync that advanced its own', async () => {
+  it('counts a run of syncs on one line, whatever their batch numbers, and ends the run at anything else', async () => {
     const view = await render(DiagnosticsView, () => {
       const connection = useConnectionStore();
-      connection.logSync(4, 'batches');
-      connection.logSync(4, 'batches');
-      connection.logSync(4, 'batches');
+      connection.logSync(1, 'batches');
+      // The panel's own re-read after each sync is a batch: the number moves
+      // on an idle page, and the run is still one line.
       connection.logSync(5, 'batches');
-      connection.logNavigation('/dashboard');
-      // The same number again, but not right after its own line: a new line.
-      connection.logSync(5, 'batches');
+      connection.logSync(6, 'batches');
+      connection.log('manual retry');
+      connection.logSync(6, 'batches');
     });
     const connection = useConnectionStore();
     expect(connection.lifecycle.map((entry) => [entry.text, entry.sync?.times ?? null])).toEqual([
-      ['synced (throughSeq 4)', 3],
-      ['synced (throughSeq 5)', 1],
-      ['page navigated', null],
-      ['synced (throughSeq 5)', 1],
+      ['synced (throughSeq 6)', 3],
+      ['manual retry', null],
+      ['synced (throughSeq 6)', 1],
     ]);
-    const first = connection.lifecycle[0]!;
-    expect(first.ts).toBeGreaterThanOrEqual(first.sync!.since);
+    const run = connection.lifecycle[0]!;
+    expect(run.ts).toBeGreaterThanOrEqual(run.sync!.since);
 
-    const lines = [...view.target.querySelectorAll('[data-wp-log-entry]')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim());
-    expect(lines).toHaveLength(4);
-    // Newest first; only the repeated line says how often and since when.
-    expect(lines[3]).toMatch(/synced \(throughSeq 4\) · 3 times since \d\d:\d\d:\d\d$/);
+    const lines = () => [...view.target.querySelectorAll('[data-wp-log-entry]')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim());
+    expect(lines()).toHaveLength(3);
+    // Only the repeated line says how often and since when.
+    expect(lines().filter((line) => /synced \(throughSeq 6\) · 3 times since \d\d:\d\d:\d\d$/.test(line))).toHaveLength(1);
     expect(view.target.querySelectorAll('[data-wp-log-repeats]')).toHaveLength(1);
 
-    connection.logSync(5, 'batches');
+    connection.logSync(7, 'batches');
     await nextTick();
-    expect(view.target.querySelectorAll('[data-wp-log-entry]')).toHaveLength(4);
-    expect(view.target.querySelector('[data-wp-log-entry]')!.textContent).toContain('2 times since');
+    expect(lines()).toHaveLength(3);
+    expect(lines()[0]).toMatch(/synced \(throughSeq 7\) · 2 times since/);
     view.unmount();
   });
 

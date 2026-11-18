@@ -7,6 +7,7 @@
  */
 
 import { defineStore } from 'pinia';
+import type { NormalizedEvent } from '../../../protocol';
 
 export type ConnectionStatus =
   | 'connecting'
@@ -26,17 +27,17 @@ export interface LifecycleEntry {
    */
   hint?: string;
   /**
-   * Where a `page navigated` line led: the path and query string of the
-   * document the tab moved to. Kept apart from the text so the view can hide
-   * the query string while values are masked.
+   * Where a navigation or a reload led: the path and query string. Kept
+   * apart from the text so the view can hide the query string while values
+   * are masked.
    */
   path?: string;
   /**
-   * A `synced` line that stands for several: the snapshot's `throughSeq`,
-   * how many syncs in a row reported it, and when the first one did. `ts` is
-   * the latest. See `logSync`.
+   * A `synced` line that stands for a run of them: how many syncs in a row,
+   * and when the first one was. `ts` and the text's `throughSeq` are the
+   * latest's. See `logSync`.
    */
-  sync?: { throughSeq: number; times: number; since: number };
+  sync?: { times: number; since: number };
 }
 
 export const useConnectionStore = defineStore('connection', {
@@ -45,6 +46,9 @@ export const useConnectionStore = defineStore('connection', {
     syncing: false,
     latched: false,
     lifecycle: [] as LifecycleEntry[],
+    /** The newest `page:navigated` event already in the log, by its own
+     * timestamp: a re-sync replays the buffer, and a visit is logged once. */
+    navigationsLoggedThrough: 0,
   }),
   actions: {
     setStatus(status: ConnectionStatus) {
@@ -60,33 +64,53 @@ export const useConnectionStore = defineStore('connection', {
       this.lifecycle.push({ ts: Date.now(), text, ...(hint === undefined ? {} : { hint }) });
     },
     /**
-     * The panel took a full snapshot. On an idle page this repeats — the
-     * browser stops an idle extension worker, the panel reconnects and
-     * re-syncs, and the snapshot covers the same batch as before — so a sync
-     * that reports the same `throughSeq` as the line right before it is
-     * counted on that line instead of adding one. A sync that advanced, or
-     * that follows anything else, gets a line of its own: the log keeps
-     * every change and loses only the repetition.
+     * The panel took a full snapshot. It does on every reconnect, and on an
+     * idle page that is every time the browser stops the idle extension —
+     * about twice a minute. A run of syncs with nothing else logged between
+     * them is therefore ONE line: its count, when the run began, and the
+     * latest `throughSeq`. The number may move within a run — the panel's
+     * own re-read of the selected component after each sync is a batch —
+     * and that is not news about the connection. Anything else logged ends
+     * the run, so the log keeps every change and loses only the repetition.
      */
     logSync(throughSeq: number, hint?: string) {
       const now = Date.now();
+      const text = `synced (throughSeq ${throughSeq})`;
       const last = this.lifecycle.at(-1);
-      if (last?.sync !== undefined && last.sync.throughSeq === throughSeq) {
+      if (last?.sync !== undefined) {
         last.sync.times += 1;
         last.ts = now;
+        last.text = text;
         return;
       }
-      this.lifecycle.push({
-        ts: now,
-        text: `synced (throughSeq ${throughSeq})`,
-        ...(hint === undefined ? {} : { hint }),
-        sync: { throughSeq, times: 1, since: now },
-      });
+      this.lifecycle.push({ ts: now, text, ...(hint === undefined ? {} : { hint }), sync: { times: 1, since: now } });
     },
-    /** A full navigation of the inspected tab, and where it led when the
-     * browser said. */
-    logNavigation(path?: string) {
-      this.lifecycle.push({ ts: Date.now(), text: 'page navigated', ...(path === undefined ? {} : { path }) });
+    /**
+     * `wire:navigate` visits, from the page agent's own `page:navigated`
+     * events — the same in every browser, once per visit, at the time it
+     * happened. (The browser's own navigation signal is not used for this:
+     * Chrome raises it for a visit's history changes, twice, and Firefox only
+     * for a real document load.) Events already logged are skipped, so the
+     * buffer a re-sync replays adds nothing.
+     */
+    logNavigations(events: readonly NormalizedEvent[]): number {
+      let logged = 0;
+      for (const event of events) {
+        if (event.type !== 'page:navigated' || event.ts <= this.navigationsLoggedThrough) continue;
+        this.navigationsLoggedThrough = event.ts;
+        this.lifecycle.push({ ts: event.ts, text: 'page navigated', ...(event.path === undefined ? {} : { path: event.path }) });
+        logged += 1;
+      }
+      return logged;
+    },
+    /** A new agent session: the document was loaded afresh — at `path`, when
+     * the browser said where. */
+    logSessionReplaced(path?: string) {
+      this.lifecycle.push({
+        ts: Date.now(),
+        text: 'session replaced — page fully reloaded',
+        ...(path === undefined ? {} : { path }),
+      });
     },
     latch() {
       this.latched = true;

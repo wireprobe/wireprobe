@@ -51,13 +51,18 @@ const ui = useUiStore();
  * waiting for is the one that just arrived, and on a long-lived panel it
  * would otherwise be off the bottom of a scrolled log.
  *
- * The store stays append-only; the reversal is presentation. Each row keeps
- * its INSERTION index as its key: the log is only ever appended to, so that
- * index never changes for an entry, while a position key in a reversed list
- * would shift under every row on each new line.
+ * The ordering is presentation. Each row keeps its INSERTION index as its
+ * key: entries are only ever added at the end (a run of syncs is counted on
+ * its own entry), so that index never changes for an entry, while a position
+ * key in a sorted list would shift under every row on each new line.
  */
 const logEntries = computed(() =>
-  connection.lifecycle.map((entry, index) => ({ ...entry, index })).reverse(),
+  connection.lifecycle
+    .map((entry, index) => ({ ...entry, index }))
+    // Newest first BY TIME: a counted run of syncs moves to its latest, and a
+    // navigation is logged at the time it happened, which a replayed buffer
+    // can deliver late. Lines of the same instant keep their insertion order.
+    .sort((a, b) => b.ts - a.ts || b.index - a.index),
 );
 
 /**

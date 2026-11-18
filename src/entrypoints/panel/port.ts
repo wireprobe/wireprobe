@@ -66,8 +66,8 @@ const THROUGH_SEQ_HINT =
   'The page agent sends events in batches; this is the last batch number this ' +
   'snapshot covers. It counts batches, not events, and is unrelated to the row ' +
   'counts in the other tabs. The panel syncs each time it reconnects, which ' +
-  'on an idle page is whenever the browser stops the idle extension; syncs ' +
-  'that found nothing new are counted on one line.';
+  'on an idle page is whenever the browser stops the idle extension; a run ' +
+  'of syncs is counted on one line, with the latest number.';
 
 export interface PanelConnection {
   /** Explicit user retry: clears the latch and re-runs the handshake. */
@@ -141,6 +141,9 @@ export function startPanelConnection(): PanelConnection {
   let backoffIndex = 0;
   let syncRequested = false;
   let recycleLogged = false;
+  /** Where the browser last said the tab moved to: the path a reload led to,
+   * until a `session replaced` line or a soft navigation uses it up. */
+  let reloadPath: string | undefined;
 
   function scheduleReconnect(): void {
     const delay = RECONNECT_BACKOFF_MS[Math.min(backoffIndex, RECONNECT_BACKOFF_MS.length - 1)]!;
@@ -238,10 +241,13 @@ export function startPanelConnection(): PanelConnection {
           armTimeout(command.data.id);
         }
         if (sessionChanged) {
-          connection.log('session replaced — page fully reloaded');
-        } else {
-          connection.logSync(frame.data.throughSeq, THROUGH_SEQ_HINT);
+          connection.logSessionReplaced(reloadPath);
+          reloadPath = undefined;
         }
+        // Visits the buffer holds that the log has not seen (the panel was
+        // closed, or disconnected, when they happened).
+        if (connection.logNavigations(frame.data.events) > 0) reloadPath = undefined;
+        if (!sessionChanged) connection.logSync(frame.data.throughSeq, THROUGH_SEQ_HINT);
         // Only a REPLACED SESSION resets the marks now: the baseline survives
         // the routine reconnect-driven re-sync (see the mirror store). When it
         // does reset, say so rather than showing a pane that merely looks
@@ -255,6 +261,7 @@ export function startPanelConnection(): PanelConnection {
         for (const queued of mirror.drainQueued()) {
           if (gate.decideBatch(queued.data.sessionId, queued.data.seq) === 'apply') {
             mirror.appendEvents(queued.data.events);
+            if (connection.logNavigations(queued.data.events) > 0) reloadPath = undefined;
           }
         }
         break;
@@ -266,6 +273,7 @@ export function startPanelConnection(): PanelConnection {
         const decision = gate.decideBatch(frame.data.sessionId, frame.data.seq);
         if (decision === 'apply') {
           mirror.appendEvents(frame.data.events);
+          if (connection.logNavigations(frame.data.events) > 0) reloadPath = undefined;
         } else if (decision === 'queue') {
           // Unknown session — a reload happened; queue and re-sync.
           mirror.queueBatch(frame);
@@ -327,12 +335,17 @@ export function startPanelConnection(): PanelConnection {
     handshake();
   }
 
-  // Navigation = new epoch: clear the latch and re-handshake (spec §6). The
-  // browser names the address the tab moved to; the log keeps its path.
+  // Navigation = new epoch: clear the latch and re-handshake (spec §6).
+  //
+  // It is NOT logged from here. Browsers disagree on what raises this signal:
+  // Chrome raises it for a `wire:navigate` visit's history changes (twice a
+  // visit), Firefox only for a real document load. The log's navigation lines
+  // come from the page agent's events instead, and this keeps only the
+  // address, for the `session replaced` line a real load leads to.
   browser.devtools.network.onNavigated.addListener((url?: string) => {
     latch.onNavigated();
     connection.clearLatch();
-    connection.logNavigation(typeof url === 'string' ? navigationPath(url) : undefined);
+    reloadPath = typeof url === 'string' ? navigationPath(url) : undefined;
     connection.setStatus('connecting');
     handshake();
   });
