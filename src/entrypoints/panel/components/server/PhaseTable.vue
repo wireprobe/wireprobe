@@ -37,7 +37,7 @@ const share = (ms: number): string => (total.value ? `${Math.round((ms / total.v
     </p>
     <template v-else>
       <div class="pt-1 pb-1"><PhaseBar :segments="segments" /></div>
-      <div class="grid grid-cols-[minmax(0,1fr)_72px_44px] gap-x-2 pb-1.5 text-small">
+      <div class="grid grid-cols-[minmax(0,1fr)_72px_44px] gap-x-3 gap-y-2 py-3 text-small">
         <template v-for="segment in segments" :key="segment.phase">
           <span class="inline-flex min-w-0 items-center gap-1.5" data-wp-phase-line
             ><i class="inline-block h-2 w-2.5 shrink-0" :class="`wp-phase-${segment.phase}`" /><span

@@ -466,7 +466,7 @@ const rowTime = (row: TimelineRow): number | null => {
     <!-- Details of the row picked: beside the stream, under it, or in its place. -->
     <aside
       v-if="selection"
-      class="flex min-h-0 flex-col"
+      class="wp-reading flex min-h-0 flex-col"
       :class="
         detailsBeside
           ? 'w-[420px] shrink-0 border-l border-border-subtle'

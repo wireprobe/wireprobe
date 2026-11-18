@@ -172,7 +172,7 @@ describe('Server tab — the detail', () => {
     const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
     (view.target.querySelector('[data-wp-detail-tab="performance"]') as HTMLButtonElement).click();
     await nextTick();
-    expect(view.target.querySelector('[data-wp-component-details] [data-wp-details-empty]')).not.toBeNull();
+    expect(view.target.querySelector('[data-wp-component-details]')).toBeNull();
 
     const roster = [...view.target.querySelectorAll<HTMLElement>('[data-wp-perf-row]')].find((r) =>
       r.textContent?.includes('crew-roster'),
@@ -180,8 +180,8 @@ describe('Server tab — the detail', () => {
     roster.click();
     await nextTick();
     expect(roster.querySelector('[data-wp-perf-select]')!.getAttribute('aria-current')).toBe('true');
-    // Never expanded inline in the Performance tab.
-    expect(view.target.querySelector('[data-wp-performance] [data-wp-breakdown]')).toBeNull();
+    expect(roster.querySelector('[data-wp-perf-select]')!.getAttribute('aria-expanded')).toBe('true');
+    expect(view.target.querySelector('[data-wp-component-details]')!.closest('[data-wp-performance]')).not.toBeNull();
 
     const details = view.target.querySelector('[data-wp-component-details]')!;
     expect(details.querySelector('[data-wp-component-facts]')!.textContent).toContain('mounted in this request');

@@ -611,7 +611,7 @@ function sortLabel(value: string): void {
                       ><b class="font-normal text-text-primary">{{ item.row.count }}</b>× ·
                       <b class="font-normal text-text-primary">{{ item.row.distinct }}</b> distinct ·
                       <template v-if="item.row.count > 1"
-                        >mean <b class="font-normal text-text-primary">{{ mean(item.row) }}</b> · slowest
+                        >total <b class="font-normal text-text-primary">{{ ms2(item.row.time_ms) }}</b> ms · mean <b class="font-normal text-text-primary">{{ mean(item.row) }}</b> · slowest
                         <b class="font-normal text-text-primary">{{ ms2(item.row.max_ms) }}</b> ms</template
                       ><template v-else
                         ><b class="font-normal text-text-primary">{{ ms2(item.row.time_ms) }}</b> ms</template

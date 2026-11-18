@@ -173,9 +173,9 @@ function toggleRecord(key: string): void {
         <dt class="text-text-muted">Change</dt>
         <dd class="font-mono" :class="TONE[selected.change.kind]">{{ GLYPH[selected.change.kind] }} {{ selected.change.kind }}</dd>
         <dt class="flex items-center gap-1 text-kind-client"><WpIcon name="update" :size="11" />Sent</dt>
-        <dd class="wp-truncate font-mono"><MaskGlyph v-if="masked && isScalar(selected.change.before)" /><span v-else :class="valueClass(selected.change.before)">{{ shapeText(selected.change.before) }}</span></dd>
+        <dd class="min-w-0 whitespace-pre-wrap font-mono [overflow-wrap:anywhere]"><MaskGlyph v-if="masked && isScalar(selected.change.before)" /><span v-else :class="valueClass(selected.change.before)">{{ shapeText(selected.change.before) }}</span></dd>
         <dt class="flex items-center gap-1 text-kind-server"><WpIcon name="server" :size="11" />Returned</dt>
-        <dd class="wp-truncate font-mono"><MaskGlyph v-if="masked && isScalar(selected.change.after)" /><span v-else :class="valueClass(selected.change.after)">{{ shapeText(selected.change.after) }}</span></dd>
+        <dd class="min-w-0 whitespace-pre-wrap font-mono [overflow-wrap:anywhere]"><MaskGlyph v-if="masked && isScalar(selected.change.after)" /><span v-else :class="valueClass(selected.change.after)">{{ shapeText(selected.change.after) }}</span></dd>
         <template v-if="!selected.change.scalar">
           <dt class="text-text-muted">Values</dt>
           <dd class="font-mono">
@@ -203,7 +203,7 @@ function toggleRecord(key: string): void {
             <p
               v-for="leaf in group.leaves"
               :key="leaf.path"
-              class="flex h-5.5 items-baseline gap-2 px-4 font-mono text-micro"
+              class="flex min-h-8 flex-wrap items-baseline gap-2 px-4 py-1 font-mono text-small"
               data-wp-record-value
             >
               <span class="w-3 text-center" :class="TONE[leaf.kind]">{{ GLYPH[leaf.kind] }}</span>

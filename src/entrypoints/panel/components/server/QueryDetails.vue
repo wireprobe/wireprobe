@@ -189,6 +189,8 @@ function jump(rowKey: string): void {
           <span class="min-w-0">— {{ acrossLabel(selection.entry)!.why }}</span>
         </p>
 
+        <details :key="selection.key" class="mx-4 my-3" data-wp-query-provenance>
+          <summary class="wp-focus cursor-default py-2 text-emphasis font-medium">Origin and execution details</summary>
         <!-- The facts, each named. Origin, phase and order are the first execution's. -->
         <dl
           class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 px-4 pt-1 pb-2 text-small"
@@ -235,6 +237,8 @@ function jump(rowKey: string): void {
             <dd class="font-mono">{{ ms2(selection.entry.time_ms) }} ms total</dd>
           </template>
         </dl>
+
+        </details>
 
         <details v-if="selection.kind === 'row'" :key="selection.key" class="mx-4 my-3" data-wp-query-bindings>
           <summary class="wp-focus cursor-default py-2 text-emphasis font-medium">

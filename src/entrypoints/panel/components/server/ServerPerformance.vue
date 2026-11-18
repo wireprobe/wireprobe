@@ -3,8 +3,7 @@
  * Performance (M6.3 §1, outcome A): a table, one row per component — it is
  * bounded, and it answers "which component is slow?" first.
  *
- * - `selectable` (the Performance tab): a click selects the row; its numbers
- *   are in the Details beside or below the list, never expanded inline.
+ * - `selectable` (the Performance tab): a click expands details beneath the row.
  * - `focus` (a query's Details): only the components the query ran inside,
  *   each with its phases stacked under it (`PhaseTable`, as the Performance
  *   Details and the Requests detail draw them) and a jump to it in the
@@ -34,6 +33,7 @@ import { NARROW_WIDTH, useContainerWidth } from '../ui/use-container-width';
 import { useListNav } from '../ui/use-list-nav';
 import PhaseBar from './PhaseBar.vue';
 import PhaseTable from './PhaseTable.vue';
+import ComponentDetails from './ComponentDetails.vue';
 
 const props = defineProps<{
   data: CompanionPayload;
@@ -86,7 +86,7 @@ const isSelected = (row: PerformanceRow): boolean => selectedId.value === row.ke
 
 /** Selecting here, or from a focused row, opening it in the Performance tab. */
 function choose(row: PerformanceRow): void {
-  ui.selectServerComponent(props.data.id, row.key);
+  ui.selectServerComponent(props.data.id, props.selectable && isSelected(row) ? null : row.key);
   if (props.focus !== undefined) ui.setServerDetailTab('performance');
 }
 
@@ -295,6 +295,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
               class="wp-focus flex min-w-0 cursor-default items-center gap-1.5 text-left"
               :class="focus ? 'text-text-link hover:underline' : ''"
               :aria-current="isSelected(row) ? 'true' : undefined"
+              :aria-expanded="selectable ? isSelected(row) : undefined"
               :data-wp-row="selectable ? '' : undefined"
               :tabindex="selectable ? nav.tabIndex(row.key) : undefined"
               :title="
@@ -340,6 +341,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
           }}</span>
 
         </div>
+        <ComponentDetails v-if="selectable && isSelected(row)" :data="data" class="wp-inline-query" />
       </template>
     </template>
   </section>

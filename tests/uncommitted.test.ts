@@ -291,7 +291,7 @@ describe('state pane rendering', () => {
 
   it('shows no marker and no count while the pane matches the last commit', async () => {
     const view = await render(seed());
-    expect(view.text()).not.toContain('uncommitted');
+    expect(view.target.querySelector('[data-wp-state-toolbar]')!.textContent).not.toContain('uncommitted');
     expect(view.target.querySelectorAll(`[title="${MARK_TITLE}"]`)).toHaveLength(0);
     view.unmount();
   });
@@ -320,7 +320,7 @@ describe('state pane rendering', () => {
 
     useMirrorStore().reduce(commitSuccess(3, 'k1', 'form', 4, snap({ name: 'ada', email: 'typed' })));
     await nextTick();
-    expect(view.text()).not.toContain('uncommitted');
+    expect(view.target.querySelector('[data-wp-state-toolbar]')!.textContent).not.toContain('uncommitted');
     expect(view.target.querySelectorAll(`[title="${MARK_TITLE}"]`)).toHaveLength(0);
     view.unmount();
   });

@@ -232,7 +232,7 @@ const payloadEntries = computed(() => {
         </span>
       </div>
 
-      <div class="wp-reading flex min-h-0 flex-1 flex-col">
+      <div class="flex min-h-0 flex-1 flex-col">
         <div class="flex shrink-0 items-center justify-between px-4 pt-2.5 pb-1.5 text-micro uppercase tracking-[0.06em] text-text-muted" data-wp-events-caption>
           <span>Latest events</span><span class="tabular-nums">{{ rows.length }}</span>
         </div>
@@ -472,7 +472,11 @@ const payloadEntries = computed(() => {
                   <WpIcon name="quest" :size="10" class="text-status-neutral-text" />unconfirmed — the dispatch
                   may not have run
                 </p>
-                <p class="text-micro leading-[1.45] text-text-secondary">{{ DISPATCH_EXPLAINER }}</p>
+                <p class="text-small text-text-secondary">Re-fires this event with its captured payload.</p>
+                <details class="text-small text-text-muted">
+                  <summary class="wp-focus cursor-default">How dispatch is reported</summary>
+                  <p class="pt-2">{{ DISPATCH_EXPLAINER }}</p>
+                </details>
               </template>
             </div>
           </aside>

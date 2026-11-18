@@ -605,7 +605,7 @@ function callMethod(): void {
                 />
                 <WpButton variant="primary" :disabled="!canDispatch" @click="callMethod">Call</WpButton>
               </span>
-              <p class="text-micro text-text-muted">Params: a JSON array — one entry per argument.</p>
+              <p class="text-micro text-text-muted">Params: a JSON array — one entry per argument. A method call sends this component’s uncommitted changes.</p>
             </div>
           </details>
           <div class="flex flex-col gap-1 px-4 py-2 empty:hidden" data-wp-call-outcome>

@@ -6,8 +6,7 @@
  *
  * - Queries: selected details open beneath their row, with supporting
  *   bindings and component timing available on demand.
- * - Performance: every component; the selected component's Details beside
- *   the list when the detail is wide, below it when not.
+ * - Performance: every component, with selected details beneath its row.
  * - Effects: the jobs, mail and notifications the request dispatched — a tab
  *   of its own since M6.5 (the user's call), not a section under Performance.
  *
@@ -24,7 +23,6 @@ import DetailHead, { type DetailFact } from '../ui/DetailHead.vue';
 import WpIcon from '../ui/WpIcon.vue';
 import { PAYLOAD_KIND_ICON as KIND_ICON } from './payload-kind';
 import {
-  RAIL_BESIDE_WIDTH,
   useContainerHeight,
   useContainerWidth,
 } from '../ui/use-container-width';
@@ -32,7 +30,6 @@ import EnvBanner from './EnvBanner.vue';
 import ServerEffects from './ServerEffects.vue';
 import ServerPerformance from './ServerPerformance.vue';
 import ServerQueries from './ServerQueries.vue';
-import ComponentDetails from './ComponentDetails.vue';
 import type { ServerDetailTab } from '../../stores/ui';
 import type { PayloadKind } from '../../viewmodel/server';
 import SubTabs, { type SubTab } from '../ui/SubTabs.vue';
@@ -55,8 +52,6 @@ const props = withDefaults(
 const emit = defineEmits<{ 'open-request': [] }>();
 const ui = useUiStore();
 const masked = computed(() => ui.prefs.maskValues);
-const { width, bind } = useContainerWidth();
-const railBeside = computed(() => width.value >= RAIL_BESIDE_WIDTH);
 const { bind: bindRootWidth } = useContainerWidth();
 const { height: rootHeight, bind: bindRootHeight } = useContainerHeight();
 function bindRoot(element: Element | null): void {
@@ -168,9 +163,7 @@ const payloadJson = computed(() =>
     />
 
     <div
-      :ref="(el) => bind(el as Element | null)"
       class="flex min-h-0 flex-1"
-      :class="railBeside ? '' : 'flex-col overflow-auto'"
       role="tabpanel"
     >
       <div v-if="tab === 'queries'" class="min-h-0 min-w-0 flex-1 overflow-auto">
@@ -179,19 +172,9 @@ const payloadJson = computed(() =>
       <div v-else-if="tab === 'effects'" class="min-h-0 min-w-0 flex-1 overflow-auto">
         <ServerEffects :data="data" />
       </div>
-      <template v-else-if="railBeside">
-        <div class="min-h-0 min-w-0 flex-1 overflow-auto">
-          <ServerPerformance :data="data" :rail="false" selectable />
-        </div>
-        <aside class="flex min-h-0 w-[470px] shrink-0 flex-col overflow-auto border-l border-border-subtle">
-          <ComponentDetails :data="data" />
-        </aside>
-      </template>
-      <template v-else>
+      <div v-else class="min-h-0 min-w-0 flex-1 overflow-auto">
         <ServerPerformance :data="data" :rail="false" selectable />
-        <div class="border-t border-border-subtle" />
-        <ComponentDetails :data="data" />
-      </template>
+      </div>
     </div>
   </div>
 </template>
