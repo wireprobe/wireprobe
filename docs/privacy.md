@@ -43,8 +43,10 @@ page — and verifying it requires only the manifest.
   through Alpine's. Nothing is fetched in the background, and nothing leaves
   your machine either way.
 - **A navigation's address is its path.** For a `wire:navigate` visit the
-  panel shows the path and query string the page moved to — never the origin
-  or the fragment — and **Mask values** hides the query string.
+  panel shows the path and query string the page moved to — never the
+  fragment — and **Mask values** hides the query string. The site itself (its
+  origin) is named in one place: the connection log's first line after the
+  tab loads a different site.
 - **Large content is measured, not carried.** Responses are summarized: sizes
   are exact, and content is bounded. A file download returned by a component
   contributes only its filename and content type — never the file itself.

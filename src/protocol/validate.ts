@@ -6,10 +6,11 @@
  * boundary. Validation is structural, per kind.
  */
 
-import { DISPATCH_NAME_MAX_CHARS } from './events';
+import { DISPATCH_NAME_MAX_CHARS, NAV_PATH_MAX } from './events';
 import {
   BUNDLE_ASSET_ID_MAX_CHARS,
   BUNDLE_BYTES_MAX,
+  PAGE_ORIGIN_MAX_CHARS,
   PV,
   RUNTIME_VERSION_MAX_CHARS,
   type Frame,
@@ -42,6 +43,7 @@ export function isFrame(value: unknown): value is Frame {
       const alpine = data['alpineVersion'];
       const bytes = data['bundleBytes'];
       const assetId = data['bundleAssetId'];
+      const page = data['page'];
       return (
         typeof data['sessionId'] === 'string' &&
         (v === 3 || v === 4 || v === 'legacy' || v === null) &&
@@ -62,7 +64,15 @@ export function isFrame(value: unknown): value is Frame {
           (typeof assetId === 'string' &&
             assetId.length > 0 &&
             assetId.length <= BUNDLE_ASSET_ID_MAX_CHARS &&
-            /^[A-Za-z0-9]+$/.test(assetId)))
+            /^[A-Za-z0-9]+$/.test(assetId))) &&
+        // The document's own address, bounded like every page-controlled string.
+        (page === undefined ||
+          (isRecord(page) &&
+            typeof page['origin'] === 'string' &&
+            page['origin'].length > 0 &&
+            page['origin'].length <= PAGE_ORIGIN_MAX_CHARS &&
+            typeof page['path'] === 'string' &&
+            page['path'].length <= NAV_PATH_MAX))
       );
     }
     case 'sync:full':

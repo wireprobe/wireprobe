@@ -24,7 +24,6 @@ import {
   isFrame,
   syncRequest,
 } from '../../protocol';
-import { navigationPath } from '../../shared/navigation';
 import { PanelHandshakePolicy } from '../../shared/messaging/panel-policy';
 import { ReplayGate } from '../../shared/messaging/replay-gate';
 import { randomId } from '../../shared/messaging/random-id';
@@ -141,9 +140,11 @@ export function startPanelConnection(): PanelConnection {
   let backoffIndex = 0;
   let syncRequested = false;
   let recycleLogged = false;
-  /** Where the browser last said the tab moved to: the path a reload led to,
-   * until a `session replaced` line or a soft navigation uses it up. */
-  let reloadPath: string | undefined;
+  /** The document the agent last announced: its origin tells another site in
+   * the tab from a reload, its path says where a reload landed. */
+  let page: { origin: string; path: string } | undefined;
+  /** The announce named a different origin than the one before it. */
+  let siteChanged = false;
 
   function scheduleReconnect(): void {
     const delay = RECONNECT_BACKOFF_MS[Math.min(backoffIndex, RECONNECT_BACKOFF_MS.length - 1)]!;
@@ -209,6 +210,10 @@ export function startPanelConnection(): PanelConnection {
         } else {
           connection.setStatus('connected');
         }
+        if (frame.data.page !== undefined) {
+          if (page !== undefined && frame.data.page.origin !== page.origin) siteChanged = true;
+          page = frame.data.page;
+        }
         requestSync();
         break;
       }
@@ -241,12 +246,15 @@ export function startPanelConnection(): PanelConnection {
           armTimeout(command.data.id);
         }
         if (sessionChanged) {
-          connection.logSessionReplaced(reloadPath);
-          reloadPath = undefined;
+          // Another site in the same tab: the log starts over with it, as
+          // every other tab does. The same site reloaded: one more line.
+          if (siteChanged && page !== undefined) connection.startOver(page.origin, page.path);
+          else connection.logSessionReplaced(page?.path);
+          siteChanged = false;
         }
         // Visits the buffer holds that the log has not seen (the panel was
         // closed, or disconnected, when they happened).
-        if (connection.logNavigations(frame.data.events) > 0) reloadPath = undefined;
+        connection.logNavigations(frame.data.events);
         if (!sessionChanged) connection.logSync(frame.data.throughSeq, THROUGH_SEQ_HINT);
         // Only a REPLACED SESSION resets the marks now: the baseline survives
         // the routine reconnect-driven re-sync (see the mirror store). When it
@@ -261,7 +269,7 @@ export function startPanelConnection(): PanelConnection {
         for (const queued of mirror.drainQueued()) {
           if (gate.decideBatch(queued.data.sessionId, queued.data.seq) === 'apply') {
             mirror.appendEvents(queued.data.events);
-            if (connection.logNavigations(queued.data.events) > 0) reloadPath = undefined;
+            connection.logNavigations(queued.data.events);
           }
         }
         break;
@@ -273,7 +281,7 @@ export function startPanelConnection(): PanelConnection {
         const decision = gate.decideBatch(frame.data.sessionId, frame.data.seq);
         if (decision === 'apply') {
           mirror.appendEvents(frame.data.events);
-          if (connection.logNavigations(frame.data.events) > 0) reloadPath = undefined;
+          connection.logNavigations(frame.data.events);
         } else if (decision === 'queue') {
           // Unknown session — a reload happened; queue and re-sync.
           mirror.queueBatch(frame);
@@ -337,15 +345,14 @@ export function startPanelConnection(): PanelConnection {
 
   // Navigation = new epoch: clear the latch and re-handshake (spec §6).
   //
-  // It is NOT logged from here. Browsers disagree on what raises this signal:
-  // Chrome raises it for a `wire:navigate` visit's history changes (twice a
-  // visit), Firefox only for a real document load. The log's navigation lines
-  // come from the page agent's events instead, and this keeps only the
-  // address, for the `session replaced` line a real load leads to.
-  browser.devtools.network.onNavigated.addListener((url?: string) => {
+  // It is NOT logged from here. Browsers disagree on what raises this signal
+  // — Chrome raises it for a `wire:navigate` visit's history changes (twice a
+  // visit), Firefox only for a real document load — and on when. The log's
+  // lines come from the page agent instead: its events for a visit, its
+  // announce for the document a reload or another site landed on.
+  browser.devtools.network.onNavigated.addListener(() => {
     latch.onNavigated();
     connection.clearLatch();
-    reloadPath = typeof url === 'string' ? navigationPath(url) : undefined;
     connection.setStatus('connecting');
     handshake();
   });

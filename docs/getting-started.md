@@ -45,6 +45,8 @@ Open your browser DevTools (`F12`) on a Livewire page and select the
   `synced (throughSeq 7) · 3 times since 14:44:41` — instead of filling the
   log. The number is the latest: it can move within a run, because the
   panel's own re-read of the selected component after a sync counts too.
+  When the tab loads a different site, the log starts over, as every other
+  tab does, and its first line names the site.
 
 Each section in the rail carries an icon and a count. When the panel is
 narrow — DevTools docked to the side, say — the rail becomes a column of

@@ -41,6 +41,7 @@ import {
   EVENT_BUFFER_CAPACITY,
   RingBuffer,
 } from '../../shared/buffer/ring-buffer';
+import { pageAddress } from '../../shared/navigation';
 import { RuntimeCoverage } from '../../shared/coverage';
 import { AgentBatcher } from '../../shared/messaging/agent-batcher';
 import { claimAgentSlot } from '../../shared/messaging/agent-slot';
@@ -179,6 +180,9 @@ export default defineContentScript({
           readAlpineVersion(window),
           readLivewireBundleBytes(window),
           readLivewireAssetId(window),
+          // Where this document is: the panel tells another site in the same
+          // tab from a reload of this one by it.
+          pageAddress(location.href),
         ),
       );
     }

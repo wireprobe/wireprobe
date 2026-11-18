@@ -8,7 +8,7 @@
  * Page-controlled text: it is cut to the protocol's cap, and an address that
  * does not parse yields nothing rather than a guess.
  */
-import { NAV_PATH_MAX } from '../protocol';
+import { NAV_PATH_MAX, PAGE_ORIGIN_MAX_CHARS } from '../protocol';
 
 export function navigationPath(href: string): string | undefined {
   let url: URL;
@@ -19,4 +19,17 @@ export function navigationPath(href: string): string | undefined {
   }
   const path = `${url.pathname}${url.search}`;
   return path.length > NAV_PATH_MAX ? `${path.slice(0, NAV_PATH_MAX - 1)}…` : path;
+}
+
+/**
+ * The document's own address for `agent:announce`: its origin and the same
+ * path. Nothing where the document has no origin to speak of (`about:blank`,
+ * a sandboxed frame report `null`) or one too long to be real.
+ */
+export function pageAddress(href: string): { origin: string; path: string } | undefined {
+  const path = navigationPath(href);
+  if (path === undefined) return undefined;
+  const { origin } = new URL(href);
+  if (origin === 'null' || origin.length === 0 || origin.length > PAGE_ORIGIN_MAX_CHARS) return undefined;
+  return { origin, path };
 }

@@ -222,7 +222,9 @@ function companionTone(row: { label: string; value: string; note: string | null 
  */
 function logGlyph(text: string): { icon: IconName; tone: string } {
   if (text.startsWith('synced')) return { icon: 'check', tone: 'text-text-muted' };
-  if (text.startsWith('session replaced') || text.startsWith('page navigated')) return { icon: 'pageload', tone: 'text-text-muted' };
+  if (text.startsWith('session replaced') || text.startsWith('page navigated') || text.startsWith('site changed')) {
+    return { icon: 'pageload', tone: 'text-text-muted' };
+  }
   if (text.startsWith('manual retry')) return { icon: 'refresh', tone: 'text-text-muted' };
   if (text.startsWith('background unresponsive')) return { icon: 'warn', tone: 'text-status-warning-text' };
   if (text.startsWith('page inaccessible')) return { icon: 'x', tone: 'text-status-error-text' };
@@ -418,7 +420,7 @@ const rows = computed(() => [
               ><template v-if="entry.path !== undefined">
                 ·
                 <span class="font-mono [overflow-wrap:anywhere] text-text-primary" data-wp-log-path>{{
-                  navigationPathText(entry.path, ui.prefs.maskValues)
+                  (entry.origin ?? '') + navigationPathText(entry.path, ui.prefs.maskValues)
                 }}</span></template
               ></span
             >

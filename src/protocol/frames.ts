@@ -35,6 +35,9 @@ export const BUNDLE_BYTES_MAX = 8 * 1024 * 1024;
  * without constraining a scheme we do not control (ADR-0010 amendment 1). */
 export const BUNDLE_ASSET_ID_MAX_CHARS = 64;
 
+/** The longest `page.origin` an announce may carry (scheme, host and port). */
+export const PAGE_ORIGIN_MAX_CHARS = 300;
+
 export interface AgentAnnounceFrame {
   pv: typeof PV;
   kind: 'agent:announce';
@@ -74,6 +77,15 @@ export interface AgentAnnounceFrame {
      * identified" rather than a guess.
      */
     bundleAssetId?: string;
+    /**
+     * The document the agent runs in: its origin, and its path with the query
+     * string (no fragment). The panel reads the origin to tell another SITE
+     * loaded in the same tab from a reload of the same one, and the path to
+     * say where a reload landed. Optional and additive: absent from an older
+     * agent, and where the address has no origin to speak of (`about:blank`,
+     * a sandboxed document).
+     */
+    page?: { origin: string; path: string };
   };
 }
 
@@ -322,6 +334,7 @@ export const agentAnnounce = (
   alpineVersion?: string,
   bundleBytes?: number,
   bundleAssetId?: string,
+  page?: { origin: string; path: string },
 ): AgentAnnounceFrame => ({
   pv: PV,
   kind: 'agent:announce',
@@ -331,6 +344,7 @@ export const agentAnnounce = (
     ...(alpineVersion !== undefined ? { alpineVersion } : {}),
     ...(bundleBytes !== undefined ? { bundleBytes } : {}),
     ...(bundleAssetId !== undefined ? { bundleAssetId } : {}),
+    ...(page !== undefined ? { page } : {}),
   },
 });
 

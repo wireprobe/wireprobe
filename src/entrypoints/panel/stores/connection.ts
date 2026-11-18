@@ -32,6 +32,8 @@ export interface LifecycleEntry {
    * are masked.
    */
   path?: string;
+  /** The site a `site changed` line names; shown before its path. */
+  origin?: string;
   /**
    * A `synced` line that stands for a run of them: how many syncs in a row,
    * and when the first one was. `ts` and the text's `throughSeq` are the
@@ -103,8 +105,25 @@ export const useConnectionStore = defineStore('connection', {
       }
       return logged;
     },
+    /**
+     * The tab moved to another SITE. Every other tab of the panel starts over
+     * with the new document, and so does this log: the lines above were about
+     * a different application, and paths without their origin would read as
+     * if they belonged to this one. The first line says where the log now is.
+     */
+    startOver(origin: string, path: string) {
+      this.lifecycle = [
+        {
+          ts: Date.now(),
+          text: 'site changed — the log starts over',
+          hint: 'The tab loaded a different site. The lines logged for the previous site were cleared.',
+          origin,
+          path,
+        },
+      ];
+    },
     /** A new agent session: the document was loaded afresh — at `path`, when
-     * the browser said where. */
+     * the agent said where. */
     logSessionReplaced(path?: string) {
       this.lifecycle.push({
         ts: Date.now(),

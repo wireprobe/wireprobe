@@ -921,6 +921,27 @@ describe('Diagnostics connection log', () => {
     view.unmount();
   });
 
+  it('starts over when the tab moves to another site, and says which', async () => {
+    const view = await render(DiagnosticsView, () => {
+      const connection = useConnectionStore();
+      connection.logSync(1, 'batches');
+      connection.logNavigations([pageNavigated(1_000, '/login'), pageNavigated(2_000, '/dashboard')]);
+      connection.logSync(4, 'batches');
+      connection.startOver('https://other.test', '/?ref=mail');
+      connection.logSync(1, 'batches');
+    });
+    const lines = () => [...view.target.querySelectorAll('[data-wp-log-entry]')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim());
+    // Nothing of the previous site is left: its paths would read as this one's.
+    expect(lines()).toHaveLength(2);
+    expect(lines()[1]).toMatch(/site changed — the log starts over · https:\/\/other\.test\/\?ref=mail$/);
+    expect(lines()[0]).toMatch(/synced \(throughSeq 1\)$/);
+    expect(view.text()).not.toContain('/dashboard');
+    useUiStore().setMaskValues(true);
+    await nextTick();
+    expect(lines()[1]).toMatch(/https:\/\/other\.test\/\?•••$/);
+    view.unmount();
+  });
+
   it('counts a run of syncs on one line, whatever their batch numbers, and ends the run at anything else', async () => {
     const view = await render(DiagnosticsView, () => {
       const connection = useConnectionStore();

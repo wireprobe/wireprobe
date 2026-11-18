@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { NAV_PATH_MAX, isNormalizedEvent, pageNavigated } from '../src/protocol';
-import { navigationPath } from '../src/shared/navigation';
+import { NAV_PATH_MAX, PAGE_ORIGIN_MAX_CHARS, agentAnnounce, isFrame, isNormalizedEvent, pageNavigated } from '../src/protocol';
+import { navigationPath, pageAddress } from '../src/shared/navigation';
 import { navigationPathText } from '../src/entrypoints/panel/viewmodel/mask';
 import { buildTimeline } from '../src/entrypoints/panel/viewmodel/timeline';
 
@@ -37,5 +37,31 @@ describe("a navigation's path", () => {
     expect(navigationPathText('/members?page=2&token=abc', false)).toBe('/members?page=2&token=abc');
     expect(navigationPathText('/members?page=2&token=abc', true)).toBe('/members?•••');
     expect(navigationPathText('/members', true)).toBe('/members');
+  });
+});
+
+describe("the document's address on an announce", () => {
+  it('is the origin and the path, apart', () => {
+    expect(pageAddress('https://app.test:8443/members?page=2#top')).toEqual({ origin: 'https://app.test:8443', path: '/members?page=2' });
+  });
+
+  it('is absent where the document has no origin to speak of', () => {
+    expect(pageAddress('about:blank')).toBeUndefined();
+    expect(pageAddress('data:text/html,hi')).toBeUndefined();
+    expect(pageAddress('not a url')).toBeUndefined();
+  });
+
+  it('is optional on the frame, and bounded when present', () => {
+    expect(isFrame(agentAnnounce('s1', 4))).toBe(true);
+    const page = { origin: 'https://app.test', path: '/login' };
+    const frame = agentAnnounce('s1', 4, undefined, undefined, undefined, page);
+    expect(frame.data.page).toEqual(page);
+    expect(isFrame(frame)).toBe(true);
+    const withPage = (value: unknown) => ({ ...frame, data: { ...frame.data, page: value } });
+    expect(isFrame(withPage('https://app.test'))).toBe(false);
+    expect(isFrame(withPage({ origin: '', path: '/' }))).toBe(false);
+    expect(isFrame(withPage({ origin: 'https://app.test' }))).toBe(false);
+    expect(isFrame(withPage({ origin: `https://${'a'.repeat(PAGE_ORIGIN_MAX_CHARS)}.test`, path: '/' }))).toBe(false);
+    expect(isFrame(withPage({ origin: 'https://app.test', path: 'a'.repeat(NAV_PATH_MAX + 1) }))).toBe(false);
   });
 });
