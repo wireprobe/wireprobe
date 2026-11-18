@@ -69,6 +69,10 @@ export const SHORT_PANEL_HEIGHT = 480;
  *
  * Keyed on the PANE, not the window — dragging the split divider
  * re-evaluates it, exactly like a container query.
+ *
+ * The Server detail asks for more than width: its Details open under the
+ * selected row, and take a rail of their own only when the panel is also
+ * short (`panelFrame.short`), where a block under the row is below the fold.
  */
 export const RAIL_BESIDE_WIDTH = 960;
 

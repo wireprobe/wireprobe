@@ -3,7 +3,10 @@
  * Performance (M6.3 §1, outcome A): a table, one row per component — it is
  * bounded, and it answers "which component is slow?" first.
  *
- * - `selectable` (the Performance tab): a click expands details beneath the row.
+ * - `selectable` (the Performance tab): a row is selected and its Details
+ *   follow — under the row (`inline`, where it opens and closes like a
+ *   disclosure), or beside the list in a short, wide panel (`ServerDetail`
+ *   draws them there).
  * - `focus` (a query's Details): only the components the query ran inside,
  *   each with its phases stacked under it (`PhaseTable`, as the Performance
  *   Details and the Requests detail draw them) and a jump to it in the
@@ -45,12 +48,14 @@ const props = defineProps<{
   focusNote?: string;
   /** A click selects the row for the Details (the Performance tab). */
   selectable?: boolean;
+  /** With `selectable`: the Details open under the selected row. */
+  inline?: boolean;
 }>();
 
 const ui = useUiStore();
 const { width, bind } = useContainerWidth();
-/** The rail is narrow by design and has its own grid; only a narrow COLUMN
- * falls back to the small one. */
+/** The rail (a query's Details beside the list) is narrow by design and has
+ * its own grid; only a narrow COLUMN falls back to the small one. */
 const small = computed(() => !props.rail && width.value < NARROW_WIDTH);
 const grid = computed(() =>
   props.focus
@@ -84,9 +89,14 @@ const selectedId = computed(() =>
 );
 const isSelected = (row: PerformanceRow): boolean => selectedId.value === row.key;
 
-/** Selecting here, or from a focused row, opening it in the Performance tab. */
+/** The selected row's Details, opened under it. */
+const INLINE_DETAILS =
+  'mt-2 mr-4 mb-5 ml-[34px] overflow-clip rounded-card border border-border-subtle @max-[480px]:mx-2';
+
+/** Selecting here — inline, a second click closes the row — or, from a
+ * focused row, opening it in the Performance tab. */
 function choose(row: PerformanceRow): void {
-  ui.selectServerComponent(props.data.id, props.selectable && isSelected(row) ? null : row.key);
+  ui.selectServerComponent(props.data.id, props.inline && isSelected(row) ? null : row.key);
   if (props.focus !== undefined) ui.setServerDetailTab('performance');
 }
 
@@ -107,8 +117,8 @@ function mountRoot(element: Element | null): void {
   bind(element);
 }
 
-/** A selection made elsewhere (a jump from Details) unfolds its ancestors
- * and scrolls the row into view. */
+/** A selection unfolds its ancestors and scrolls the row into view — with
+ * the Details that opened under it, inline. */
 watch(
   selectedId,
   async (id) => {
@@ -120,6 +130,7 @@ watch(
       if (collapsed.value.has(parent)) ui.toggleServerComponent(parent);
     }
     await nextTick();
+    if (props.inline) root.value?.querySelector<HTMLElement>('[data-wp-component-details]')?.scrollIntoView?.({ block: 'nearest' });
     root.value
       ?.querySelector<HTMLElement>(`[data-wp-perf-key="${CSS.escape(id)}"]`)
       ?.scrollIntoView?.({ block: 'nearest' });
@@ -140,7 +151,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
 </script>
 
 <template>
-  <section :ref="(el) => mountRoot(el as Element | null)" class="min-w-0"
+  <section :ref="(el) => mountRoot(el as Element | null)" class="@container min-w-0"
     :data-wp-performance="focus ? undefined : ''"
     :data-wp-performance-focus="focus ? '' : undefined"
     @keydown="onKeydown"
@@ -259,7 +270,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
 
       <template v-for="row in rows" :key="row.key">
         <div
-          class="grid min-h-6 items-center gap-x-2 px-4 text-small whitespace-nowrap"
+          class="grid min-h-10 items-center gap-x-2 px-4 py-1.5 text-small whitespace-nowrap"
           :class="[
             grid,
             isSelected(row)
@@ -295,7 +306,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
               class="wp-focus flex min-w-0 cursor-default items-center gap-1.5 text-left"
               :class="focus ? 'text-text-link hover:underline' : ''"
               :aria-current="isSelected(row) ? 'true' : undefined"
-              :aria-expanded="selectable ? isSelected(row) : undefined"
+              :aria-expanded="inline ? isSelected(row) : undefined"
               :data-wp-row="selectable ? '' : undefined"
               :tabindex="selectable ? nav.tabIndex(row.key) : undefined"
               :title="
@@ -341,7 +352,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
           }}</span>
 
         </div>
-        <ComponentDetails v-if="selectable && isSelected(row)" :data="data" class="wp-inline-query" />
+        <ComponentDetails v-if="inline && isSelected(row)" :data="data" inline :class="INLINE_DETAILS" />
       </template>
     </template>
   </section>

@@ -4,9 +4,15 @@
  * user's call; aligned to M6.6 outcome FB): the environment warning, the
  * summary line led by the payload's kind icon, then three tabs.
  *
- * - Queries: selected details open beneath their row, with supporting
- *   bindings and component timing available on demand.
- * - Performance: every component, with selected details beneath its row.
+ * - Queries: the list; the selected query's Details open under its row,
+ *   with its bindings and its component's timing in named disclosures.
+ * - Performance: every component; the selected one's Details under its row.
+ *
+ * Under the row is the reading order, and it needs height. In a short panel
+ * that is wide enough (DevTools docked to the bottom) a block under the row
+ * opens below the fold, so there the Details sit BESIDE the list instead, in
+ * a column and a scroll of their own, and following the selection with the
+ * arrow keys reads each row's Details without scrolling.
  * - Effects: the jobs, mail and notifications the request dispatched — a tab
  *   of its own since M6.5 (the user's call), not a section under Performance.
  *
@@ -22,14 +28,18 @@ import CopyButton from '../ui/CopyButton.vue';
 import DetailHead, { type DetailFact } from '../ui/DetailHead.vue';
 import WpIcon from '../ui/WpIcon.vue';
 import { PAYLOAD_KIND_ICON as KIND_ICON } from './payload-kind';
+import { panelFrame } from '../ui/panel-frame';
 import {
+  RAIL_BESIDE_WIDTH,
   useContainerHeight,
   useContainerWidth,
 } from '../ui/use-container-width';
 import EnvBanner from './EnvBanner.vue';
 import ServerEffects from './ServerEffects.vue';
 import ServerPerformance from './ServerPerformance.vue';
+import QueryDetails from './QueryDetails.vue';
 import ServerQueries from './ServerQueries.vue';
+import ComponentDetails from './ComponentDetails.vue';
 import type { ServerDetailTab } from '../../stores/ui';
 import type { PayloadKind } from '../../viewmodel/server';
 import SubTabs, { type SubTab } from '../ui/SubTabs.vue';
@@ -52,7 +62,9 @@ const props = withDefaults(
 const emit = defineEmits<{ 'open-request': [] }>();
 const ui = useUiStore();
 const masked = computed(() => ui.prefs.maskValues);
-const { bind: bindRootWidth } = useContainerWidth();
+const { width: rootWidth, bind: bindRootWidth } = useContainerWidth();
+/** Short and wide: the selected row's Details sit beside the list. */
+const detailsBeside = computed(() => panelFrame.short && rootWidth.value >= RAIL_BESIDE_WIDTH);
 const { height: rootHeight, bind: bindRootHeight } = useContainerHeight();
 function bindRoot(element: Element | null): void {
   bindRootWidth(element);
@@ -119,7 +131,8 @@ const payloadJson = computed(() =>
 <template>
   <div
     :ref="(el) => bindRoot(el as Element | null)"
-    class="wp-reading flex min-h-0 min-w-0 flex-1 flex-col"
+    class="flex min-h-0 min-w-0 flex-1 flex-col"
+    :class="panelFrame.short ? '' : 'wp-reading'"
     data-wp-server-detail
   >
     <EnvBanner v-if="isNonLocalEnv(env)" :env="env" />
@@ -162,19 +175,26 @@ const payloadJson = computed(() =>
       @update:model-value="ui.setServerDetailTab($event)"
     />
 
-    <div
-      class="flex min-h-0 flex-1"
-      role="tabpanel"
-    >
-      <div v-if="tab === 'queries'" class="min-h-0 min-w-0 flex-1 overflow-auto">
-        <ServerQueries :data="data" selectable />
-      </div>
+    <div class="wp-reading flex min-h-0 flex-1" role="tabpanel" :data-wp-details-beside="detailsBeside ? '' : undefined">
+      <template v-if="tab === 'queries'">
+        <div class="min-h-0 min-w-0 flex-1 overflow-auto">
+          <ServerQueries :data="data" selectable :inline="!detailsBeside" />
+        </div>
+        <aside v-if="detailsBeside" class="flex min-h-0 w-[470px] shrink-0 flex-col overflow-auto border-l border-border-subtle">
+          <QueryDetails :data="data" rail />
+        </aside>
+      </template>
       <div v-else-if="tab === 'effects'" class="min-h-0 min-w-0 flex-1 overflow-auto">
         <ServerEffects :data="data" />
       </div>
-      <div v-else class="min-h-0 min-w-0 flex-1 overflow-auto">
-        <ServerPerformance :data="data" :rail="false" selectable />
-      </div>
+      <template v-else>
+        <div class="min-h-0 min-w-0 flex-1 overflow-auto">
+          <ServerPerformance :data="data" :rail="false" selectable :inline="!detailsBeside" />
+        </div>
+        <aside v-if="detailsBeside" class="flex min-h-0 w-[470px] shrink-0 flex-col overflow-auto border-l border-border-subtle">
+          <ComponentDetails :data="data" />
+        </aside>
+      </template>
     </div>
   </div>
 </template>

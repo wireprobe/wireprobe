@@ -62,9 +62,10 @@ describe('Components per-component actions', () => {
     commands.register(cmdCall('refresh', 'counter-1', '$refresh', []));
     commands.register(cmdCall('save', 'counter-1', 'save', []));
     await nextTick();
-    const disclosure = rendered.target.querySelector<HTMLDetailsElement>('[data-wp-call-column]')!;
+    const disclosure = rendered.target.querySelector<HTMLElement>('[data-wp-call-column]')!;
     const outcome = rendered.target.querySelector('[data-wp-call-outcome]')!;
-    expect(disclosure.open).toBe(false);
+    expect(disclosure.querySelector('[data-wp-disclosure-toggle]')!.getAttribute('aria-expanded')).toBe('false');
+    expect(disclosure.querySelector('input')).toBeNull();
     expect(disclosure.contains(outcome)).toBe(false);
     expect(outcome.textContent).toContain('refreshing…');
     expect(outcome.textContent).toContain('calling…');
@@ -78,6 +79,9 @@ describe('Components per-component actions', () => {
 
   it('keeps method and parameter drafts distinct for each component', async () => {
     const rendered = await render();
+    // Opened once, the form stays open as the selection moves.
+    rendered.target.querySelector<HTMLButtonElement>('[data-wp-call-column] [data-wp-disclosure-toggle]')!.click();
+    await nextTick();
 
     type(rendered.target, 'method', 'increment');
     type(rendered.target, 'params', '[2]');
@@ -107,6 +111,8 @@ describe('Components per-component actions', () => {
 
   it('keeps Refresh a separate control from the custom method form', async () => {
     const rendered = await render();
+    rendered.ui.setDisclosure('components.call', true);
+    await nextTick();
     const actions = rendered.target.querySelector<HTMLElement>('[aria-label="Component actions"]');
     const customCall = rendered.target.querySelector<HTMLElement>('[aria-label="Custom method call"]');
     const refreshButton = [...(actions?.querySelectorAll('button') ?? [])].find((button) =>

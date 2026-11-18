@@ -2,10 +2,18 @@
 /**
  * The Queries table (M6.3 §1, outcome A — "Columns").
  *
- * One 24px line per query shape: SQL · COUNT · DISTINCT · MEAN · SLOWEST ·
+ * One line per query shape: SQL · COUNT · DISTINCT · MEAN · SLOWEST ·
  * FIRST SEEN · PHASE · ORIGIN. A row that carries a label or a withheld
- * reason gets one 22px rule line stating why. Below 640px of its own width
- * the table reflows to two lines per row: the SQL, then a facts line.
+ * reason gets a rule line stating why. Below 640px of its own width the
+ * table reflows to two lines per row: the SQL, then a facts line.
+ *
+ * In the Server tab (`selectable`) a row is selected and its Details follow,
+ * in one of two places:
+ *
+ * - `inline`: under the row, which opens and closes like a disclosure. The
+ *   rows are always the two-line form here — the list reads top to bottom.
+ * - otherwise beside the list (`ServerDetail` draws them, in a short, wide
+ *   panel): a click selects and nothing opens here.
  *
  * The panel renders, sorts and labels; it never regroups or recounts — the
  * collector grouped and counted, and only it could keep the numbers exact
@@ -48,10 +56,13 @@ const props = withDefaults(
   defineProps<{
     data: CompanionPayload;
     context?: 'server' | 'request';
-    /** The Server tab selects full inline details; Requests expands variants. */
+    /** The Server tab: a row is selected and its Details follow; otherwise a
+     * row expands its variants in place. */
     selectable?: boolean;
+    /** With `selectable`: the Details open under the selected row. */
+    inline?: boolean;
   }>(),
-  { context: 'server', selectable: false },
+  { context: 'server', selectable: false, inline: false },
 );
 
 const ui = useUiStore();
@@ -60,7 +71,7 @@ const masked = computed(() => ui.prefs.maskValues);
 /** The table reflows below this many px of its OWN width. */
 const REFLOW_WIDTH = 640;
 const { width, bind } = useContainerWidth();
-const narrow = computed(() => props.selectable || width.value < REFLOW_WIDTH);
+const narrow = computed(() => props.inline || width.value < REFLOW_WIDTH);
 const sort = computed(() => ui.serverQuerySort);
 /** The last column holds phase and origin; under Order it also holds the
  * execution number, in a cell of its own, so it is wider. */
@@ -125,8 +136,16 @@ const selectedKey = computed(() =>
   props.selectable && ui.selectedServerQuery?.payload === props.data.id ? ui.selectedServerQuery.key : null,
 );
 const select = (key: string): void => ui.selectServerQuery(props.data.id, key);
-const toggle = (key: string): void => ui.selectServerQuery(props.data.id, selectedKey.value === key ? null : key);
+/** A click on a row: inline it opens or closes the row; beside, it selects. */
+const pick = (key: string): void =>
+  ui.selectServerQuery(props.data.id, props.inline && selectedKey.value === key ? null : key);
 const isOpen = (key: string): boolean => (props.selectable ? selectedKey.value === key : openRows.value.has(key));
+/** Whether a click opens something under the row — what the chevron and
+ * `aria-expanded` state. Beside, the row is only current. */
+const discloses = computed(() => !props.selectable || props.inline);
+/** The selected row's Details, opened under it: a card on the row's text column. */
+const INLINE_DETAILS =
+  'mt-2 mr-4 mb-5 ml-[34px] overflow-clip rounded-card border border-border-subtle @max-[480px]:mx-2';
 
 const flip = (set: Set<string | number>, key: string | number): Set<never> => {
   const next = new Set(set);
@@ -152,9 +171,11 @@ async function jumpTo(groupKey: string, rowKey: string): Promise<void> {
   target?.focus();
 }
 
-/** A selection made elsewhere (a jump from Details, or from the Performance
- * tab, which mounts this list fresh) opens its group and scrolls the row
- * into view. */
+/** A selection — made here, or elsewhere (a jump from Details, or from the
+ * Performance tab, which mounts this list fresh) — opens its group and
+ * scrolls the row into view. Inline, the Details that opened under the row
+ * come into view with it: the row at the top when they are taller than the
+ * pane, so arrowing down a docked panel reads each row's Details in turn. */
 watch(selectedKey, async (key) => {
   if (key === null) return;
   ui.showQuerySection(key.startsWith('x') ? 'across' : key.startsWith('request:') ? 'outside' : 'components');
@@ -165,12 +186,14 @@ watch(selectedKey, async (key) => {
     collapsedGroups.value = next;
   }
   await nextTick();
+  if (props.inline) root.value?.querySelector<HTMLElement>('[data-wp-query-details]')?.scrollIntoView?.({ block: 'nearest' });
   root.value?.querySelector<HTMLElement>(`[data-wp-row-key="${key}"]`)?.scrollIntoView?.({ block: 'nearest' });
 }, { immediate: true });
 
 /**
  * Keyboard (selectable mode): one tab stop, Up/Down/PageUp/PageDown/Home/End
- * move the selection, and the Details follow. The keys are the rows the
+ * move the selection, and the Details follow — under the row, or beside the
+ * list. Enter and Space are the row's click. The keys are the rows the
  * template renders, in its order: across entries, then each shown section's
  * open groups — the Nth `[data-wp-row]` is the Nth key.
  */
@@ -202,8 +225,8 @@ function mountRoot(element: Element | null): void {
 const tableOf = (row: CompanionQueryRow): string => ('table' in row ? (row.table ?? '') : '');
 const mean = (row: CompanionQueryRow): string => ms2(row.time_ms / row.count);
 
-/** Why a row was withheld, under it — only where a click expands. Where a
- * click selects, the lock says it and the Details give the reason. */
+/** Why a row was withheld, under it — only where a row expands its variants.
+ * Where it is selected, the lock says it and the Details give the reason. */
 const withheldLine = (entry: CompanionAcrossEntry): string | null =>
   props.selectable ? null : acrossWithheldText(entry);
 const rowWithheldLine = (row: CompanionQueryRow): string | null =>
@@ -227,7 +250,7 @@ function sortLabel(value: string): void {
 <template>
   <section
     :ref="(el) => mountRoot(el as Element | null)"
-    class="min-w-0"
+    class="@container min-w-0"
     data-wp-queries
     @keydown="onKeydown"
   >
@@ -274,7 +297,7 @@ function sortLabel(value: string): void {
           {{ unavailable.reason }}.</span
         >
       </p>
-      <QueryDetails v-if="selectable && selectedKey" :data="data" :rail="false" class="wp-inline-query" />
+      <QueryDetails v-if="inline && selectedKey" :data="data" :rail="false" inline :class="INLINE_DETAILS" />
     </div>
 
     <template v-else>
@@ -337,30 +360,32 @@ function sortLabel(value: string): void {
             <template v-for="(entry, index) in across" :key="`x${index}`">
               <button
                 type="button"
-                class="wp-focus grid h-6 w-full cursor-default items-center gap-x-2 px-4 text-left font-mono text-small whitespace-nowrap"
+                class="wp-focus grid w-full cursor-default items-center gap-x-2 px-4 text-left font-mono text-small whitespace-nowrap"
                 :class="[
                   narrow
-                    ? 'grid-cols-[16px_minmax(0,1fr)]'
-                    : 'grid-cols-[16px_minmax(0,1fr)_92px_40px_48px_56px]',
+                    ? 'min-h-8.5 grid-cols-[16px_minmax(0,1fr)] py-[7px]'
+                    : 'min-h-8 grid-cols-[16px_minmax(0,1fr)_92px_40px_48px_56px] py-1',
                   (selectable ? selectedKey === acrossKey(index) : openAcross.has(index))
                     ? 'bg-surface-selected'
                     : 'hover:bg-surface-hover',
                   selectable && selectedKey === acrossKey(index) ? 'shadow-[inset_2px_0_0_var(--color-accent)]' : '',
                 ]"
-                :aria-expanded="selectable ? selectedKey === acrossKey(index) : openAcross.has(index)"
+                :aria-expanded="!discloses ? undefined : selectable ? selectedKey === acrossKey(index) : openAcross.has(index)"
                 :aria-current="selectable && selectedKey === acrossKey(index) ? 'true' : undefined"
                 :data-wp-row-key="acrossKey(index)"
                 :data-wp-row="selectable ? '' : undefined"
                 :tabindex="rowTab(acrossKey(index))"
                 data-wp-across-entry
-                @click="selectable ? toggle(acrossKey(index)) : (openAcross = flip(openAcross, index))"
+                @click="selectable ? pick(acrossKey(index)) : (openAcross = flip(openAcross, index))"
               >
-                <!-- The chevron follows the inline disclosure. -->
+                <!-- A chevron only where a click opens something under the row. -->
                 <WpIcon
+                  v-if="entry.sql === undefined || discloses"
                   :name="entry.sql === undefined ? 'lock' : (selectable ? selectedKey === acrossKey(index) : openAcross.has(index)) ? 'cd' : 'cr'"
                   :size="12"
                   class="text-text-muted"
                 />
+                <span v-else />
                 <span v-if="entry.sql !== undefined" class="wp-truncate" :title="entry.sql">{{
                   entry.sql
                 }}</span>
@@ -387,7 +412,7 @@ function sortLabel(value: string): void {
               </p>
               <p
                 v-if="acrossLabel(entry) || withheldLine(entry)"
-                class="-mt-[3px] flex h-5.5 items-center gap-1.5 pr-3 pl-9 text-small text-text-secondary whitespace-nowrap"
+                class="-mt-[3px] flex min-h-5.5 items-baseline gap-1.5 pr-3 pb-1.5 pl-9 text-small text-text-secondary"
                 data-wp-rule-line
               >
                 <template v-if="acrossLabel(entry)">
@@ -398,15 +423,15 @@ function sortLabel(value: string): void {
                       acrossLabel(entry)!.chip
                     }}</span
                   >
-                  <span class="wp-truncate">— {{ acrossLabel(entry)!.why }}</span>
+                  <span class="min-w-0 [overflow-wrap:anywhere]">— {{ acrossLabel(entry)!.why }}</span>
                 </template>
                 <template v-if="withheldLine(entry)">
                   <WpIcon name="lock" :size="11" class="shrink-0 text-text-muted" data-wp-withheld />
-                  <span class="wp-truncate">{{ withheldLine(entry) }}</span>
+                  <span class="min-w-0 [overflow-wrap:anywhere]">{{ withheldLine(entry) }}</span>
                 </template>
               </p>
 
-              <QueryDetails v-if="selectable && selectedKey === acrossKey(index)" :data="data" :rail="false" class="wp-inline-query" />
+              <QueryDetails v-if="inline && selectedKey === acrossKey(index)" :data="data" :rail="false" inline :class="INLINE_DETAILS" />
 
               <!-- Opened: the components it ran in, matched by its key against
                    the rows already here — never recounted. -->
@@ -552,23 +577,25 @@ function sortLabel(value: string): void {
                     type="button"
                     class="wp-focus grid w-full cursor-default items-center gap-x-2 px-4 text-left font-mono text-small whitespace-nowrap"
                     :class="[
-                      narrow ? 'grid-cols-[16px_minmax(0,1fr)] gap-y-px pt-1' : `${gridCols} h-6`,
+                      narrow ? 'min-h-8.5 grid-cols-[16px_minmax(0,1fr)] gap-y-px py-[7px]' : `${gridCols} min-h-8 py-1`,
                       isOpen(item.key) ? 'bg-surface-selected' : 'hover:bg-surface-hover',
                       selectable && isOpen(item.key) ? 'shadow-[inset_2px_0_0_var(--color-accent)]' : '',
                     ]"
-                    :aria-expanded="isOpen(item.key)"
+                    :aria-expanded="discloses ? isOpen(item.key) : undefined"
                     :aria-current="selectable && isOpen(item.key) ? 'true' : undefined"
                     :data-wp-row-key="item.key"
                     :data-wp-row="selectable ? '' : undefined"
                     :tabindex="rowTab(item.key)"
                     data-wp-query-row
-                    @click="selectable ? toggle(item.key) : (openRows = flip(openRows, item.key))"
+                    @click="selectable ? pick(item.key) : (openRows = flip(openRows, item.key))"
                   >
                     <WpIcon
+                      v-if="item.row.withheld !== undefined || discloses"
                       :name="item.row.withheld !== undefined ? 'lock' : isOpen(item.key) ? 'cd' : 'cr'"
                       :size="12"
                       class="text-text-muted"
                     />
+                    <span v-else />
                     <span v-if="item.row.sql !== undefined" class="wp-truncate" :title="item.row.sql">{{
                       item.row.sql
                     }}</span>
@@ -629,7 +656,7 @@ function sortLabel(value: string): void {
 
                   <p
                     v-if="item.label || rowWithheldLine(item.row)"
-                    class="-mt-[3px] flex h-5.5 items-center gap-1.5 pr-3 text-small text-text-secondary whitespace-nowrap"
+                    class="-mt-[3px] flex min-h-5.5 items-baseline gap-1.5 pr-3 pb-1.5 text-small text-text-secondary"
                     :class="narrow ? 'pl-[34px]' : 'pl-9'"
                     data-wp-rule-line
                   >
@@ -642,15 +669,15 @@ function sortLabel(value: string): void {
                           item.label.chip
                         }}</span
                       >
-                      <span class="wp-truncate">— {{ item.label.why }}</span>
+                      <span class="min-w-0 [overflow-wrap:anywhere]">— {{ item.label.why }}</span>
                     </template>
                     <template v-if="rowWithheldLine(item.row)">
                       <WpIcon name="lock" :size="11" class="shrink-0 text-text-muted" data-wp-withheld />
-                      <span class="wp-truncate">{{ rowWithheldLine(item.row) }}</span>
+                      <span class="min-w-0 [overflow-wrap:anywhere]">{{ rowWithheldLine(item.row) }}</span>
                     </template>
                   </p>
 
-                  <QueryDetails v-if="selectable && isOpen(item.key)" :data="data" :rail="false" class="wp-inline-query" />
+                  <QueryDetails v-if="inline && isOpen(item.key)" :data="data" :rail="false" inline :class="INLINE_DETAILS" />
 
                   <!-- Opened: the variants, each with its own count and time. -->
                   <QueryVariants

@@ -106,7 +106,7 @@ export const useCommandsStore = defineStore('commands', {
       entry.status = 'indeterminate';
       entry.error = 'no result received before timeout';
     },
-    /** Latest replay attempt for one event name — the Events detail rail reads
+    /** Latest replay attempt for one event name — the Events detail reads
      * this to show its pending → confirmed / failed / unconfirmed sequence. */
     latestDispatch(eventName: string) {
       return [...this.entries]

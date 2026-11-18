@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createPinia, setActivePinia } from 'pinia';
 import { createApp, h, nextTick, type Component } from 'vue';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { panelFrame } from '../src/entrypoints/panel/components/ui/panel-frame';
 import RequestsView from '../src/entrypoints/panel/views/RequestsView.vue';
 import ServerView from '../src/entrypoints/panel/views/ServerView.vue';
 import { PrefsStore } from '../src/entrypoints/panel/prefs';
@@ -152,11 +153,21 @@ describe('Server tab — the detail', () => {
     expect(row.getAttribute('aria-current')).toBe('true');
     const details = view.target.querySelector('[data-wp-query-details]')!;
     expect(details.querySelector('[data-wp-details-sql]')!.textContent).toContain('"ships"."id" = ?');
-    expect(details.querySelector('[data-wp-variants]')).not.toBeNull();
+    // Under its row, which opens like a disclosure and already names the query:
+    // no heading, and the row's label is not said twice.
     expect(details.closest('[data-wp-queries]')).not.toBeNull();
     expect(row.getAttribute('aria-expanded')).toBe('true');
-    expect(details.querySelector<HTMLDetailsElement>('[data-wp-query-bindings]')!.open).toBe(false);
-    expect(details.querySelector<HTMLDetailsElement>('[data-wp-query-timing]')!.open).toBe(false);
+    expect(details.textContent).not.toContain('query · in');
+    expect(details.querySelector('[data-wp-rule-line]')).toBeNull();
+    // A labelled row opens with its bindings — they are what the label is about.
+    expect(row.nextElementSibling!.querySelector('[data-wp-label]')).not.toBeNull();
+    expect(details.querySelector('[data-wp-query-bindings] [data-wp-disclosure-toggle]')!.getAttribute('aria-expanded')).toBe('true');
+    expect(details.querySelector('[data-wp-variants]')).not.toBeNull();
+    // Where it came from and its component's timing are one click away.
+    expect(details.querySelector('[data-wp-details-facts]')).toBeNull();
+    expect(details.querySelector('[data-wp-performance-focus]')).toBeNull();
+    details.querySelector<HTMLButtonElement>('[data-wp-query-timing] [data-wp-disclosure-toggle]')!.click();
+    await nextTick();
     const focus = details.querySelector('[data-wp-performance-focus]')!;
     expect(focus.querySelectorAll('[data-wp-perf-row]')).toHaveLength(1);
     expect(focus.textContent).toContain('ran this query');
@@ -165,6 +176,32 @@ describe('Server tab — the detail', () => {
     await nextTick();
     expect(row.getAttribute('aria-expanded')).toBe('false');
     expect(view.target.querySelector('[data-wp-query-details]')).toBeNull();
+    view.unmount();
+  });
+
+  it('an unlabelled row opens with its bindings closed, and a disclosure opened by hand stays open from row to row', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    const rows = [...view.target.querySelectorAll<HTMLButtonElement>('[data-wp-by-component] [data-wp-query-row]')];
+    const plain = rows.filter((row) => row.nextElementSibling?.matches('[data-wp-rule-line]') !== true);
+    expect(plain.length).toBeGreaterThan(1);
+    plain[0]!.click();
+    await nextTick();
+    const toggle = (name: string) =>
+      view.target.querySelector<HTMLButtonElement>(`[data-wp-query-details] [data-wp-query-${name}] [data-wp-disclosure-toggle]`)!;
+    expect(toggle('bindings').getAttribute('aria-expanded')).toBe('false');
+    expect(view.target.querySelector('[data-wp-query-details] [data-wp-variants]')).toBeNull();
+    toggle('bindings').click();
+    toggle('provenance').click();
+    await nextTick();
+    expect(view.target.querySelector('[data-wp-query-details] [data-wp-variants]')).not.toBeNull();
+    expect(view.target.querySelector('[data-wp-details-facts]')!.textContent).toContain('First seen');
+
+    plain[1]!.click();
+    await nextTick();
+    expect(plain[1]!.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle('bindings').getAttribute('aria-expanded')).toBe('true');
+    expect(toggle('provenance').getAttribute('aria-expanded')).toBe('true');
+    expect(toggle('timing').getAttribute('aria-expanded')).toBe('false');
     view.unmount();
   });
 
@@ -196,7 +233,7 @@ describe('Server tab — the detail', () => {
     details.querySelector<HTMLButtonElement>('[data-wp-component-children] [data-wp-component-jump]')!.click();
     await nextTick();
     const facts = view.target.querySelector('[data-wp-component-facts]')!;
-    expect(view.target.querySelector('[data-wp-component-details]')!.textContent).toContain('component · crew-badge');
+    expect(facts.textContent).toContain('crew-badge');
     expect(facts.querySelector('[data-wp-component-jump]')!.textContent).toContain('crew-roster');
     view.unmount();
   });
@@ -218,6 +255,7 @@ describe('Server tab — the detail', () => {
   it("a focused component in a query's Details opens it in the Performance tab", async () => {
     const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
     view.ui.selectServerQuery(BOOT.id, 'c0:0');
+    view.ui.setDisclosure('query.timing', true);
     await nextTick();
     const focus = view.target.querySelector('[data-wp-performance-focus]')!;
     // Focused rows show their numbers without a click, stacked as the
@@ -232,7 +270,7 @@ describe('Server tab — the detail', () => {
     focus.querySelector<HTMLButtonElement>('[data-wp-perf-select]')!.click();
     await nextTick();
     expect(view.ui.serverDetailTab).toBe('performance');
-    expect(view.target.querySelector('[data-wp-component-details]')!.textContent).toContain('component · ship-log');
+    expect(view.target.querySelector('[data-wp-component-details] [data-wp-component-facts]')!.textContent).toContain('ship-log');
     view.unmount();
   });
 
@@ -240,6 +278,7 @@ describe('Server tab — the detail', () => {
     const edges = fixture('contract-edges.json');
     const view = await render(ServerView, [companionData(1, edges.id, 100, edges, 'r1')]);
     view.ui.selectServerQuery(edges.id, 'c0:0');
+    view.ui.setDisclosure('query.provenance', true);
     await nextTick();
     expect(view.target.querySelector('[data-wp-run-positions]')!.textContent!.trim()).toBe('#11, #516, #517');
     view.unmount();
@@ -248,6 +287,7 @@ describe('Server tab — the detail', () => {
     const state = fixture('state-staging-variants.json');
     const older = await render(ServerView, [companionData(1, state.id, 100, state, 'r1')]);
     older.ui.selectServerQuery(state.id, 'c0:0');
+    older.ui.setDisclosure('query.provenance', true);
     await nextTick();
     expect(older.target.querySelector('[data-wp-run-positions]')!.textContent).toContain('the companion did not number the later');
     older.unmount();
@@ -392,6 +432,8 @@ describe('Server tab — the detail', () => {
     await nextTick();
     const details = view.target.querySelector('[data-wp-query-details]')!;
     expect(details.querySelector('[data-wp-across-matches]')!.textContent).toContain('Ran in · 7 components');
+    details.querySelector<HTMLButtonElement>('[data-wp-query-timing] [data-wp-disclosure-toggle]')!.click();
+    await nextTick();
     expect(details.querySelectorAll('[data-wp-performance-focus] [data-wp-perf-row]')).toHaveLength(7);
 
     (details.querySelector('[data-wp-across-matches] button') as HTMLButtonElement).click();
@@ -406,7 +448,9 @@ describe('Server tab — the detail', () => {
     (view.target.querySelector('[data-wp-outside] [data-wp-query-row]') as HTMLButtonElement).click();
     await nextTick();
     const details = view.target.querySelector('[data-wp-query-details]')!;
-    expect(details.textContent).toContain('query · outside components');
+    details.querySelector<HTMLButtonElement>('[data-wp-query-provenance] [data-wp-disclosure-toggle]')!.click();
+    await nextTick();
+    expect(details.querySelector('[data-wp-details-facts]')!.textContent).toContain('none — outside components');
     expect(details.querySelector('[data-wp-performance-focus]')).toBeNull();
     expect(details.querySelector('[data-wp-performance-outside]')!.textContent).toContain(
       "Ran outside every component, so it is in no component's total",
@@ -455,6 +499,63 @@ describe('Server tab — the detail', () => {
     expect(variants.length).toBeGreaterThan(0);
     for (const variant of variants) expect(variant.textContent).toContain(MASK_GLYPH);
     expect(view.text()).toContain('"voyages"."ship_id" = ?');
+    view.unmount();
+  });
+});
+
+describe('Server tab — a short, wide panel keeps the Details beside the list', () => {
+  afterEach(() => {
+    panelFrame.short = false;
+  });
+
+  it('a click selects, nothing opens under the row, and the Details column starts open', async () => {
+    panelFrame.short = true;
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    expect(view.target.querySelector('[data-wp-details-beside]')).not.toBeNull();
+    // Nothing selected: the column says what it is for.
+    expect(view.target.querySelector('[data-wp-query-details] [data-wp-details-empty]')).not.toBeNull();
+
+    const row = [...view.target.querySelectorAll<HTMLButtonElement>('[data-wp-query-row]')].find((r) =>
+      r.textContent?.includes('"ships"."id" = ?') && r.closest('[data-wp-by-component]'),
+    )!;
+    // A row that only selects is no disclosure: no chevron, no expanded state.
+    expect(row.querySelector('svg')).toBeNull();
+    row.click();
+    await nextTick();
+    expect(row.getAttribute('aria-current')).toBe('true');
+    expect(row.hasAttribute('aria-expanded')).toBe(false);
+    const details = view.target.querySelector('[data-wp-query-details]')!;
+    expect(details.closest('[data-wp-queries]')).toBeNull();
+    // A column of its own: a heading, the label's reason, and everything open.
+    expect(details.textContent).toContain('query · in');
+    expect(details.querySelector('[data-wp-rule-line] [data-wp-label]')).not.toBeNull();
+    expect(details.querySelector('[data-wp-details-facts]')).not.toBeNull();
+    expect(details.querySelector('[data-wp-variants]')).not.toBeNull();
+    expect(details.querySelector('[data-wp-performance-focus]')).not.toBeNull();
+    // A second click keeps the selection: there is nothing to close.
+    row.click();
+    await nextTick();
+    expect(row.getAttribute('aria-current')).toBe('true');
+
+    (view.target.querySelector('[data-wp-detail-tab="performance"]') as HTMLButtonElement).click();
+    await nextTick();
+    expect(view.target.querySelector('[data-wp-component-details] [data-wp-details-empty]')).not.toBeNull();
+    const roster = [...view.target.querySelectorAll<HTMLElement>('[data-wp-perf-row]')].find((r) =>
+      r.textContent?.includes('crew-roster'),
+    )!;
+    roster.click();
+    await nextTick();
+    expect(roster.querySelector('[data-wp-perf-select]')!.hasAttribute('aria-expanded')).toBe(false);
+    const component = view.target.querySelector('[data-wp-component-details]')!;
+    expect(component.closest('[data-wp-performance]')).toBeNull();
+    expect(component.textContent).toContain('component · crew-roster');
+    view.unmount();
+  });
+
+  it('a roomy panel opens the Details under the row instead', async () => {
+    const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
+    expect(view.target.querySelector('[data-wp-details-beside]')).toBeNull();
+    expect(view.target.querySelector('[data-wp-query-details]')).toBeNull();
     view.unmount();
   });
 });

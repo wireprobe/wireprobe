@@ -9,8 +9,10 @@ withDefaults(
     name?: string;
     invalid?: boolean;
     demoted?: boolean;
+    /** A form's own field, where there is room for a taller one. */
+    roomy?: boolean;
   }>(),
-  { placeholder: '', invalid: false, demoted: false },
+  { placeholder: '', invalid: false, demoted: false, roomy: false },
 );
 const emit = defineEmits<{ 'update:modelValue': [string]; submit: [] }>();
 </script>
@@ -21,8 +23,9 @@ const emit = defineEmits<{ 'update:modelValue': [string]; submit: [] }>();
     :name="name"
     :placeholder="placeholder"
     :aria-label="label"
-    class="wp-focus-inset wp-focus wp-transition h-6 w-full min-w-0 rounded-control border bg-surface-inset px-2 font-mono text-small outline-none"
+    class="wp-focus-inset wp-focus wp-transition w-full min-w-0 rounded-control border bg-surface-inset px-2 font-mono text-small outline-none"
     :class="[
+      roomy ? 'h-8' : 'h-6',
       invalid ? 'border-status-error-text' : 'border-border-strong focus:border-border-focus',
       demoted ? 'border-border-subtle text-text-muted' : 'text-text-primary',
     ]"

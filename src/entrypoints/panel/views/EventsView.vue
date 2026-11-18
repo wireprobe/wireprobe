@@ -14,10 +14,11 @@
  * the component the event belongs to on the shared heading band — a
  * server-driven event's commit and call as its facts, the links to its
  * request, its Timeline row and the component in the band's end slot — then
- * the payload as a label over a value box. Dispatch again is the detail's one
- * action and sits in the right column, beside the payload it re-fires; in a
- * narrow detail it moves under the payload and the origin's facts and links
- * take a digest line of their own. One region and one action: no sub-tabs.
+ * the payload as a label over a value box, at the detail's full width.
+ * Dispatch again is the detail's one action and follows the payload it
+ * re-fires, on a card of its own. In a narrow detail the origin's facts and
+ * links take a digest line of their own. One region and one action: no
+ * sub-tabs.
  *
  * Clear is a panel-local watermark: it hides what is currently listed. The
  * agent's buffer is untouched, so a re-sync re-hides exactly the same rows
@@ -33,6 +34,8 @@ import SourceLabel from '../components/ui/SourceLabel.vue';
 import SearchField from '../components/ui/SearchField.vue';
 import SelectChip from '../components/ui/SelectChip.vue';
 import DetailHead from '../components/ui/DetailHead.vue';
+import Disclosure from '../components/ui/Disclosure.vue';
+import { panelFrame } from '../components/ui/panel-frame';
 import ListItem from '../components/ui/ListItem.vue';
 import SplitPane from '../components/ui/SplitPane.vue';
 import WpButton from '../components/ui/WpButton.vue';
@@ -133,13 +136,12 @@ const filtered = computed(
 );
 
 /**
- * The right column sits beside the payload from 760 px of detail. Below that
- * it moves under the payload, and the origin's facts and links leave the
- * heading for one digest line.
+ * From 760 px of detail the origin's facts and links sit in its heading.
+ * Below that they leave it for one digest line.
  */
 const { width: detailWidth, bind: bindDetail } = useContainerWidth();
-const COLUMN_BESIDE = 760;
-const columnBeside = computed(() => detailWidth.value >= COLUMN_BESIDE);
+const ORIGIN_FACTS_IN_HEADING = 760;
+const originInHeading = computed(() => detailWidth.value >= ORIGIN_FACTS_IN_HEADING);
 
 /** What the heading says the component is to this event: only a server-driven event was dispatched by it. */
 const originWhat = computed(() => (selected.value?.provenance === 'server' ? 'dispatched this event' : 'the event fired inside this component'));
@@ -284,7 +286,12 @@ const payloadEntries = computed(() => {
         title="Select an event"
         body="Pick an event to see where it came from, its captured payload, and whether it can be dispatched again."
       />
-      <div v-else :ref="(el) => bindDetail(el as Element | null)" class="wp-reading flex min-h-0 flex-1 flex-col">
+      <div
+        v-else
+        :ref="(el) => bindDetail(el as Element | null)"
+        class="@container flex min-h-0 flex-1 flex-col"
+        :class="panelFrame.short ? '' : 'wp-reading'"
+      >
         <!-- The head: what kind of event, its name, its source, when. -->
         <DetailHead :eyebrow="EYEBROW[selected.provenance]" icon="event" data-wp-event-summary>
           <template #title><span class="text-kind-event">{{ selected.name }}</span></template>
@@ -310,10 +317,10 @@ const payloadEntries = computed(() => {
           <ComponentHeading
             :name="selected.componentName"
             :id="selected.componentId"
-            :what="columnBeside ? originWhat : undefined"
+            :what="originInHeading ? originWhat : undefined"
             data-wp-event-origin-heading
           >
-            <template v-if="columnBeside" #facts>
+            <template v-if="originInHeading" #facts>
               <span v-if="origin" class="flex shrink-0 items-center gap-1 font-mono text-micro text-text-muted"
                 ><WpIcon name="commit" :size="11" />commit {{ shortId(origin.commitId) }}</span
               >
@@ -326,7 +333,7 @@ const payloadEntries = computed(() => {
 
           <!-- A narrow detail: the facts the heading gave up, on one digest line. -->
           <p
-            v-if="!columnBeside && (origin || targetFacts.length > 0)"
+            v-if="!originInHeading && (origin || targetFacts.length > 0)"
             class="grid min-h-6.5 grid-cols-[13px_auto_minmax(0,1fr)] items-center gap-x-2 border-b border-border-subtle px-3 py-1 text-small"
             data-wp-event-digest
           >
@@ -349,9 +356,9 @@ const payloadEntries = computed(() => {
           </p>
         </div>
 
-        <!-- Stacked, the payload keeps a floor: a short pane scrolls the two
-             as one instead of squeezing the payload under the action. -->
-        <div class="flex min-h-0 flex-1 flex-col overflow-auto">
+        <!-- One reading scroll: the payload, then the action that re-fires it.
+             The payload keeps a floor, so a short pane scrolls the two as one. -->
+        <div class="wp-reading flex min-h-0 flex-1 flex-col overflow-auto">
           <!-- The payload: a label over a value box holding the tree. -->
           <section class="min-h-[96px] min-w-0 shrink-0 px-4 py-5" data-wp-event-payload>
             <!-- Where this event leads: the request that carried its commit
@@ -473,10 +480,9 @@ const payloadEntries = computed(() => {
                   may not have run
                 </p>
                 <p class="text-small text-text-secondary">Re-fires this event with its captured payload.</p>
-                <details class="text-small text-text-muted">
-                  <summary class="wp-focus cursor-default">How dispatch is reported</summary>
-                  <p class="pt-2">{{ DISPATCH_EXPLAINER }}</p>
-                </details>
+                <Disclosure class="w-full" name="events.dispatch-help" label="How dispatch is reported" quiet>
+                  <p class="pt-1 pb-1 pl-[18px] text-small text-text-muted">{{ DISPATCH_EXPLAINER }}</p>
+                </Disclosure>
               </template>
             </div>
           </aside>

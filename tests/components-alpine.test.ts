@@ -263,9 +263,13 @@ describe('Components detail — the panel-wide frame (M6.6)', () => {
       const rendered = await render(snapshot(), tab);
       const column = rendered.target.querySelector('[data-wp-call-column]')!;
       expect(column.textContent).toContain('Call a method');
-      expect(column.tagName).toBe('DETAILS');
-      expect(column.hasAttribute('open')).toBe(false);
-      expect(column.querySelector('summary')?.textContent).toContain('Call a method');
+      // The panel's own disclosure, closed until asked for: no form, no Call.
+      const toggle = column.querySelector<HTMLButtonElement>('[data-wp-disclosure-toggle]')!;
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(rendered.buttons().some((b) => b.textContent?.trim() === 'Call')).toBe(false);
+      toggle.click();
+      await nextTick();
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
       expect(rendered.buttons().some((b) => b.textContent?.trim() === 'Call')).toBe(true);
       rendered.unmount();
     }

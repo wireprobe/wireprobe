@@ -108,6 +108,13 @@ export const useUiStore = defineStore('ui', {
     scopeDefaultsApplied: [] as string[],
     /** The §6 capture disclosures: right, and read once. */
     alpineExplainerOpen: false,
+    /**
+     * Named disclosures the user opened or closed by hand (`Disclosure.vue`),
+     * by name: supporting detail kept one click away — a query's bindings, the
+     * method form. This session only. A name absent here is at its default,
+     * which the place that draws it decides (bindings open on a flagged row).
+     */
+    disclosures: {} as Record<string, boolean>,
     /** What the state pane's freshness DEPENDS ON (ADR-0007 §3). Not a
      * staleness indicator: a missed trigger is by definition undetectable,
      * and pretending otherwise would be worse than saying nothing. */
@@ -308,6 +315,12 @@ export const useUiStore = defineStore('ui', {
     openComponent(componentId: string) {
       this.selectedComponentId = componentId;
       this.goTo('components');
+    },
+    isDisclosureOpen(name: string, fallback: boolean): boolean {
+      return this.disclosures[name] ?? fallback;
+    },
+    setDisclosure(name: string, open: boolean) {
+      this.disclosures[name] = open;
     },
     isExpanded(componentId: string, path: string): boolean {
       return this.expanded[componentId]?.includes(path) ?? false;

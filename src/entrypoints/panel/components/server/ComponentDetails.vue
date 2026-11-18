@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * The Performance tab's right column (or, narrow, the block under the list):
- * the selected component's numbers, each named. The phases tile the total;
+ * Details of the component selected in the Performance tab — under its row
+ * (`inline`, no heading: the row above names it), or beside the list in a
+ * short, wide panel: the selected component's numbers, each named. The phases tile the total;
  * View sits inside Render and is never added. A parent's total contains its
  * children's, which are listed with their own totals, never summed.
  *
@@ -16,7 +17,7 @@ import { componentQueryItems, ms2, signedBytes } from '../../viewmodel/server';
 import WpIcon from '../ui/WpIcon.vue';
 import PhaseTable from './PhaseTable.vue';
 
-const props = defineProps<{ data: CompanionPayload }>();
+const props = withDefaults(defineProps<{ data: CompanionPayload; inline?: boolean }>(), { inline: false });
 
 const ui = useUiStore();
 
@@ -76,7 +77,7 @@ function openQueries(): void {
 
 <template>
   <div class="min-w-0" data-wp-component-details>
-    <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-4 whitespace-nowrap">
+    <div v-if="!inline" class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-4 whitespace-nowrap">
       <WpIcon name="component" :size="13" class="shrink-0 text-text-muted" />
       <span class="text-body font-semibold text-text-primary">Details</span>
       <span v-if="component" class="wp-truncate text-micro text-text-muted"

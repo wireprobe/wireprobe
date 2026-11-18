@@ -329,9 +329,12 @@ test('the Server tab renders every block, and labels only past the threshold', a
     await expect(detail.locator('[data-wp-label]')).toHaveCount(0);
     await expect(detail.locator('[data-wp-queries]')).toContainText('80 rows listed');
 
-    // A selected query: its Details, and the Performance of its component.
+    // A selected query: its Details under the row, and — one click away —
+    // the Performance of its component.
     await detail.locator('[data-wp-by-component] [data-wp-query-row]').first().click();
     await expect(detail.locator('[data-wp-details-sql]')).toBeVisible();
+    await expect(detail.locator('[data-wp-performance-focus]')).toHaveCount(0);
+    await detail.locator('[data-wp-query-timing] [data-wp-disclosure-toggle]').click();
     await expect(detail.locator('[data-wp-performance-focus] [data-wp-perf-row]')).toHaveCount(1);
 
     // The Performance tab: every component; Effects is a tab of its own.

@@ -5,10 +5,11 @@
  * The panel's one frame: the registry tree as a column list on the left; the
  * selected component on the shared heading band (this tab is the full id's
  * home), its two regions — State and Alpine — on the sub-tab strip so each
- * gets the whole pane, and Call a method in the right column. Calling and
- * watching the state change is one gesture, so the call form sits beside the
- * state it changes rather than behind a tab; in a narrow detail it moves
- * under it. Selection, expansion, collapse and the name filter are
+ * gets the whole pane, and Call a method under it. Calling and watching the
+ * state change is one gesture, so the call form shares the state's scroll
+ * rather than sitting behind a tab; its inputs are a disclosure, so they
+ * reserve no room until asked for, and a call's outcome shows either way.
+ * Selection, expansion, collapse and the name filter are
  * panel-local — they survive re-sync and are pruned only when their
  * references disappear.
  *
@@ -24,6 +25,8 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import IconButton from '../components/ui/IconButton.vue';
 import SearchField from '../components/ui/SearchField.vue';
 import DetailHead from '../components/ui/DetailHead.vue';
+import Disclosure from '../components/ui/Disclosure.vue';
+import { panelFrame } from '../components/ui/panel-frame';
 import SubTabs, { type SubTab } from '../components/ui/SubTabs.vue';
 import { maskJson } from '../viewmodel/mask';
 import SplitPane from '../components/ui/SplitPane.vue';
@@ -418,7 +421,12 @@ function callMethod(): void {
         title="Select a component"
         body="Pick a component on the left to inspect its live state, call its methods, and highlight it on the page."
       />
-      <div v-else :ref="(el) => bindDetail(el as Element | null)" class="wp-reading flex min-h-0 flex-1 flex-col">
+      <div
+        v-else
+        :ref="(el) => bindDetail(el as Element | null)"
+        class="@container flex min-h-0 flex-1 flex-col"
+        :class="panelFrame.short ? '' : 'wp-reading'"
+      >
         <!-- The detail head: what it is, its name, its full id and root
              element. This tab is the full id's home. The four actions sit at
              the right of the name; when the detail is too narrow for them they
@@ -554,8 +562,8 @@ function callMethod(): void {
         />
 
         <!-- State and method controls share a single reading scroll. -->
-        <div class="wp-component-content flex min-h-0 flex-1 flex-col overflow-auto">
-          <section v-if="detailTab === 'state'" class="flex min-h-[132px] min-w-0 shrink-0 flex-col" role="tabpanel">
+        <div class="wp-reading flex min-h-0 flex-1 flex-col overflow-auto">
+          <section v-if="detailTab === 'state'" class="flex min-h-[132px] min-w-0 shrink-0 flex-col pb-4" role="tabpanel">
             <ComponentState :component="selected" :uncommitted="uncommitted">
               <template #toolbar-end>
                 <span class="mx-0.5 h-4 w-px bg-border-subtle" />
@@ -567,31 +575,33 @@ function callMethod(): void {
               </template>
             </ComponentState>
           </section>
-          <section v-else class="flex min-h-[132px] min-w-0 shrink-0 flex-col" role="tabpanel">
+          <section v-else class="flex min-h-[132px] min-w-0 shrink-0 flex-col pb-4" role="tabpanel">
             <AlpineScopes v-if="selected.alpine && selected.alpine.count > 0" :component-id="selected.id" :forest="selected.alpine" />
             <p v-else class="px-3 py-2.5 text-body text-text-secondary" data-wp-no-alpine>
               No x-data scopes inside this component.
             </p>
           </section>
 
-          <!-- Method inputs stay available below the state without reserving a column. -->
-          <details
-            class="wp-method-disclosure shrink-0 border-t border-border-subtle"
+          <!-- Call a method: under the state the call changes, its inputs one
+               click away so they reserve no column. The outcome lines sit
+               outside it — a refresh or a call reports whether it is open or not. -->
+          <Disclosure
+            class="shrink-0 border-t border-border-subtle px-4 py-1"
+            name="components.call"
+            label="Call a method"
             role="group"
             aria-label="Custom method call"
             data-wp-call-column
           >
-            <summary class="wp-focus cursor-default px-4 py-3 text-emphasis font-semibold">
-              <WpIcon name="call" :size="12" class="text-kind-client" />
-              <span class="text-body font-semibold text-text-primary">Call a method</span>
-            </summary>
-            <div class="flex flex-col gap-1.5 px-4 py-3">
+            <template #icon><WpIcon name="call" :size="12" class="shrink-0 text-kind-client" /></template>
+            <div class="flex flex-col gap-1.5 pt-1 pb-3">
               <span class="flex min-w-0 items-end gap-1.5">
                 <TextInput
                   v-model="activeMethod"
                   name="method"
                   label="Method name"
                   placeholder="save"
+                  roomy
                   :demoted="!canDispatch"
                 />
                 <TextInput
@@ -599,6 +609,7 @@ function callMethod(): void {
                   name="params"
                   label="Parameters, a JSON array"
                   placeholder="[]"
+                  roomy
                   :invalid="activeCallError !== null"
                   :demoted="!canDispatch"
                   @submit="callMethod"
@@ -607,7 +618,7 @@ function callMethod(): void {
               </span>
               <p class="text-micro text-text-muted">Params: a JSON array — one entry per argument. A method call sends this component’s uncommitted changes.</p>
             </div>
-          </details>
+          </Disclosure>
           <div class="flex flex-col gap-1 px-4 py-2 empty:hidden" data-wp-call-outcome>
             <p v-if="activeCallError" class="flex items-center gap-1 text-micro text-status-error-text">
               <WpIcon name="x" :size="10" />{{ activeCallError }}
