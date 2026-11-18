@@ -408,7 +408,9 @@ const rows = computed(() => [
               :class="entry.hint ? 'cursor-help' : ''"
               :title="entry.hint"
               >{{ entry.text
-              }}<template v-if="entry.path !== undefined">
+              }}<span v-if="entry.sync !== undefined && entry.sync.times > 1" class="text-text-muted" data-wp-log-repeats>
+                · {{ entry.sync.times }} times since {{ absoluteTime(entry.sync.since) }}</span
+              ><template v-if="entry.path !== undefined">
                 ·
                 <span class="font-mono [overflow-wrap:anywhere] text-text-primary" data-wp-log-path>{{
                   navigationPathText(entry.path, ui.prefs.maskValues)

@@ -65,7 +65,9 @@ export interface DispatchTargeting {
 const THROUGH_SEQ_HINT =
   'The page agent sends events in batches; this is the last batch number this ' +
   'snapshot covers. It counts batches, not events, and is unrelated to the row ' +
-  'counts in the other tabs.';
+  'counts in the other tabs. The panel syncs each time it reconnects, which ' +
+  'on an idle page is whenever the browser stops the idle extension; syncs ' +
+  'that found nothing new are counted on one line.';
 
 export interface PanelConnection {
   /** Explicit user retry: clears the latch and re-runs the handshake. */
@@ -238,7 +240,7 @@ export function startPanelConnection(): PanelConnection {
         if (sessionChanged) {
           connection.log('session replaced — page fully reloaded');
         } else {
-          connection.log(`synced (throughSeq ${frame.data.throughSeq})`, THROUGH_SEQ_HINT);
+          connection.logSync(frame.data.throughSeq, THROUGH_SEQ_HINT);
         }
         // Only a REPLACED SESSION resets the marks now: the baseline survives
         // the routine reconnect-driven re-sync (see the mirror store). When it

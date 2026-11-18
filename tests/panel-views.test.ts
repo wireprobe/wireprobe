@@ -907,6 +907,40 @@ describe('Diagnostics connection log', () => {
     view.unmount();
   });
 
+  it('counts syncs that found nothing new on one line, and gives a sync that advanced its own', async () => {
+    const view = await render(DiagnosticsView, () => {
+      const connection = useConnectionStore();
+      connection.logSync(4, 'batches');
+      connection.logSync(4, 'batches');
+      connection.logSync(4, 'batches');
+      connection.logSync(5, 'batches');
+      connection.logNavigation('/dashboard');
+      // The same number again, but not right after its own line: a new line.
+      connection.logSync(5, 'batches');
+    });
+    const connection = useConnectionStore();
+    expect(connection.lifecycle.map((entry) => [entry.text, entry.sync?.times ?? null])).toEqual([
+      ['synced (throughSeq 4)', 3],
+      ['synced (throughSeq 5)', 1],
+      ['page navigated', null],
+      ['synced (throughSeq 5)', 1],
+    ]);
+    const first = connection.lifecycle[0]!;
+    expect(first.ts).toBeGreaterThanOrEqual(first.sync!.since);
+
+    const lines = [...view.target.querySelectorAll('[data-wp-log-entry]')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim());
+    expect(lines).toHaveLength(4);
+    // Newest first; only the repeated line says how often and since when.
+    expect(lines[3]).toMatch(/synced \(throughSeq 4\) · 3 times since \d\d:\d\d:\d\d$/);
+    expect(view.target.querySelectorAll('[data-wp-log-repeats]')).toHaveLength(1);
+
+    connection.logSync(5, 'batches');
+    await nextTick();
+    expect(view.target.querySelectorAll('[data-wp-log-entry]')).toHaveLength(4);
+    expect(view.target.querySelector('[data-wp-log-entry]')!.textContent).toContain('2 times since');
+    view.unmount();
+  });
+
   it('carries a hint as the row tooltip, and leaves plain lines untouched', async () => {
     const view = await render(DiagnosticsView, () => {
       const connection = useConnectionStore();

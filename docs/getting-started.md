@@ -37,8 +37,12 @@ Open your browser DevTools (`F12`) on a Livewire page and select the
   which is free and open source; the tab itself says what it would show,
   where to get the package and what to check.
 - **Diagnostics** — the session, the extension, runtime coverage and the
-  connection log: syncs, page navigations, and full page reloads (shown as
-  "session replaced").
+  connection log: syncs, page navigations (with the path they led to), and
+  full page reloads (shown as "session replaced"). The panel syncs each time
+  it reconnects to the extension, which on an idle page happens whenever the
+  browser stops the idle extension; syncs that found nothing new are counted
+  on one line — `synced (throughSeq 4) · 3 times since 14:18:22` — instead of
+  filling the log.
 
 Each section in the rail carries an icon and a count. When the panel is
 narrow — DevTools docked to the side, say — the rail becomes a column of
