@@ -42,13 +42,13 @@ import WpIcon from '../ui/WpIcon.vue';
 import { useContainerWidth } from '../ui/use-container-width';
 import { useListNav } from '../ui/use-list-nav';
 import QueryVariants from './QueryVariants.vue';
+import QueryDetails from './QueryDetails.vue';
 
 const props = withDefaults(
   defineProps<{
     data: CompanionPayload;
     context?: 'server' | 'request';
-    /** The Server tab: a click selects the row for the Details beside the
-     * list; otherwise (the Requests detail) a row expands in place. */
+    /** The Server tab selects full inline details; Requests expands variants. */
     selectable?: boolean;
   }>(),
   { context: 'server', selectable: false },
@@ -60,7 +60,7 @@ const masked = computed(() => ui.prefs.maskValues);
 /** The table reflows below this many px of its OWN width. */
 const REFLOW_WIDTH = 640;
 const { width, bind } = useContainerWidth();
-const narrow = computed(() => width.value < REFLOW_WIDTH);
+const narrow = computed(() => props.selectable || width.value < REFLOW_WIDTH);
 const sort = computed(() => ui.serverQuerySort);
 /** The last column holds phase and origin; under Order it also holds the
  * execution number, in a cell of its own, so it is wider. */
@@ -125,6 +125,7 @@ const selectedKey = computed(() =>
   props.selectable && ui.selectedServerQuery?.payload === props.data.id ? ui.selectedServerQuery.key : null,
 );
 const select = (key: string): void => ui.selectServerQuery(props.data.id, key);
+const toggle = (key: string): void => ui.selectServerQuery(props.data.id, selectedKey.value === key ? null : key);
 const isOpen = (key: string): boolean => (props.selectable ? selectedKey.value === key : openRows.value.has(key));
 
 const flip = (set: Set<string | number>, key: string | number): Set<never> => {
@@ -156,6 +157,7 @@ async function jumpTo(groupKey: string, rowKey: string): Promise<void> {
  * into view. */
 watch(selectedKey, async (key) => {
   if (key === null) return;
+  ui.showQuerySection(key.startsWith('x') ? 'across' : key.startsWith('request:') ? 'outside' : 'components');
   const group = key.includes(':') ? key.slice(0, key.indexOf(':')) : null;
   if (group !== null && collapsedGroups.value.has(group)) {
     const next = new Set(collapsedGroups.value);
@@ -272,6 +274,7 @@ function sortLabel(value: string): void {
           {{ unavailable.reason }}.</span
         >
       </p>
+      <QueryDetails v-if="selectable && selectedKey" :data="data" :rail="false" class="wp-inline-query" />
     </div>
 
     <template v-else>
@@ -344,22 +347,20 @@ function sortLabel(value: string): void {
                     : 'hover:bg-surface-hover',
                   selectable && selectedKey === acrossKey(index) ? 'shadow-[inset_2px_0_0_var(--color-accent)]' : '',
                 ]"
-                :aria-expanded="selectable ? undefined : openAcross.has(index)"
+                :aria-expanded="selectable ? selectedKey === acrossKey(index) : openAcross.has(index)"
                 :aria-current="selectable && selectedKey === acrossKey(index) ? 'true' : undefined"
                 :data-wp-row-key="acrossKey(index)"
                 :data-wp-row="selectable ? '' : undefined"
                 :tabindex="rowTab(acrossKey(index))"
                 data-wp-across-entry
-                @click="selectable ? select(acrossKey(index)) : (openAcross = flip(openAcross, index))"
+                @click="selectable ? toggle(acrossKey(index)) : (openAcross = flip(openAcross, index))"
               >
-                <!-- A chevron only where a click expands; selecting needs none. -->
+                <!-- The chevron follows the inline disclosure. -->
                 <WpIcon
-                  v-if="entry.sql === undefined || !selectable"
-                  :name="entry.sql === undefined ? 'lock' : openAcross.has(index) ? 'cd' : 'cr'"
+                  :name="entry.sql === undefined ? 'lock' : (selectable ? selectedKey === acrossKey(index) : openAcross.has(index)) ? 'cd' : 'cr'"
                   :size="12"
                   class="text-text-muted"
                 />
-                <span v-else />
                 <span v-if="entry.sql !== undefined" class="wp-truncate" :title="entry.sql">{{
                   entry.sql
                 }}</span>
@@ -404,6 +405,8 @@ function sortLabel(value: string): void {
                   <span class="wp-truncate">{{ withheldLine(entry) }}</span>
                 </template>
               </p>
+
+              <QueryDetails v-if="selectable && selectedKey === acrossKey(index)" :data="data" :rail="false" class="wp-inline-query" />
 
               <!-- Opened: the components it ran in, matched by its key against
                    the rows already here — never recounted. -->
@@ -553,21 +556,19 @@ function sortLabel(value: string): void {
                       isOpen(item.key) ? 'bg-surface-selected' : 'hover:bg-surface-hover',
                       selectable && isOpen(item.key) ? 'shadow-[inset_2px_0_0_var(--color-accent)]' : '',
                     ]"
-                    :aria-expanded="selectable ? undefined : openRows.has(item.key)"
+                    :aria-expanded="isOpen(item.key)"
                     :aria-current="selectable && isOpen(item.key) ? 'true' : undefined"
                     :data-wp-row-key="item.key"
                     :data-wp-row="selectable ? '' : undefined"
                     :tabindex="rowTab(item.key)"
                     data-wp-query-row
-                    @click="selectable ? select(item.key) : (openRows = flip(openRows, item.key))"
+                    @click="selectable ? toggle(item.key) : (openRows = flip(openRows, item.key))"
                   >
                     <WpIcon
-                      v-if="item.row.withheld !== undefined || !selectable"
-                      :name="item.row.withheld !== undefined ? 'lock' : openRows.has(item.key) ? 'cd' : 'cr'"
+                      :name="item.row.withheld !== undefined ? 'lock' : isOpen(item.key) ? 'cd' : 'cr'"
                       :size="12"
                       class="text-text-muted"
                     />
-                    <span v-else />
                     <span v-if="item.row.sql !== undefined" class="wp-truncate" :title="item.row.sql">{{
                       item.row.sql
                     }}</span>
@@ -616,14 +617,13 @@ function sortLabel(value: string): void {
                         ><b class="font-normal text-text-primary">{{ ms2(item.row.time_ms) }}</b> ms</template
                       >
                       ·
-                      <template v-if="sort === 'order'">#{{ item.row.first_seq }} · </template>
+                      <template v-if="sort === 'order'"><span data-wp-first-seq>#{{ item.row.first_seq }}</span> · </template>
                       <template v-if="originText(item.row.origin) || item.row.phase"
                         >first seen
                         <span class="text-text-secondary"
-                          >{{ item.row.phase ? lifecyclePhaseLabel(item.row.phase) : 'no phase'
-                          }}{{ originText(item.row.origin) ? ` · ${originText(item.row.origin)}` : '' }}</span
+                          ><span data-wp-phase>{{ item.row.phase ? lifecyclePhaseLabel(item.row.phase) : 'no phase' }}</span>{{ originText(item.row.origin) ? ` · ${originText(item.row.origin)}` : '' }}</span
                         ></template
-                      ><template v-else>no origin recorded</template></span
+                      ><template v-else><template v-if="sort === 'order'"><span data-wp-phase>no phase</span> · </template>no origin recorded</template></span
                     >
                   </button>
 
@@ -649,6 +649,8 @@ function sortLabel(value: string): void {
                       <span class="wp-truncate">{{ rowWithheldLine(item.row) }}</span>
                     </template>
                   </p>
+
+                  <QueryDetails v-if="selectable && isOpen(item.key)" :data="data" :rail="false" class="wp-inline-query" />
 
                   <!-- Opened: the variants, each with its own count and time. -->
                   <QueryVariants

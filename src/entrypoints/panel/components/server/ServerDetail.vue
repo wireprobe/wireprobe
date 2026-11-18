@@ -4,9 +4,8 @@
  * user's call; aligned to M6.6 outcome FB): the environment warning, the
  * summary line led by the payload's kind icon, then three tabs.
  *
- * - Queries: the list; the selected query's Details and the Performance of
- *   the component(s) it ran inside sit beside it when the detail is wide,
- *   below it when it is not.
+ * - Queries: selected details open beneath their row, with supporting
+ *   bindings and component timing available on demand.
  * - Performance: every component; the selected component's Details beside
  *   the list when the detail is wide, below it when not.
  * - Effects: the jobs, mail and notifications the request dispatched — a tab
@@ -32,7 +31,6 @@ import {
 import EnvBanner from './EnvBanner.vue';
 import ServerEffects from './ServerEffects.vue';
 import ServerPerformance from './ServerPerformance.vue';
-import QueryDetails from './QueryDetails.vue';
 import ServerQueries from './ServerQueries.vue';
 import ComponentDetails from './ComponentDetails.vue';
 import type { ServerDetailTab } from '../../stores/ui';
@@ -126,7 +124,7 @@ const payloadJson = computed(() =>
 <template>
   <div
     :ref="(el) => bindRoot(el as Element | null)"
-    class="flex min-h-0 min-w-0 flex-1 flex-col"
+    class="wp-reading flex min-h-0 min-w-0 flex-1 flex-col"
     data-wp-server-detail
   >
     <EnvBanner v-if="isNonLocalEnv(env)" :env="env" />
@@ -175,21 +173,9 @@ const payloadJson = computed(() =>
       :class="railBeside ? '' : 'flex-col overflow-auto'"
       role="tabpanel"
     >
-      <template v-if="tab === 'queries'">
-        <template v-if="railBeside">
-          <div class="min-h-0 min-w-0 flex-1 overflow-auto">
-            <ServerQueries :data="data" selectable />
-          </div>
-          <aside class="flex min-h-0 w-[470px] shrink-0 flex-col overflow-auto border-l border-border-subtle">
-            <QueryDetails :data="data" rail />
-          </aside>
-        </template>
-        <template v-else>
-          <ServerQueries :data="data" selectable />
-          <div class="border-t border-border-subtle" />
-          <QueryDetails :data="data" :rail="false" />
-        </template>
-      </template>
+      <div v-if="tab === 'queries'" class="min-h-0 min-w-0 flex-1 overflow-auto">
+        <ServerQueries :data="data" selectable />
+      </div>
       <div v-else-if="tab === 'effects'" class="min-h-0 min-w-0 flex-1 overflow-auto">
         <ServerEffects :data="data" />
       </div>

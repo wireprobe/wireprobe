@@ -236,14 +236,24 @@ function jump(rowKey: string): void {
           </template>
         </dl>
 
-        <QueryVariants
-          v-if="selection.kind === 'row'"
-          :key="selection.key"
-          class="mx-3 mb-2 border-l border-border-subtle pl-2"
-          :row="selection.row"
-          :masked="masked"
-          :footer="false"
-        />
+        <details v-if="selection.kind === 'row'" :key="selection.key" class="mx-4 my-3" data-wp-query-bindings>
+          <summary class="wp-focus cursor-default py-2 text-emphasis font-medium">
+            Bindings and samples
+            <template v-if="selection.row.withheld === undefined">
+              · {{ selection.row.variants.length }} listed
+              <span v-if="selection.row.variants_truncated" class="text-small text-text-muted"> · capped</span>
+            </template>
+            <span v-else class="text-small text-text-muted"> · withheld</span>
+          </summary>
+          <QueryVariants
+            :key="selection.key"
+            class="mx-3 mb-2 border-l border-border-subtle pl-2"
+            :row="selection.row"
+            :masked="masked"
+            :footer="false"
+          />
+
+        </details>
 
         <!-- A cross-component entry: the components it ran in, matched
              against the rows already here — never recounted. -->
@@ -278,13 +288,15 @@ function jump(rowKey: string): void {
     </section>
 
     <!-- Performance of the component(s) it ran inside. -->
-    <ServerPerformance
-      v-if="selection !== null && componentIds.length > 0"
-      :data="data"
-      :rail="rail"
-      :focus="componentIds"
-      :focus-note="focusNote"
-    />
+    <details v-if="selection !== null && componentIds.length > 0" :key="selection.key" class="mx-4 my-3" data-wp-query-timing>
+      <summary class="wp-focus cursor-default py-2 text-emphasis font-medium">Component timing</summary>
+      <ServerPerformance
+        :data="data"
+        :rail="rail"
+        :focus="componentIds"
+        :focus-note="focusNote"
+      />
+    </details>
     <section v-else-if="outsideTiming" class="min-w-0" data-wp-performance-outside>
       <div class="flex h-6.5 items-center gap-2 border-b border-border-subtle px-4">
         <WpIcon name="timing" :size="13" class="shrink-0 text-kind-server" />

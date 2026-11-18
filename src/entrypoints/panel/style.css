@@ -443,3 +443,20 @@ body {
   .wp-reading [data-wp-detail-facts] { padding-block: 4px; }
   .wp-state-row { padding-block: 3px; min-height: 26px; }
 }
+
+/* A query opens in its reading position instead of reserving an empty rail. */
+.wp-inline-query {
+  margin: 8px 16px 20px 34px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  overflow: clip;
+}
+.wp-reading [data-wp-query-row],
+.wp-reading [data-wp-across-entry] { height: auto; min-height: 34px; padding-block: 7px; }
+.wp-reading [data-wp-rule-line] { height: auto; min-height: 22px; white-space: normal; padding-bottom: 6px; }
+.wp-reading [data-wp-rule-line] .wp-truncate { white-space: normal; overflow-wrap: anywhere; }
+.wp-reading [data-wp-variant] { padding-block: 8px; line-height: 20px; }
+.wp-reading [data-wp-sample] { font-size: var(--text-small); line-height: 20px; padding-bottom: 12px; }
+@container (max-width: 480px) {
+  .wp-inline-query { margin-inline: 8px; }
+}

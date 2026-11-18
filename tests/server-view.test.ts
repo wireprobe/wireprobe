@@ -122,7 +122,7 @@ describe('Server tab — the detail', () => {
     expect(text).toContain('Repeated across 7 components');
     expect(text).toContain('grouped by SQL text with quoted strings blanked');
     expect(view.target.querySelector('[data-wp-performance]')).toBeNull();
-    expect(view.target.querySelector('[data-wp-details-empty]')).not.toBeNull();
+    expect(view.target.querySelector('[data-wp-query-details]')).toBeNull();
 
     (view.target.querySelector('[data-wp-detail-tab="performance"]') as HTMLButtonElement).click();
     await nextTick();
@@ -153,12 +153,18 @@ describe('Server tab — the detail', () => {
     const details = view.target.querySelector('[data-wp-query-details]')!;
     expect(details.querySelector('[data-wp-details-sql]')!.textContent).toContain('"ships"."id" = ?');
     expect(details.querySelector('[data-wp-variants]')).not.toBeNull();
-    // No inline expansion in the list.
-    expect(view.target.querySelector('[data-wp-queries] [data-wp-variants]')).toBeNull();
+    expect(details.closest('[data-wp-queries]')).not.toBeNull();
+    expect(row.getAttribute('aria-expanded')).toBe('true');
+    expect(details.querySelector<HTMLDetailsElement>('[data-wp-query-bindings]')!.open).toBe(false);
+    expect(details.querySelector<HTMLDetailsElement>('[data-wp-query-timing]')!.open).toBe(false);
     const focus = details.querySelector('[data-wp-performance-focus]')!;
     expect(focus.querySelectorAll('[data-wp-perf-row]')).toHaveLength(1);
     expect(focus.textContent).toContain('ran this query');
     expect(focus.querySelector('[data-wp-focus-note]')!.textContent).toMatch(/counted inside .+ total/);
+    row.click();
+    await nextTick();
+    expect(row.getAttribute('aria-expanded')).toBe('false');
+    expect(view.target.querySelector('[data-wp-query-details]')).toBeNull();
     view.unmount();
   });
 
@@ -247,7 +253,7 @@ describe('Server tab — the detail', () => {
     older.unmount();
   });
 
-  it('under Order, the execution number and the phase each have a cell of their own', async () => {
+  it('under Order, the reading summary keeps the execution number and phase', async () => {
     const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
     expect(view.target.querySelector('[data-wp-first-seq]')).toBeNull();
     view.ui.setServerQuerySort('order');
@@ -368,12 +374,12 @@ describe('Server tab — the detail', () => {
     view.unmount();
   });
 
-  it('shows no chevron where a click selects, and keeps the lock on a withheld row', async () => {
+  it('shows a disclosure chevron and keeps the lock on a withheld row', async () => {
     const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
     const rows = [...view.target.querySelectorAll('[data-wp-query-row], [data-wp-across-entry]')];
     const plain = rows.filter((row) => !row.textContent?.includes('statement withheld') && !row.closest('[data-wp-outside]'));
     expect(plain.length).toBeGreaterThan(0);
-    for (const row of plain) expect(row.querySelector('svg'), row.textContent ?? '').toBeNull();
+    for (const row of plain) expect(row.querySelector('svg use')?.getAttribute('href')).toBe('#i-cr');
     const withheld = [...view.target.querySelectorAll('[data-wp-outside] [data-wp-query-row]')];
     expect(withheld.length).toBeGreaterThan(0);
     for (const row of withheld) expect(row.querySelector('svg')).not.toBeNull();
@@ -666,12 +672,12 @@ describe('Server tab — the panel-wide language (M6.6)', () => {
     const view = await render(ServerView, [companionData(1, BOOT.id, 100, BOOT)]);
     const iconOf = (el: Element | null) => el?.querySelector('svg use')?.getAttribute('href');
     expect(iconOf(view.target.querySelector('[data-wp-queries] > div'))).toBe('#i-query');
-    expect(iconOf(view.target.querySelector('[data-wp-query-details] section > div'))).toBe('#i-query');
     const group = view.target.querySelector('[data-wp-query-group]')!;
     expect(group.textContent).toContain('queries it ran');
     expect(group.querySelector('[data-wp-group-rows]')!.textContent).toMatch(/\d+ rows?/);
     view.target.querySelector<HTMLElement>('[data-wp-query-row]')!.click();
     await nextTick();
+    expect(iconOf(view.target.querySelector('[data-wp-query-details] section > div'))).toBe('#i-query');
     const statement = view.target.querySelector('[data-wp-details-statement]')!;
     expect(statement.textContent).toContain('Statement');
     expect(statement.querySelector('[data-wp-details-sql]')!.className).toContain('bg-surface-inset');
