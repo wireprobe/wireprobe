@@ -39,13 +39,13 @@ const share = (ms: number): string => (total.value ? `${Math.round((ms / total.v
       <div class="pt-1 pb-1"><PhaseBar :segments="segments" /></div>
       <div class="grid grid-cols-[minmax(0,1fr)_72px_44px] gap-x-3 gap-y-2 py-3 text-small">
         <template v-for="segment in segments" :key="segment.phase">
-          <span class="inline-flex min-w-0 items-center gap-1.5" data-wp-phase-line
+          <span class="inline-flex min-w-0 flex-wrap items-center gap-1.5" data-wp-phase-line
             ><i class="inline-block h-2 w-2.5 shrink-0" :class="`wp-phase-${segment.phase}`" /><span
               data-wp-phase-name
               >{{ PHASE_LABEL[segment.phase] }}</span
             ><span
               v-if="byPhase[segment.phase]"
-              class="wp-truncate text-micro text-text-muted"
+              class="min-w-0 text-micro text-text-muted"
               data-wp-phase-queries
               >· {{ queries(byPhase[segment.phase]!.runs) }}
               <b class="font-mono font-normal">{{ ms2(byPhase[segment.phase]!.ms) }}</b> ms</span

@@ -76,7 +76,7 @@ const meta = computed(
   <!-- The State tab's toolbar (M6.6): the tab names the view, so the row
        carries only its facts and its controls. -->
   <div
-    class="flex min-h-7 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border-subtle px-3 py-1"
+    class="flex min-h-7 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border-subtle px-3 py-2"
     data-wp-state-toolbar
   >
     <span class="text-micro tabular-nums text-text-muted">{{ meta }}</span>

@@ -38,6 +38,7 @@ import CopyButton from './ui/CopyButton.vue';
 import MaskGlyph from './ui/MaskGlyph.vue';
 import ValidationLines from './ValidationLines.vue';
 import TypeBadge from './ui/TypeBadge.vue';
+import { panelFrame } from './ui/panel-frame';
 import WpIcon from './ui/WpIcon.vue';
 
 const props = withDefaults(defineProps<{
@@ -281,11 +282,13 @@ function toggleBoolean(): void {
 <template>
   <div>
     <div
-      class="wp-state-row group flex items-start gap-1.5 pr-2 font-mono text-small"
+      class="group flex items-start gap-1.5 pr-2 font-mono text-small @max-[320px]:flex-wrap"
       data-wp-state-row
-      :class="demoted ? 'opacity-60' : ''"
+      :class="[demoted ? 'opacity-60' : '', panelFrame.short ? 'min-h-6.5 py-[3px]' : 'min-h-7.5 py-[5px]']"
     >
-      <span class="wp-state-name flex items-center gap-1.5">
+      <!-- The name keeps a column of its own, so the values line up; in a
+           very narrow pane it takes the line and the value goes under it. -->
+      <span class="flex min-w-0 shrink-0 grow-0 basis-[clamp(140px,27%,240px)] items-center gap-1.5 @max-[320px]:basis-full">
         <button
           v-if="isContainer && entries.length > 0"
           type="button"
@@ -315,53 +318,51 @@ function toggleBoolean(): void {
         <TypeBadge v-if="badge" :label="badge" />
       </span>
 
-      <span class="wp-state-value min-w-0 flex-1 [overflow-wrap:anywhere]">
-
-      <span v-if="alpineWire" class="wp-truncate text-accent-text"
-        >bound to Livewire #{{ alpineWire }}</span
-      >
-      <MaskGlyph v-else-if="masked && stubCarriesValue" />
-      <span
-        v-else-if="stub"
-        class="wp-truncate italic text-value-stub"
-        :title="stubTitle"
-        >{{ stubLabel }}</span
-      >
-      <span v-else-if="isContainer" class="shrink-0 text-text-secondary">{{ containerLabel }}</span>
-      <template v-else>
-        <MaskGlyph v-if="masked" />
-        <span v-else-if="!editing" class="whitespace-pre-wrap" :class="scalarClass">{{ scalarDisplay }}</span>
-        <span v-else class="flex min-w-0 items-center gap-1">
-          <input
-            v-model="draft"
-            class="wp-focus-inset h-4.5 min-w-0 rounded-control border border-border-focus bg-surface-inset px-1.5 font-mono text-small text-text-primary outline-none"
-            :aria-label="`New value for ${name}`"
-            :disabled="!canDispatch"
-            @keyup.enter="confirmEdit"
-            @keyup.esc="cancelEdit"
-          />
-          <button
-            type="button"
-            class="wp-focus flex h-4.5 w-4.5 cursor-default items-center justify-center rounded-control bg-accent text-on-accent"
-            aria-label="Confirm edit"
-            title="Confirm"
-            :disabled="!canDispatch"
-            @click="confirmEdit"
-          >
-            <WpIcon name="check" :size="11" />
-          </button>
-          <button
-            type="button"
-            class="wp-focus flex h-4.5 w-4.5 cursor-default items-center justify-center rounded-control border border-border-strong text-text-secondary"
-            aria-label="Cancel edit"
-            title="Cancel"
-            @click="cancelEdit"
-          >
-            <WpIcon name="x" :size="11" />
-          </button>
-        </span>
-      </template>
-
+      <span class="min-w-0 flex-1 [overflow-wrap:anywhere] @max-[320px]:pl-[18px]" data-wp-state-value>
+        <span v-if="alpineWire" class="text-accent-text"
+          >bound to Livewire #{{ alpineWire }}</span
+        >
+        <MaskGlyph v-else-if="masked && stubCarriesValue" />
+        <span
+          v-else-if="stub"
+          class="italic text-value-stub"
+          :title="stubTitle"
+          >{{ stubLabel }}</span
+        >
+        <span v-else-if="isContainer" class="shrink-0 text-text-secondary">{{ containerLabel }}</span>
+        <template v-else>
+          <MaskGlyph v-if="masked" />
+          <span v-else-if="!editing" class="whitespace-pre-wrap" :class="scalarClass">{{ scalarDisplay }}</span>
+          <span v-else class="flex min-w-0 items-center gap-1">
+            <input
+              v-model="draft"
+              class="wp-focus-inset min-h-6 w-full min-w-0 rounded-control border border-border-focus bg-surface-inset px-1.5 font-mono text-small text-text-primary outline-none"
+              :aria-label="`New value for ${name}`"
+              :disabled="!canDispatch"
+              @keyup.enter="confirmEdit"
+              @keyup.esc="cancelEdit"
+            />
+            <button
+              type="button"
+              class="wp-focus flex h-4.5 w-4.5 cursor-default items-center justify-center rounded-control bg-accent text-on-accent"
+              aria-label="Confirm edit"
+              title="Confirm"
+              :disabled="!canDispatch"
+              @click="confirmEdit"
+            >
+              <WpIcon name="check" :size="11" />
+            </button>
+            <button
+              type="button"
+              class="wp-focus flex h-4.5 w-4.5 cursor-default items-center justify-center rounded-control border border-border-strong text-text-secondary"
+              aria-label="Cancel edit"
+              title="Cancel"
+              @click="cancelEdit"
+            >
+              <WpIcon name="x" :size="11" />
+            </button>
+          </span>
+        </template>
       </span>
       <button
         v-if="inspectable"

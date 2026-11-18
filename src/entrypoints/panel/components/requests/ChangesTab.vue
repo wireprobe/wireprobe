@@ -111,7 +111,7 @@ function toggleRecord(key: string): void {
             v-for="change in component.changed"
             :key="change.property"
             type="button"
-            class="wp-focus grid h-6 w-full cursor-default grid-cols-[16px_64px_minmax(0,0.8fr)_minmax(0,1.6fr)] items-center gap-x-2 px-4 text-left font-mono text-small"
+            class="wp-focus grid min-h-9 w-full cursor-default grid-cols-[16px_64px_minmax(0,0.8fr)_minmax(0,1.6fr)] items-center gap-x-2 px-4 py-1.5 text-left font-mono text-small"
             :class="selected?.change === change ? 'bg-surface-selected shadow-[inset_2px_0_0_var(--color-accent)]' : 'hover:bg-surface-hover'"
             :aria-current="selected?.change === change ? 'true' : undefined"
             data-wp-change-row
@@ -169,7 +169,7 @@ function toggleRecord(key: string): void {
         <span class="text-body font-semibold text-text-primary">Details</span>
         <span class="wp-truncate text-micro text-text-muted">property · {{ selected.change.property }}</span>
       </div>
-      <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 px-4 py-1.5 text-small">
+      <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-4 text-small">
         <dt class="text-text-muted">Change</dt>
         <dd class="font-mono" :class="TONE[selected.change.kind]">{{ GLYPH[selected.change.kind] }} {{ selected.change.kind }}</dd>
         <dt class="flex items-center gap-1 text-kind-client"><WpIcon name="update" :size="11" />Sent</dt>
@@ -208,8 +208,8 @@ function toggleRecord(key: string): void {
             >
               <span class="w-3 text-center" :class="TONE[leaf.kind]">{{ GLYPH[leaf.kind] }}</span>
               <span class="w-12" :class="TONE[leaf.kind]">{{ leaf.kind }}</span>
-              <span class="wp-truncate text-value-prop">{{ leafLabel(selected.change, leaf, grouped) }}</span>
-              <span class="wp-truncate">
+              <span class="min-w-0 [overflow-wrap:anywhere] text-value-prop">{{ leafLabel(selected.change, leaf, grouped) }}</span>
+              <span class="min-w-0 [overflow-wrap:anywhere]">
                 <MaskGlyph v-if="masked && isScalar(leaf.kind === 'removed' ? leaf.before : leaf.after)" />
                 <span v-else :class="valueClass(leaf.kind === 'removed' ? leaf.before : leaf.after)">{{
                   shapeText(leaf.kind === 'removed' ? leaf.before : leaf.after)

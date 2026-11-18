@@ -198,7 +198,7 @@ const extensionRows = computed(() => [
 /** Layout classes shared by every section. */
 const HEAD = 'flex h-7 items-center gap-1.5 text-body font-semibold whitespace-nowrap text-text-primary';
 const META = 'ml-auto font-normal text-small text-text-muted tracking-normal normal-case tabular-nums';
-/** Fresh look: a ruled list under the title, no well. */
+/** Each section's facts on one soft card, aligned, no rule under every row. */
 const BOX = 'mt-2 rounded-card bg-surface-raised px-3 py-2';
 
 /** Severity only where the value itself is a problem. */
@@ -281,10 +281,10 @@ const rows = computed(() => [
 </script>
 
 <template>
-  <div class="wp-reading flex min-h-0 flex-1 flex-col overflow-auto bg-surface-panel">
-    <!-- One document, not items to pick. Columns at wide widths (three at
-         1440, two at 1159, one below ~900), filled in DOM order, so select-all
-         and paste still give the sections in this order. -->
+  <div class="wp-reading @container flex min-h-0 flex-1 flex-col overflow-auto bg-surface-panel">
+    <!-- One document, not items to pick. As many 430 px columns as fit (two
+         at 1440 beside the side rail, one below ~1080), filled in DOM order,
+         so select-all and paste still give the sections in this order. -->
     <div class="columns-[430px] gap-x-8 px-5 pt-4 pb-4" data-wp-diagnostics-sections>
       <section class="break-inside-avoid pb-5" data-wp-diagnostics-session>
         <h3 :class="HEAD"><WpIcon name="pageload" :size="12" />Session<span :class="META">{{ rows.length }} entries</span></h3>

@@ -398,7 +398,17 @@ body {
   );
 }
 
-/* Reading content has a roomier scale than navigation and compact chrome. */
+/*
+ * The reading scale. Inspected content — state, payloads, SQL, facts — reads
+ * at 13 px with 11 px captions, while the shell's chrome keeps the compact
+ * scale above. A region opts in with `.wp-reading`; inside it `text-micro` is
+ * the caption and `text-small`, `text-body` and `text-emphasis` are all the
+ * reading size, so weight and colour carry the hierarchy, not a third size.
+ *
+ * This scope sets the scale and nothing else: spacing, wrapping and layout
+ * belong to the components. In a short panel the detail heads stay outside it
+ * (they fold to one line of chrome); the content under them keeps it.
+ */
 .wp-reading {
   --text-micro: 11px;
   --text-micro--line-height: 16px;
@@ -407,63 +417,4 @@ body {
   --text-body: 13px;
   --text-body--line-height: 20px;
   --text-emphasis--line-height: 20px;
-  container-type: inline-size;
 }
-.wp-reading [data-wp-detail-eyebrow] {
-  text-transform: none;
-  letter-spacing: normal;
-}
-.wp-reading [data-wp-detail-facts] {
-  border: 0;
-  border-radius: var(--radius-card);
-  background: var(--color-surface-raised);
-  padding: 10px 12px;
-}
-.wp-reading [data-wp-detail-facts] > div { border: 0; }
-.wp-state-row { min-height: 30px; padding-block: 5px; }
-.wp-state-name { flex: 0 0 clamp(140px, 27%, 240px); min-width: 0; }
-.wp-state-value > .wp-truncate { white-space: normal; overflow-wrap: anywhere; }
-.wp-state-row input { width: 100%; min-height: 24px; }
-.wp-component-content [data-wp-state-toolbar] { flex-wrap: wrap; padding-block: 8px; }
-.wp-component-content > section { padding-bottom: 16px; }
-.wp-method-disclosure > summary > svg { display: inline; margin-inline: 6px; }
-.wp-method-disclosure input { height: 32px; }
-.wp-payload-group [data-wp-state-row] { flex-wrap: wrap; }
-.wp-reading [data-wp-diagnostics-row] { grid-template-columns: 124px minmax(0, 1fr); align-items: start; }
-.wp-reading [data-wp-diagnostics-row] > :nth-child(3) { grid-column: 2; }
-.wp-reading [data-wp-details-facts] { row-gap: 8px; }
-.wp-reading [data-wp-details-sql] { padding: 12px 16px; white-space: pre-wrap; line-height: 1.65; }
-@container (max-width: 320px) {
-  .wp-state-row { flex-wrap: wrap; }
-  .wp-state-name { flex-basis: 100%; }
-  .wp-state-value { padding-left: 18px; }
-  .wp-reading [data-wp-diagnostics-row] { grid-template-columns: 100px minmax(0, 1fr); }
-}
-@media (max-height: 460px) {
-  .wp-reading [data-wp-detail-facts] { padding-block: 4px; }
-  .wp-state-row { padding-block: 3px; min-height: 26px; }
-}
-
-/* A query opens in its reading position instead of reserving an empty rail. */
-.wp-inline-query {
-  margin: 8px 16px 20px 34px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
-  overflow: clip;
-}
-.wp-reading [data-wp-query-row],
-.wp-reading [data-wp-across-entry] { height: auto; min-height: 34px; padding-block: 7px; }
-.wp-reading [data-wp-rule-line] { height: auto; min-height: 22px; white-space: normal; padding-bottom: 6px; }
-.wp-reading [data-wp-rule-line] .wp-truncate { white-space: normal; overflow-wrap: anywhere; }
-.wp-reading [data-wp-variant] { padding-block: 8px; line-height: 20px; }
-.wp-reading [data-wp-sample] { font-size: var(--text-small); line-height: 20px; padding-bottom: 12px; }
-@container (max-width: 480px) {
-  .wp-inline-query { margin-inline: 8px; }
-}
-
-.wp-reading [data-wp-perf-row] { min-height: 40px; padding-block: 6px; }
-.wp-reading [data-wp-phase-line] { flex-wrap: wrap; }
-.wp-reading [data-wp-phase-queries] { white-space: normal; }
-.wp-reading [data-wp-change-row] { height: auto; min-height: 36px; padding-block: 6px; }
-.wp-reading [data-wp-change-details] dl { row-gap: 8px; padding-block: 16px; }
-.wp-reading [data-wp-record-value] .wp-truncate { white-space: normal; overflow-wrap: anywhere; }

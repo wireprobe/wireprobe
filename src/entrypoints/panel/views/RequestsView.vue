@@ -22,6 +22,7 @@ import CopyButton from '../components/ui/CopyButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import SearchField from '../components/ui/SearchField.vue';
 import DetailHead, { type DetailFact } from '../components/ui/DetailHead.vue';
+import { panelFrame } from '../components/ui/panel-frame';
 import ListItem from '../components/ui/ListItem.vue';
 import SplitPane from '../components/ui/SplitPane.vue';
 import StatusChip from '../components/ui/StatusChip.vue';
@@ -278,7 +279,7 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
         title="Select a request"
         body="Pick a request to see what it sent, what changed, what the server did and what came back."
       />
-      <div v-else class="wp-reading flex min-h-0 flex-1 flex-col">
+      <div v-else class="@container flex min-h-0 flex-1 flex-col" :class="panelFrame.short ? '' : 'wp-reading'">
         <EnvBanner v-if="isNonLocalEnv(requestEnv)" :env="requestEnv" />
         <DetailHead
           :eyebrow="`${KIND_LABEL[identity(selected).kind]} · ${absoluteTimeMs(selected.ts)}`"
@@ -336,7 +337,7 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
         </div>
         <SubTabs :tabs="tabs" :model-value="tab" label="Request detail" name="request" @update:model-value="ui.setRequestDetailTab($event)" />
 
-        <div class="flex min-h-0 flex-1 flex-col" role="tabpanel">
+        <div class="wp-reading flex min-h-0 flex-1 flex-col" role="tabpanel">
           <OverviewTab
             v-if="tab === 'overview'"
             :key="selected.requestId"

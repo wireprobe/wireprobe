@@ -202,7 +202,7 @@ const narrow = computed(() => width.value > 0 && width.value < 560);
 
     <!-- The two payloads, side by side when there is room. -->
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 px-4 py-5">
-      <section class="wp-payload-group min-w-0 rounded-card bg-surface-raised p-4" data-wp-sent>
+      <section class="min-w-0 rounded-card bg-surface-raised p-4" data-wp-sent>
         <p class="flex h-5.5 items-center gap-1.5 text-emphasis font-semibold text-text-primary" data-wp-payload-head>
           <WpIcon name="exchange" :size="12" class="text-kind-client" />Sent
         </p>
@@ -222,7 +222,7 @@ const narrow = computed(() => width.value > 0 && width.value < 560);
           </p>
         </div>
       </section>
-      <section class="wp-payload-group min-w-0 rounded-card bg-surface-raised p-4" data-wp-returned>
+      <section class="min-w-0 rounded-card bg-surface-raised p-4" data-wp-returned>
         <p class="flex h-5.5 items-center gap-1.5 text-emphasis font-semibold text-text-primary" data-wp-payload-head>
           <WpIcon name="server" :size="12" class="text-kind-server" />Returned
         </p>
@@ -251,9 +251,12 @@ const narrow = computed(() => width.value > 0 && width.value < 560);
               :allow-inspect="false"
               :read-inspection-cache="false"
             />
-            <p v-if="htmlBytes !== null" class="flex h-5.5 items-center gap-1.5 px-1 font-mono text-micro" data-wp-html-effect>
-              <WpIcon name="html" :size="11" class="text-kind-html" />
-              <span class="text-value-prop">html</span> : <span class="text-text-secondary">{{ bytes(htmlBytes) }}</span>
+            <!-- The html effect: a row on the state rows' two columns, its size for a value. -->
+            <p v-if="htmlBytes !== null" class="flex min-h-7.5 items-center gap-1.5 py-[5px] pr-2 font-mono text-small" data-wp-html-effect>
+              <span class="flex min-w-0 shrink-0 grow-0 basis-[clamp(140px,27%,240px)] items-center gap-1.5">
+                <WpIcon name="html" :size="12" class="shrink-0 text-kind-html" /><span class="text-value-prop">html</span>
+              </span>
+              <span class="text-text-secondary">{{ bytes(htmlBytes) }}</span>
               <button type="button" class="wp-focus cursor-default font-ui text-small text-text-link hover:underline" @click="emit('jump', 'response')">in Response →</button>
             </p>
           </div>

@@ -43,6 +43,7 @@ import SegmentedControl from '../components/ui/SegmentedControl.vue';
 import SelectChip from '../components/ui/SelectChip.vue';
 import StatusChip from '../components/ui/StatusChip.vue';
 import WpButton from '../components/ui/WpButton.vue';
+import { panelFrame } from '../components/ui/panel-frame';
 import WpIcon from '../components/ui/WpIcon.vue';
 import { docsUrl } from '../docs';
 import { useMirrorStore } from '../stores/mirror';
@@ -275,7 +276,7 @@ const rowTime = (row: TimelineRow): number | null => {
     </div>
 
     <div class="flex min-h-0 flex-1" :class="detailsBeside ? '' : 'flex-col'">
-    <div v-show="!detailsPushed" ref="listRoot" class="min-h-0 min-w-0 flex-1 overflow-auto" @keydown="onListKeydown">
+    <div v-show="!detailsPushed" ref="listRoot" class="wp-reading min-h-0 min-w-0 flex-1 overflow-auto" @keydown="onListKeydown">
       <EmptyState
         v-if="rows.length === 0"
         icon="timeline"
@@ -298,10 +299,14 @@ const rowTime = (row: TimelineRow): number | null => {
 
         <template v-else>
           <!-- Three fixed columns (time · content · duration). The content opens
-               with the row's kind icon; what follows is the row's own. -->
+               with the row's kind icon; what follows is the row's own. A short
+               panel keeps the reading size and gives up the row's air. -->
           <div
-            class="wp-reading wp-focus wp-transition grid min-h-11 cursor-default grid-cols-[64px_minmax(0,1fr)_76px] items-center gap-3 px-4 py-2"
-            :class="isSelected(timelineRowKey(row)!) ? SELECTED : 'hover:bg-surface-hover'"
+            class="wp-focus wp-transition grid cursor-default grid-cols-[64px_minmax(0,1fr)_76px] items-center gap-3 px-4"
+            :class="[
+              isSelected(timelineRowKey(row)!) ? SELECTED : 'hover:bg-surface-hover',
+              panelFrame.short ? 'min-h-8 py-1' : 'min-h-11 py-2',
+            ]"
             role="button"
             :tabindex="nav.tabIndex(timelineRowKey(row)!)"
             :data-wp-commit-row="row.kind === 'commit' ? row.commitId : undefined"
@@ -466,7 +471,7 @@ const rowTime = (row: TimelineRow): number | null => {
     <!-- Details of the row picked: beside the stream, under it, or in its place. -->
     <aside
       v-if="selection"
-      class="wp-reading flex min-h-0 flex-col"
+      class="wp-reading @container flex min-h-0 flex-col"
       :class="
         detailsBeside
           ? 'w-[420px] shrink-0 border-l border-border-subtle'

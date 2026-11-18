@@ -80,7 +80,7 @@ const bindingText = (value: CompanionBinding): string =>
         <!-- Bindings wrap rather than truncate: the row is the only place they
              are shown, so a cut value would be unreadable short of Copy. -->
         <div
-          class="grid min-h-5.5 grid-cols-[minmax(0,1fr)_44px_64px] items-start gap-x-2.5 py-[3px] font-mono text-small leading-4"
+          class="grid min-h-5.5 grid-cols-[minmax(0,1fr)_44px_64px] items-start gap-x-2.5 py-2 font-mono text-small"
           data-wp-variant
         >
           <span class="flex min-w-0 items-start gap-1.5">
@@ -108,7 +108,7 @@ const bindingText = (value: CompanionBinding): string =>
              intact. Indented under its row, it needs no label. -->
         <p
           v-if="variant.sample !== undefined"
-          class="pt-0.5 pb-1 pl-3 font-mono text-micro leading-[14px] [overflow-wrap:anywhere] text-text-secondary"
+          class="pt-0.5 pb-3 pl-3 font-mono text-small [overflow-wrap:anywhere] text-text-secondary"
           title="The statement as it ran, quoted strings intact"
           data-wp-sample
         >
