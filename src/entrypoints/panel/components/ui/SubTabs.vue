@@ -1,10 +1,12 @@
 <script setup lang="ts" generic="T extends string">
 /**
  * A detail's sub-tabs (M6.5 outcome B modernized; shared since M6.6): each tab
- * with its icon and a count. A diff count reads in the diff colours
- * (`~4 +1`); a tab with nothing to show yet is dimmed with no count. Below
- * 400 px of pane the strip becomes one select that keeps the current tab's
- * icon.
+ * with its icon and a count, in the side rail's language laid on its side —
+ * a soft pill per tab, the current one filled with the selection surface in
+ * the accent ink, never an underline. A diff count reads in the diff colours
+ * (`~4 +1`); a tab with nothing to show yet is dimmed. Below 400 px of pane
+ * the strip becomes one select that keeps the current tab's icon. A short
+ * panel keeps the pills and gives up their height.
  *
  * `name` keeps each detail's selectors its own: `data-wp-<name>-tabs` on the
  * strip, `data-wp-<name>-tab="<id>"` on a tab, `data-wp-<name>-tab-select`
@@ -12,6 +14,7 @@
  */
 import { computed } from 'vue';
 import type { IconName } from './icons';
+import { panelFrame } from './panel-frame';
 import WpIcon from './WpIcon.vue';
 import { useContainerWidth } from './use-container-width';
 
@@ -46,25 +49,34 @@ function onSelect(event: Event): void {
 
 <template>
   <div :ref="(el) => bind(el as Element | null)" class="shrink-0 border-b border-border-subtle" v-bind="stripAttr">
-    <div v-if="!narrow" class="flex h-8 items-stretch gap-3.5 px-4" role="tablist" :aria-label="label">
+    <!-- The pills start 8 px in, so their labels sit on the content's 16 px gutter. -->
+    <div
+      v-if="!narrow"
+      class="flex items-center gap-1 px-2"
+      :class="panelFrame.short ? 'py-1' : 'py-1.5'"
+      role="tablist"
+      :aria-label="label"
+    >
       <button
         v-for="tab in tabs"
         :key="tab.id"
         type="button"
         role="tab"
-        class="wp-focus flex cursor-default items-center gap-1.5 text-small whitespace-nowrap"
-        :class="
+        class="wp-focus wp-transition flex cursor-default items-center gap-1.5 rounded-card px-2 text-body font-medium whitespace-nowrap"
+        :class="[
+          panelFrame.short ? 'min-h-6' : 'min-h-7.5',
           modelValue === tab.id
-            ? 'text-accent-text shadow-[inset_0_-2px_0_var(--color-accent)]'
+            ? 'bg-surface-selected text-accent-text'
             : tab.waiting
-              ? 'text-text-muted'
-              : 'text-text-secondary hover:text-text-primary'
-        "
+              ? 'text-text-muted hover:bg-surface-raised'
+              : 'text-text-secondary hover:bg-surface-raised hover:text-text-primary',
+        ]"
         :aria-selected="modelValue === tab.id"
         v-bind="tabAttr(tab.id)"
         @click="emit('update:modelValue', tab.id)"
       >
-        <WpIcon :name="tab.icon" :size="13" :class="tab.tone" />
+        <!-- The current tab's icon takes the accent ink with its label, as in the rail. -->
+        <WpIcon :name="tab.icon" :size="14" :class="modelValue === tab.id ? '' : tab.tone" />
         {{ tab.label }}
         <span v-if="tab.diff" class="flex gap-1 font-mono text-micro" data-wp-change-count>
           <span v-if="tab.diff.changed" class="text-status-warning-text">~{{ tab.diff.changed }}</span>
@@ -72,9 +84,12 @@ function onSelect(event: Event): void {
           <span v-if="tab.diff.removed" class="text-status-error-text">−{{ tab.diff.removed }}</span>
           <span v-if="!tab.diff.changed && !tab.diff.added && !tab.diff.removed" class="text-text-muted">0</span>
         </span>
-        <span v-else-if="tab.count !== undefined && tab.count !== null" class="font-mono text-micro text-text-muted">{{
-          tab.count
-        }}</span>
+        <span
+          v-else-if="tab.count !== undefined && tab.count !== null"
+          class="font-mono text-micro tabular-nums"
+          :class="modelValue === tab.id ? 'text-accent-text' : 'text-text-muted'"
+          >{{ tab.count }}</span
+        >
       </button>
     </div>
     <label v-else class="flex h-8 items-center gap-2 px-3 text-small">

@@ -56,6 +56,12 @@ describe('SubTabs', () => {
     const waiting = el.querySelector('[data-wp-request-tab="three"]');
     expect(waiting?.className).toContain('text-text-muted');
     expect(el.querySelector('[data-wp-request-tab="one"]')?.getAttribute('aria-selected')).toBe('true');
+    // The side rail's language: the current tab is a filled pill, never an underline.
+    const current = el.querySelector('[data-wp-request-tab="one"]')!;
+    expect(current.className).toContain('bg-surface-selected');
+    expect(current.className).toContain('text-accent-text');
+    expect(current.className).not.toContain('shadow-');
+    expect(el.querySelector('[data-wp-request-tab="two"]')!.className).not.toContain('bg-surface-selected');
     expect(el.querySelector('[role="tablist"]')?.getAttribute('aria-label')).toBe('Some detail');
   });
 
