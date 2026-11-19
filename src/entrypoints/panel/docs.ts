@@ -21,8 +21,12 @@ export const SITE_URL = 'https://wireprobe.dev';
 
 /** Only pages that exist in `docs/`. Adding a key here means adding the page. */
 export const DOC_PAGES = {
+  companion: 'companion.md',
+  diagnostics: 'diagnostics.md',
   gettingStarted: 'getting-started.md',
   privacy: 'privacy.md',
+  requests: 'requests.md',
+  server: 'server.md',
   timeline: 'timeline.md',
   troubleshooting: 'troubleshooting.md',
 } as const;
