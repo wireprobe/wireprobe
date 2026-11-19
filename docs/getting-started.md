@@ -31,11 +31,11 @@ Open your browser DevTools (`F12`) on a Livewire page and select the
   spans in one stream; pick a row to read it in full. See
   [Timeline](timeline.md) for the differences between v3 and v4.
 - **Requests** — Livewire HTTP requests, payload and response sizes, captured
-  data, and per-request state changes.
+  data, and per-request state changes. See [Requests](requests.md).
 - **Server** — empty until a response on the page carries data from the
-  optional [Wireprobe companion package](https://github.com/wireprobe/companion),
-  which is free and open source; the tab itself says what it would show,
-  where to get the package and what to check.
+  optional [Wireprobe companion package](companion.md), which is free and
+  open source; the tab itself says what it would show, where to get the
+  package and what to check. See [Server](server.md).
 - **Diagnostics** — the session, the extension, runtime coverage and the
   connection log: syncs, `wire:navigate` visits ("page navigated", with the
   path), and full page reloads ("session replaced", with the path when the
@@ -46,7 +46,8 @@ Open your browser DevTools (`F12`) on a Livewire page and select the
   log. The number is the latest: it can move within a run, because the
   panel's own re-read of the selected component after a sync counts too.
   When the tab loads a different site, the log starts over, as every other
-  tab does, and its first line names the site.
+  tab does, and its first line names the site. See
+  [Diagnostics](diagnostics.md) for every row.
 
 Each section in the rail carries an icon and a count. When the panel is
 narrow — DevTools docked to the side, say — the rail becomes a column of
@@ -424,3 +425,7 @@ Reconnecting or re-syncing will not bring the hidden rows back.
 - Use **Timeline** to follow component lifecycle and action status, and pick
   a row when its params or payload are cut short.
 - Use **Requests** when you need wire-level payloads, sizes, or state diffs.
+- Use **Server**, with the [companion package](companion.md), for queries,
+  lifecycle timings and effects.
+- Use **Diagnostics** when the panel itself is the question, and for a bug
+  report.

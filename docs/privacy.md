@@ -55,3 +55,54 @@ page — and verifying it requires only the manifest.
 
 If a future feature ever needed more than this, it would be opt-in and
 documented here first.
+
+## The companion
+
+Everything above is about the extension, and all of it still holds when the
+optional [companion package](companion.md) is installed in your
+application: the extension makes no network request, has no permissions and
+sends nothing anywhere.
+
+The companion is a different kind of thing, and this page would be
+incomplete without saying so. **It is the one part of Wireprobe that
+transmits.** It runs on your server, measures each Livewire request there,
+and writes what it measured into the response your application was already
+sending to the browser. The extension reads it from that response, as it
+reads everything else. Nothing is sent to us or to any third party, and the
+package stores nothing.
+
+What follows from that:
+
+- **The data is in the page.** A database query's text, its values, your
+  file paths and class names, and the exact versions of Livewire, Laravel
+  and PHP travel in the response. Anything that can read the page can read
+  them: the browser's Network tab, the page's own scripts, a session-replay
+  or error-tracking script, a HAR file attached to a bug report, a tunnel,
+  a screenshot.
+- **Who receives it is decided on the server.** In the `local` environment
+  the package sends to every request, unless the application defines a gate
+  there too. Anywhere else it sends nothing until
+  it is enabled there and the application defines a `viewWireprobe` gate,
+  and then only for the requests that gate admits. That gate, not anything
+  in this extension, is what keeps the data from your visitors.
+- **Framework credentials are never sent.** Values the framework itself
+  keeps away from page scripts, such as a session id, a queued job's
+  payload or a password-reset token, are withheld on the server before the
+  response is built, whatever the environment and whoever is asking.
+- **Other query values are sent as they are**, to whoever the gate admits.
+  They are not filtered further, on purpose: a developer debugging a query
+  needs to see the value it ran with, and a filter that guesses which
+  values are sensitive would be trusted further than it deserves. An
+  application can name tables whose values should never be sent.
+- **Mask values is display only.** It hides values on your screen, for a
+  screen share or a screenshot. It does not remove them from the response,
+  the Network tab or the console, and it is not a security boundary.
+
+The extension treats what arrives as untrusted: it checks it against the
+payload contract, ignores what does not match, and reads nothing larger
+than 128 KB. The panel tells you when the data came from an environment
+that is not `local`.
+
+The package's README has the full account, and it is the place to read
+before enabling it anywhere but your own machine:
+[What is sent, and what is not](https://github.com/wireprobe/companion#what-is-sent-and-what-is-not).

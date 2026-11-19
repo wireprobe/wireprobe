@@ -5,7 +5,7 @@ with on-page highlighting, live state editing, an events view with replay, a
 commit/request timeline, and a payload inspector — in light and dark, following
 your DevTools theme.
 
-- Documentation: [`docs/`](docs/README.md) — installation, getting started, troubleshooting, privacy
+- Documentation: [`docs/`](docs/README.md) — installation, getting started, each tab, the companion package, troubleshooting, privacy
 - Working on the code (humans and agents): [`AGENTS.md`](AGENTS.md)
 
 ## Quickstart

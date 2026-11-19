@@ -86,6 +86,54 @@ document.querySelectorAll('[wire\\:id]').length
 
 If that number is larger than the one Wireprobe shows, it is a bug.
 
+## Installed, but the Server tab stays empty
+
+The **Server** tab fills in when a response carries data from the optional
+[companion package](companion.md). If you installed the package and the tab
+still reads *No companion response observed on this page*, the extension
+cannot tell you why: from the browser, a package that is switched off looks
+the same as one that is not there. The application can. On the machine that
+serves it:
+
+```bash
+php artisan wireprobe:status
+```
+
+It prints one sentence that says whether the package sends anything, and
+the reason when it does not. The usual answers:
+
+- **It is disabled.** Outside the `local` environment the package is off
+  until `WIREPROBE_ENABLED=true` is set there. An environment called
+  `development` or `docker` is not `local`.
+- **No gate is defined.** Outside `local` the package sends only to requests
+  that pass a `viewWireprobe` gate, and with no gate it sends nothing.
+- **The command does not exist.** *There are no commands defined in the
+  "wireprobe" namespace* means the package is not installed on that machine,
+  usually because it was required with `--dev` and the machine installs
+  without dev packages.
+
+When the command says the package is working, the cause is one it cannot
+see from a console, and it lists them:
+
+- **The gate denies you.** Sign in, through the application's default
+  guard, as someone the gate admits.
+- **A gate denies in `local`.** A gate written for staging also runs on
+  your own machine. Pages without a listed user signed in, the login page
+  first, then carry nothing.
+- **The configuration is cached.** After changing `WIREPROBE_ENABLED`, run
+  `php artisan config:clear`.
+- **The response may be stored by a shared cache.** A page sent with
+  `Cache-Control: public` or `s-maxage` never carries the data.
+- **The response is not an HTML page or a Livewire update.**
+
+If the data is in the response and the tab is still empty, check
+**Diagnostics**, under **Companion**. *contract … is not supported by this
+extension* means the package is newer than the extension; update the
+extension. *not read* means a payload was larger than the extension reads.
+
+The package's README covers each of these in full:
+[Troubleshooting](https://github.com/wireprobe/companion#troubleshooting).
+
 ## Events seem missing after a reload
 
 A full page reload starts a fresh session: the panel replaces its state with
@@ -141,7 +189,17 @@ same as a promise that everything works — only that nothing has shown otherwis
 
 ## Reporting bugs
 
-Please include: browser + version, Livewire version, what the status bar
-showed, and the contents of the panel's connection log. Wireprobe never
-writes errors to your page's console — if you see one mentioning Wireprobe,
-that alone is a bug worth reporting.
+Please include your browser and its version, what the status bar showed,
+and three things from **Diagnostics**, which is where to read them:
+
+- the **extension's version**, under Extension;
+- the **Livewire release**, under Session, with the line that says how it
+  was identified;
+- the companion's **package version**, under Companion, if the package is
+  installed.
+
+Add the contents of the **connection log**. See
+[Diagnostics](diagnostics.md) for what each row means.
+
+Wireprobe never writes errors to your page's console — if you see one
+mentioning Wireprobe, that alone is a bug worth reporting.
