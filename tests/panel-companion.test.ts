@@ -51,7 +51,7 @@ const observed: CompanionState = {
   lastSeenTs: new Date(2026, 8, 28, 12, 34, 56).getTime(),
   v: 1,
   companion: '1.0.0',
-  app: { livewire: '3.8.11', laravel: '13.20.0', php: '8.3.32', env: 'local', debug: true },
+  app: { livewire: '3.8.11', laravel: '13.43.0', php: '8.3.32', env: 'local', debug: true },
   phases: ['boot', 'update'],
   lastBytes: 2048,
   truncated: false,
@@ -125,7 +125,7 @@ describe('Diagnostics — Extension and Companion groups', () => {
     expect(text).toContain('v1');
     expect(text).toContain('local');
     expect(text).toContain('app.debug on');
-    expect(text).toContain('13.20.0');
+    expect(text).toContain('13.43.0');
     expect(text).toContain('8.3.32');
     expect(text).toContain('boot, update');
     expect(text).toContain('2.0 KB');
