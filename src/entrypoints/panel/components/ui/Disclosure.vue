@@ -43,7 +43,9 @@ const open = computed(() => ui.isDisclosureOpen(props.name, props.defaultOpen));
       <WpIcon :name="open ? 'cd' : 'cr'" :size="12" class="-ml-0.5 shrink-0 text-text-muted" />
       <slot name="icon" />
       <span class="min-w-0">{{ label }}</span>
-      <span v-if="$slots.meta" class="min-w-0 text-small font-normal text-text-muted"><slot name="meta" /></span>
+      <span v-if="$slots.meta" class="shrink-0 text-small font-normal whitespace-nowrap text-text-muted"
+        ><slot name="meta"
+      /></span>
     </button>
     <div v-if="open" data-wp-disclosure-body><slot /></div>
   </div>

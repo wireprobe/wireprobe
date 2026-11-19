@@ -55,7 +55,7 @@ const bindingText = (value: CompanionBinding): string =>
     <div
       class="grid h-5 grid-cols-[minmax(0,1fr)_44px_64px] items-center gap-x-2.5 text-micro text-text-muted"
     >
-      <span>Variants · bindings</span><span class="text-right">Count</span
+      <span class="wp-truncate">Variants · bindings</span><span class="text-right">Count</span
       ><span class="text-right">Time</span>
     </div>
 
@@ -78,12 +78,14 @@ const bindingText = (value: CompanionBinding): string =>
         :key="v"
       >
         <!-- Bindings wrap rather than truncate: the row is the only place they
-             are shown, so a cut value would be unreadable short of Copy. -->
+             are shown, so a cut value would be unreadable short of Copy. The
+             chip moves under them when the cell is narrow, and shortens rather
+             than run over Count and Time when the cell is narrower than it. -->
         <div
           class="grid min-h-5.5 grid-cols-[minmax(0,1fr)_44px_64px] items-start gap-x-2.5 py-2 font-mono text-small"
           data-wp-variant
         >
-          <span class="flex min-w-0 items-start gap-1.5">
+          <span class="flex min-w-0 flex-wrap items-start gap-x-1.5 gap-y-1">
             <MaskGlyph v-if="masked" />
             <span v-else class="min-w-0 [overflow-wrap:anywhere]" data-wp-bindings
               ><template v-for="(binding, b) in variant.bindings" :key="b"
@@ -97,8 +99,11 @@ const bindingText = (value: CompanionBinding): string =>
             >
             <span
               v-if="variant.count >= 2"
-              class="inline-flex h-4 shrink-0 items-center gap-[3px] rounded-control border border-status-neutral-border bg-status-neutral-bg px-[5px] font-ui text-micro text-status-neutral-text"
-              ><WpIcon name="repeat" :size="9" />identical query ran {{ variant.count }}×</span
+              class="inline-flex h-4 max-w-full min-w-0 items-center gap-[3px] rounded-control border border-status-neutral-border bg-status-neutral-bg px-[5px] font-ui text-micro text-status-neutral-text"
+              :title="`identical query ran ${variant.count}×`"
+              ><WpIcon name="repeat" :size="9" class="shrink-0" /><span class="wp-truncate"
+                >identical query ran {{ variant.count }}×</span
+              ></span
             >
           </span>
           <span class="text-right">{{ variant.count }}</span>
