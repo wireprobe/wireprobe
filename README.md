@@ -51,6 +51,14 @@ matching demo up first. The extension needs a headed Chrome, which runs on a
 virtual display (Xvfb) so no window reaches the desktop; `E2E_HEADED=1 pnpm e2e`
 runs it on the current display instead, to watch. Both lanes run in CI.
 
+## The name
+
+Wireprobe is this project's name. You are welcome to say that your package,
+tool or article is *compatible with Wireprobe* or *works with Wireprobe*.
+Please do not call it Wireprobe, or present it in a way that suggests it comes
+from this project. The MIT licence covers the code; it does not grant use of
+the name.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
