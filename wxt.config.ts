@@ -43,7 +43,8 @@ export default defineConfig({
     name: 'Wireprobe — Livewire DevTools',
     description: 'DevTools for Laravel Livewire: components, state, and timeline.',
     minimum_chrome_version: '111',
-    // Required for chrome.action.setIcon()/setBadgeText() — no popup declared (spec §4).
+    // Required for chrome.action.setIcon()/setBadgeText(). The popup is the
+    // `popup` entrypoint; WXT adds `default_popup` for it.
     action: {
       default_icon: {
         '16': 'icons/16-gray.png',

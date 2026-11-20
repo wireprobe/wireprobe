@@ -1,0 +1,10 @@
+/*
+ * The popup borrows the panel's stylesheet for its tokens. The panel fills
+ * its frame and scrolls inside it; a popup takes the size of its content.
+ */
+html,
+body,
+#app {
+  height: auto;
+  overflow: visible;
+}

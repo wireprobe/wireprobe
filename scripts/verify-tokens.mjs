@@ -21,6 +21,8 @@ import { join, relative, resolve } from 'node:path';
 const ROOT = resolve(process.cwd());
 const PANEL_DIR = resolve(ROOT, 'src/entrypoints/panel');
 const TOKEN_FILE = resolve(PANEL_DIR, 'style.css');
+/** The toolbar popup borrows the panel's tokens and is held to the same rules. */
+const POPUP_DIR = resolve(ROOT, 'src/entrypoints/popup');
 
 /** Tailwind's built-in palette families — none of them may appear in views. */
 const PALETTE = [
@@ -77,7 +79,7 @@ function walk(dir) {
 
 const failures = [];
 
-for (const path of walk(PANEL_DIR)) {
+for (const path of [...walk(PANEL_DIR), ...walk(POPUP_DIR)]) {
   const isTokenFile = resolve(path) === TOKEN_FILE;
   const source = readFileSync(path, 'utf8');
   const lines = source.split('\n');

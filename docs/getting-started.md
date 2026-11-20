@@ -7,6 +7,9 @@ Wireprobe watches every page for Livewire — no configuration needed:
 - **Toolbar icon** — turns colored on Livewire pages, with a badge showing
   the detected major version (`3` or `4`). It stays gray on pages without
   Livewire.
+- **Clicking the icon** opens a small popup that says what was detected on the
+  page and how to reach the panel. A browser extension cannot open DevTools
+  for you, so the popup names the key instead.
 - Detection is passive: Wireprobe only listens for Livewire's own
   `livewire:init` signal and never modifies your page.
 

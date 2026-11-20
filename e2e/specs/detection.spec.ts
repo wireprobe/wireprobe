@@ -38,13 +38,33 @@ test(`toolbar badge flips to "${DEMO_LIVEWIRE}" on the demo app and stays empty 
         return chrome.action.getBadgeText({ tabId: tab.id });
       });
 
+    // The toolbar popup's address for the active tab: it carries the version
+    // where the icon is lit and is the plain page where it is not.
+    const popupOfActiveTab = () =>
+      worker.evaluate(async () => {
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (tab?.id === undefined) return null;
+        const address = new URL(await chrome.action.getPopup({ tabId: tab.id }));
+        return address.pathname.slice(1) + address.search;
+      });
+
     await page.goto(`${DEMO_URL}/`, { waitUntil: 'networkidle' });
     await expect.poll(badgeOfActiveTab, { timeout: 15_000 }).toBe(DEMO_LIVEWIRE);
+    await expect.poll(popupOfActiveTab, { timeout: 5_000 }).toBe(`popup.html?v=${DEMO_LIVEWIRE}`);
 
     // Non-Livewire page in the same tab: navigation resets per-tab badge and
     // the agent never detects anything — badge must stay empty.
     await page.goto(`${DEMO_URL}/plain`, { waitUntil: 'networkidle' });
     await expect.poll(badgeOfActiveTab, { timeout: 5_000 }).toBe('');
+    await expect.poll(popupOfActiveTab, { timeout: 5_000 }).toBe('popup.html');
+
+    // The popup page itself, in both of its states.
+    const origin = `chrome-extension://${new URL(worker.url()).host}`;
+    const popup = await context.newPage();
+    await popup.goto(`${origin}/popup.html?v=${DEMO_LIVEWIRE}`);
+    await expect(popup.locator('[data-wp-popup-status]')).toHaveText(`Livewire v${DEMO_LIVEWIRE} detected on this page`);
+    await popup.goto(`${origin}/popup.html`);
+    await expect(popup.locator('[data-wp-popup-status]')).toHaveText('No Livewire 3 or 4 detected on this page');
   } finally {
     await context.close();
   }

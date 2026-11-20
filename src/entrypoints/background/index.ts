@@ -12,6 +12,7 @@
 import type { Frame } from '../../protocol';
 import { ctl, isAgentToPanelFrame, isFrame, isPanelToAgentFrame } from '../../protocol';
 import { WakeController } from '../../shared/messaging/wake';
+import { popupPath } from '../popup/state';
 
 type Port = ReturnType<typeof browser.runtime.connect>;
 
@@ -50,8 +51,9 @@ export default defineBackground(() => {
     return pair;
   }
 
-  /** Toolbar signal (spec §1.3): icon flip + version badge — the badge is the
-   * deterministic e2e oracle. Legacy/null detections change nothing. */
+  /** Toolbar signal (spec §1.3): icon flip + version badge + this tab's popup —
+   * the badge is the deterministic e2e oracle. Legacy/null detections change
+   * nothing. */
   function maybeBadge(tabId: number, frame: Frame): void {
     if (frame.kind !== 'agent:announce') return;
     const v = frame.data.livewireVersion;
@@ -65,6 +67,8 @@ export default defineBackground(() => {
     // value (the panel's dark-theme accent) with the panel's ink for the digit.
     void browser.action.setBadgeBackgroundColor({ tabId, color: '#8edbb5' });
     void browser.action.setBadgeTextColor({ tabId, color: '#202b27' });
+    // The popup says what the icon says: this tab's copy carries the version.
+    void browser.action.setPopup({ tabId, popup: popupPath(v) });
   }
 
   function attachContent(tabId: number, port: Port): void {
