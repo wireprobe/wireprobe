@@ -61,7 +61,10 @@ export default defineBackground(() => {
       path: { 16: 'icons/16-color.png', 32: 'icons/32-color.png' },
     });
     void browser.action.setBadgeText({ tabId, text: String(v) });
-    void browser.action.setBadgeBackgroundColor({ tabId, color: '#7c3aed' });
+    // The badge sits on the icon's green tile, so it takes the accent's light
+    // value (the panel's dark-theme accent) with the panel's ink for the digit.
+    void browser.action.setBadgeBackgroundColor({ tabId, color: '#8edbb5' });
+    void browser.action.setBadgeTextColor({ tabId, color: '#202b27' });
   }
 
   function attachContent(tabId: number, port: Port): void {

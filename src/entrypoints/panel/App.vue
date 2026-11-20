@@ -20,6 +20,7 @@ import PulseDot from './components/ui/PulseDot.vue';
 import SegmentedControl from './components/ui/SegmentedControl.vue';
 import WpButton from './components/ui/WpButton.vue';
 import WpIcon from './components/ui/WpIcon.vue';
+import WpMark from './components/ui/WpMark.vue';
 import SelectChip from './components/ui/SelectChip.vue';
 import {
   SHORT_PANEL_HEIGHT,
@@ -355,12 +356,7 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
         :class="steps.brandTooltip ? '' : 'min-w-[118px]'"
         :title="steps.brandTooltip ? 'Wireprobe' : undefined"
       >
-        <span
-          class="flex shrink-0 items-center justify-center rounded-[7px] bg-text-primary text-surface-panel"
-          :class="short ? 'h-5.5 w-5.5' : 'h-6.5 w-6.5'"
-        >
-          <WpIcon name="probe" :size="14" />
-        </span>
+        <WpMark :size="short ? 22 : 26" />
         <template v-if="!steps.brandTooltip">Wireprobe</template>
       </span>
 

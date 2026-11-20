@@ -3,4 +3,7 @@
  * in the panel itself.
  */
 
-void browser.devtools.panels.create('Wireprobe', 'icons/32-color.png', 'panel.html');
+// The tab's icon is the mark in one colour. Firefox shows it beside its own
+// one-colour tab icons; the file switches between a dark and a light drawing
+// with the DevTools theme. Chrome's tab strip shows no icons.
+void browser.devtools.panels.create('Wireprobe', 'icons/devtools-tab.svg', 'panel.html');

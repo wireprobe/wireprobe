@@ -295,7 +295,7 @@ const rows = computed(() => [
          so select-all and paste still give the sections in this order. -->
     <div class="columns-[430px] gap-x-8 px-5 pt-4 pb-4" data-wp-diagnostics-sections>
       <section class="break-inside-avoid pb-5" data-wp-diagnostics-session>
-        <h3 :class="HEAD"><WpIcon name="pageload" :size="12" />Session<span :class="META">{{ rows.length }} entries</span></h3>
+        <h3 :class="HEAD"><WpIcon name="pageload" :size="14" />Session<span :class="META">{{ rows.length }} entries</span></h3>
         <div :class="BOX">
           <DiagnosticsRow
             v-for="row in rows"
@@ -314,14 +314,14 @@ const rows = computed(() => [
       </section>
 
       <section class="break-inside-avoid pb-5">
-        <h3 :class="HEAD"><WpIcon name="probe" :size="12" />Extension</h3>
+        <h3 :class="HEAD"><WpIcon name="probe" :size="14" />Extension</h3>
         <div :class="BOX">
           <DiagnosticsRow v-for="row in extensionRows" :key="row.label" :label="row.label" :value="row.value" :note="row.note" />
         </div>
       </section>
 
       <section class="break-inside-avoid pb-5">
-        <h3 :class="HEAD"><WpIcon name="server" :size="12" />Companion</h3>
+        <h3 :class="HEAD"><WpIcon name="server" :size="14" />Companion</h3>
         <EnvBanner v-if="isNonLocalEnv(companionEnv)" :env="companionEnv" class="mb-1" />
         <div :class="BOX" data-wp-companion>
           <DiagnosticsRow
@@ -371,7 +371,7 @@ const rows = computed(() => [
 
       <section class="break-inside-avoid pb-5">
         <h3 :class="HEAD">
-          <WpIcon name="skip" :size="12" />Runtime coverage<span :class="META">{{
+          <WpIcon name="skip" :size="14" />Runtime coverage<span :class="META">{{
             coverageRows.length === 0 ? 'nothing reported' : String(coverageRows.length)
           }}</span>
         </h3>
@@ -396,7 +396,7 @@ const rows = computed(() => [
 
       <section class="break-inside-avoid pb-5">
         <h3 :class="HEAD">
-          <WpIcon name="timeline" :size="12" />Connection log<span :class="META">{{ connection.lifecycle.length }}</span>
+          <WpIcon name="timeline" :size="14" />Connection log<span :class="META">{{ connection.lifecycle.length }}</span>
         </h3>
         <div :class="BOX">
           <p v-if="connection.lifecycle.length === 0" class="py-[3px] text-small text-text-secondary">

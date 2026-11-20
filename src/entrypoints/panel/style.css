@@ -77,6 +77,10 @@
   --color-accent-active: #0e4a38;
   --color-accent-subtle: #e1eee5;
   --color-on-accent: #fdfdfb;
+  /* The mark's own two colours, the tile and its line. They are the toolbar
+   * icon's, and like it they are the same in both themes: no dark override. */
+  --color-mark: #176b51;
+  --color-on-mark: #fdfdfb;
   --color-status-success-text: #22704c;
   --color-status-success-bg: #e6f2ea;
   --color-status-success-border: #b2d8c0;
