@@ -1,4 +1,9 @@
-# Wireprobe
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/wireprobe-lockup-dark.svg">
+    <img src="docs/images/wireprobe-lockup.svg" alt="Wireprobe" height="44">
+  </picture>
+</p>
 
 Browser DevTools extension for Laravel Livewire (v3 + v4): a component tree
 with on-page highlighting, live state editing, an events view with replay, a
