@@ -4,7 +4,7 @@
   "phase": "update",
   "companion": "1.4.0",
   "islands": { "rendered": 2 },
-  "app": { "livewire": "4.4.8", "env": "local", "octane": true },
+  "app": { "livewire": "4.4.9", "env": "local", "octane": true },
   "request": { "duration_ms": 3.1, "cpu_ms": 2.2 },
   "components": [
     {

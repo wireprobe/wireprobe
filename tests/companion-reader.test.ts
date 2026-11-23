@@ -244,7 +244,7 @@ describe('the observed-state rule', () => {
     h.reader.readDocument(document);
     const state = h.reader.snapshot();
     expect(state.phases).toStrictEqual(['boot', 'update']);
-    expect(state.app?.livewire).toBe('3.8.11');
+    expect(state.app?.livewire).toBe('3.8.12');
     expect(state.notes).toBeUndefined(); // the boot payload carried none
   });
 });

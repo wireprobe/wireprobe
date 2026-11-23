@@ -23,7 +23,7 @@ const FIXTURES = new URL('../../tests/fixtures/companion/', import.meta.url);
 const DEMO_PORT = process.env['DEMO_PORT'] ?? '8080';
 const DEMO_URL = `http://localhost:${DEMO_PORT}`;
 const MAJOR = process.env['DEMO_LIVEWIRE'] === '4' ? 'v4' : 'v3';
-const PINNED = MAJOR === 'v4' ? '4.4.8' : '3.8.11';
+const PINNED = MAJOR === 'v4' ? '4.4.9' : '3.8.12';
 
 const fixture = (path: string): Record<string, unknown> =>
   JSON.parse(readFileSync(new URL(path, FIXTURES), 'utf8')) as Record<string, unknown>;

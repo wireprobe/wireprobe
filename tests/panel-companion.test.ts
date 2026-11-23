@@ -51,7 +51,7 @@ const observed: CompanionState = {
   lastSeenTs: new Date(2026, 8, 28, 12, 34, 56).getTime(),
   v: 1,
   companion: '1.0.0',
-  app: { livewire: '3.8.11', laravel: '13.43.0', php: '8.3.32', env: 'local', debug: true },
+  app: { livewire: '3.8.12', laravel: '13.43.0', php: '8.3.32', env: 'local', debug: true },
   phases: ['boot', 'update'],
   lastBytes: 2048,
   truncated: false,

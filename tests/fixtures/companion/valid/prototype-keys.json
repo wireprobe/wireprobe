@@ -5,7 +5,7 @@
   "__proto__": { "polluted": true, "observed": true },
   "constructor": { "prototype": { "polluted": true } },
   "prototype": { "polluted": true },
-  "app": { "livewire": "3.8.11", "__proto__": { "polluted": true } },
+  "app": { "livewire": "3.8.12", "__proto__": { "polluted": true } },
   "components": [
     {
       "id": "__proto__",
