@@ -64,6 +64,9 @@ Please do not call it Wireprobe, or present it in a way that suggests it comes
 from this project. The MIT licence covers the code; it does not grant use of
 the name.
 
+Wireprobe is an independent project. It is not affiliated with Laravel or
+Livewire.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
