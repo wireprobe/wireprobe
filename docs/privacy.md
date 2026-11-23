@@ -11,7 +11,7 @@ page — and verifying it requires only the manifest.
   script that listens for Livewire on the pages you visit, which is what
   auto-detection requires (the same approach as Vue and React DevTools).
 - **What the panel shows is already yours.** Everything Wireprobe displays
-  comes from the Livewire page in the tab you are inspecting, via Livewire's
+  comes from the Livewire app in the tab you are inspecting, via Livewire's
   own public JavaScript APIs, and it never leaves your machine.
 - **Panel settings stay on your machine.** Split positions, filters, the
   timestamp format and the theme override live in the panel page's own web

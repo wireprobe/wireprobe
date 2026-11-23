@@ -53,7 +53,7 @@ that does not admit you, looks exactly like none at all.
 composer require --dev wireprobe/companion
 ```
 
-In the `local` environment that is all: reload a Livewire page with the
+In the `local` environment that is all: reload your Livewire app with the
 panel open and the Server tab fills in. Anywhere else the package stays off
 until you enable it and define who may see its data. The package's README
 covers both:
