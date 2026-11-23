@@ -5,8 +5,8 @@
  *   v3  `{ name, params, self, to }`
  *   v4  `{ name, params, self, component, ref, el }`
  *
- * Read from the shipped bundles at 3.8.2/4.3.3 and unchanged at 3.8.11/4.4.8
- * (re-verified at the 2026-10-22 re-pin).
+ * Read from the shipped bundles at 3.8.2/4.3.3 and unchanged at 3.8.12/4.4.9
+ * (re-verified at the 2026-11-23 re-pin).
  *
  * `to` (v3) and `component` (v4) are the same fact — a component NAME — so
  * they normalize onto one field and the panel never learns which Livewire

@@ -321,7 +321,7 @@ test('the runtime is identified from the bundle it loaded, with zero requests fo
 
     // The demo serves the unminified bundle (app.debug), so the size is the
     // one the corpus recorded for the pinned release.
-    const pinned = process.env['DEMO_LIVEWIRE'] === '4' ? '4.4.8' : '3.8.11';
+    const pinned = process.env['DEMO_LIVEWIRE'] === '4' ? '4.4.9' : '3.8.12';
     expect(announced?.data?.bundleBytes, `${pinned} bundle size`).toBe(corpus.releases[pinned]!.sizes.js);
     expect(announced?.data?.alpineVersion).toBe(corpus.releases[pinned]!.alpine);
     // ADR-0010 amendment 1: the second key, read off the script URL, which is
