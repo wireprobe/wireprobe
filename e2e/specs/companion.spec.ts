@@ -16,6 +16,7 @@ import { chromium, expect, test, type BrowserContext, type Page } from '@playwri
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { installCompanionRoutes, type CompanionFixtures } from '../../scripts/companion-fixtures/routes.mjs';
+import { openPanel } from './peer';
 
 const DIST = fileURLToPath(new URL('../../.output/chrome-mv3', import.meta.url));
 const FIXTURES = new URL('../../tests/fixtures/companion/', import.meta.url);
@@ -78,28 +79,6 @@ const events = (page: Page) =>
   );
 
 const ofType = async (page: Page, type: string) => (await events(page)).filter((e) => e.type === type);
-
-/** The real panel UI in a tab, pointed at the demo page's tab. */
-async function openPanel(context: BrowserContext): Promise<Page> {
-  let worker = context.serviceWorkers()[0];
-  worker ??= await context.waitForEvent('serviceworker');
-  const tabId = await worker.evaluate(async () => {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    return tab!.id!;
-  });
-  const extensionId = new URL(worker.url()).host;
-  const panel = await context.newPage();
-  await panel.addInitScript((id: number) => {
-    const devtools = {
-      inspectedWindow: { tabId: id },
-      network: { onNavigated: { addListener: () => {} } },
-      panels: { themeName: 'default' },
-    };
-    Object.defineProperty(chrome, 'devtools', { value: devtools, configurable: true });
-  }, tabId);
-  await panel.goto(`chrome-extension://${extensionId}/panel.html`);
-  return panel;
-}
 
 const showTab = (panel: Page, name: string) =>
   panel.locator('button', { hasText: new RegExp(`^\\s*${name}`) }).first().click();

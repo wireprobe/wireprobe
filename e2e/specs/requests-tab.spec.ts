@@ -6,6 +6,7 @@
 
 import { chromium, expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { openPanel } from './peer';
 
 const DIST = fileURLToPath(new URL('../../.output/chrome-mv3', import.meta.url));
 const DEMO_URL = `http://localhost:${process.env['DEMO_PORT'] ?? '8080'}`;
@@ -48,27 +49,6 @@ const successes = (page: Page) =>
       .flatMap((frame) => frame.data?.events ?? [])
       .filter((event) => event.type === 'request:success'),
   );
-
-async function openPanel(context: BrowserContext): Promise<Page> {
-  let worker = context.serviceWorkers()[0];
-  worker ??= await context.waitForEvent('serviceworker');
-  const tabId = await worker.evaluate(async () => {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    return tab!.id!;
-  });
-  const extensionId = new URL(worker.url()).host;
-  const panel = await context.newPage();
-  await panel.addInitScript((id: number) => {
-    const devtools = {
-      inspectedWindow: { tabId: id },
-      network: { onNavigated: { addListener: () => {} } },
-      panels: { themeName: 'default' },
-    };
-    Object.defineProperty(chrome, 'devtools', { value: devtools, configurable: true });
-  }, tabId);
-  await panel.goto(`chrome-extension://${extensionId}/panel.html`);
-  return panel;
-}
 
 const showTab = (panel: Page, name: string) =>
   panel.locator('button', { hasText: new RegExp(`^\\s*${name}`) }).first().click();
