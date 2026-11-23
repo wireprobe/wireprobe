@@ -258,7 +258,10 @@ if (checkOnly) {
     for (const [path] of stale) console.error(`  ✗ ${path.replace(`${ROOT}/`, '')}`);
     process.exit(1);
   }
-} else {
+} else if (failures.length === 0) {
+  // A release that could not be read is missing from `corpus`. Writing it
+  // would drop that release from the committed files, and with the network
+  // down it would empty them; the failures are reported below instead.
   writeFileSync(OUT, asFile(corpus));
   writeFileSync(DICTIONARY, asFile(dictionary));
 }
@@ -337,6 +340,7 @@ if (sizeCollisions.length > 0) {
 if (failures.length > 0) {
   console.error(`\n  EXTRACTION FAILURES (${failures.length}) — a pattern stopped matching:`);
   for (const failure of failures) console.error(`    ✗ ${failure}`);
+  if (!checkOnly) console.error('\n  The committed corpus was left as it is.');
   process.exit(1);
 }
 console.log('');
