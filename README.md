@@ -1,8 +1,5 @@
 <p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/wireprobe-lockup-dark.svg">
-    <img src="docs/images/wireprobe-lockup.svg" alt="Wireprobe" height="44">
-  </picture>
+  <img src="docs/images/wireprobe-lockup-any.svg" alt="Wireprobe" height="44">
 </p>
 
 Browser DevTools extension for Laravel Livewire (v3 + v4): a component tree
