@@ -11,13 +11,22 @@
  * 404, so it degrades quietly.
  */
 
-const DOCS_BASE = 'https://github.com/wireprobe/wireprobe/blob/main/docs';
+const REPO_URL = 'https://github.com/wireprobe/wireprobe';
+const DOCS_BASE = `${REPO_URL}/blob/main/docs`;
 
 /** Where the optional companion package is published, and the project's
  * site. The waiting Server tab offers both; like every link here they are
  * followed by the user, never fetched. */
 export const COMPANION_REPO_URL = 'https://github.com/wireprobe/companion';
 export const SITE_URL = 'https://wireprobe.dev';
+
+/** The three links under Diagnostics → Extension, beside the facts a bug
+ * report names: the documentation, the issue tracker, the privacy page. */
+export const EXTENSION_LINKS = [
+  { label: 'Documentation', href: `${REPO_URL}/tree/main/docs` },
+  { label: 'Report an issue', href: `${REPO_URL}/issues` },
+  { label: 'Privacy', href: `${SITE_URL}/privacy/` },
+] as const;
 
 /** Only pages that exist in `docs/`. Adding a key here means adding the page. */
 export const DOC_PAGES = {

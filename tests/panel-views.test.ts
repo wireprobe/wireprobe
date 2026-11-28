@@ -5,7 +5,7 @@
 
 import { createPinia, setActivePinia } from 'pinia';
 import { createApp, nextTick, type Component } from 'vue';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MASK_GLYPH } from '../src/entrypoints/panel/viewmodel/mask';
 import ComponentsView from '../src/entrypoints/panel/views/ComponentsView.vue';
 import DiagnosticsView from '../src/entrypoints/panel/views/DiagnosticsView.vue';
@@ -1268,6 +1268,37 @@ describe('Diagnostics — the panel-wide frame (M6.6)', () => {
     const row = [...view.target.querySelectorAll('[data-wp-diagnostics-row]')].find((r) => r.textContent?.startsWith('morph durations'))!;
     expect(row.querySelector('.bg-status-warning-bg')!.textContent).toContain('unavailable');
     expect(row.textContent).toContain('this runtime does not report when a morph completes');
+    view.unmount();
+  });
+});
+
+describe('Diagnostics — the Extension section\'s links', () => {
+  // The panel requests nothing. These are addresses the reader opens: they
+  // are held here exactly, because a wrong one sends a bug report nowhere.
+  it('offers the documentation, the issue tracker and the privacy page, and fetches none of them', async () => {
+    const fetched = vi.fn();
+    vi.stubGlobal('fetch', fetched);
+    const view = await render(DiagnosticsView, () => {});
+    const links = [...view.target.querySelectorAll<HTMLAnchorElement>('[data-wp-extension-links] a')];
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Documentation', 'https://github.com/wireprobe/wireprobe/tree/main/docs'],
+      ['Report an issue', 'https://github.com/wireprobe/wireprobe/issues'],
+      ['Privacy', 'https://wireprobe.dev/privacy/'],
+    ]);
+    for (const link of links) {
+      expect(link.getAttribute('target')).toBe('_blank');
+      expect(link.getAttribute('rel')).toBe('noreferrer');
+    }
+    expect(fetched).not.toHaveBeenCalled();
+    view.unmount();
+    vi.unstubAllGlobals();
+  });
+
+  it('sits in the Extension section, under the facts a report names', async () => {
+    const view = await render(DiagnosticsView, () => {});
+    const section = view.target.querySelector('[data-wp-extension-links]')!.closest('section')!;
+    expect(section.querySelector('h3')!.textContent).toBe('Extension');
+    expect(section.textContent).toContain('this extension build');
     view.unmount();
   });
 });

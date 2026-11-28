@@ -40,6 +40,7 @@ import {
   STATUS_COMMAND,
   companionLivewireRelease,
 } from '../viewmodel/companion';
+import { EXTENSION_LINKS } from '../docs';
 import { BUILD_TARGET, extensionVersion } from '../extension-info';
 
 const connection = useConnectionStore();
@@ -318,6 +319,18 @@ const rows = computed(() => [
         <div :class="BOX">
           <DiagnosticsRow v-for="row in extensionRows" :key="row.label" :label="row.label" :value="row.value" :note="row.note" />
         </div>
+        <!-- Plain links the reader follows; the panel requests nothing. -->
+        <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 px-3 text-small" data-wp-extension-links>
+          <a
+            v-for="link in EXTENSION_LINKS"
+            :key="link.label"
+            :href="link.href"
+            target="_blank"
+            rel="noreferrer"
+            class="wp-focus rounded-badge text-text-link hover:underline"
+            >{{ link.label }}</a
+          >
+        </p>
       </section>
 
       <section class="break-inside-avoid pb-5">
