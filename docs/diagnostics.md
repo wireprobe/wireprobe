@@ -1,5 +1,7 @@
 # Diagnostics
 
+![The Diagnostics tab: the Session, Extension, Companion, Runtime coverage and Connection log sections](images/diagnostics.webp)
+
 **Diagnostics** is where Wireprobe says what it knows about its own
 situation: which page it is connected to, which Livewire and Alpine it
 found, what this build of the extension can read, whether the optional
@@ -50,6 +52,10 @@ account.
 | **version** | This build of Wireprobe |
 | **build target** | `chrome` or `firefox` |
 | **companion contract** | The payload versions this build reads. An older companion always keeps working; see [Versions](companion.md#versions) |
+
+Under the rows are three links: **Documentation**, **Report an issue** and
+**Privacy**. They open in a browser tab when you click them. The panel
+itself requests nothing.
 
 ## Companion
 

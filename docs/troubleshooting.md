@@ -189,6 +189,12 @@ same as a promise that everything works — only that nothing has shown otherwis
 
 ## Reporting bugs
 
+Bugs are reported at
+[github.com/wireprobe/wireprobe/issues](https://github.com/wireprobe/wireprobe/issues);
+the panel links there from **Diagnostics**, under Extension. A security
+problem is reported privately instead, as
+[SECURITY.md](../SECURITY.md) describes.
+
 Please include your browser and its version, what the status bar showed,
 and three things from **Diagnostics**, which is where to read them:
 
