@@ -68,8 +68,9 @@ often decide whether a change can be merged:
   permission, and the build fails if it does. A feature that seems to need
   one is discussed in an issue first.
 - **Nothing leaves the browser.** No request to any remote endpoint from any
-  part of the extension, no telemetry, no analytics. The build scans its own
-  output for network APIs.
+  part of the extension, no telemetry, no analytics. The build checks the
+  built extension for network APIs such as `fetch` and `WebSocket`, and fails
+  if it finds one, including one a dependency brings in.
 - **Documented Livewire APIs only.** Hooks, interceptors, `Livewire.all()` /
   `find()` and `$wire`. Livewire's internals change between minor releases.
 - **Livewire 3 and 4 look the same to the panel.** Version knowledge lives in
