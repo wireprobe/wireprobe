@@ -57,8 +57,15 @@ Three answers are possible, and it will not give a fourth:
 
 ## From the browser stores
 
-Store listings are coming with the first public release — until then, install
-from source below.
+Wireprobe is in review at the Chrome Web Store and at Firefox Add-ons. The
+links will be here when the listings are live.
+
+Until then, each [release](https://github.com/wireprobe/wireprobe/releases)
+carries the same builds the stores receive, as `wireprobe-<version>-chrome.zip`
+and `wireprobe-<version>-firefox.zip`. Unpack the archive for your browser and
+load it as described under [From source](#from-source), without the build
+step. The third archive, `-sources.zip`, is the source the Firefox build is
+reviewed from.
 
 ## From source
 
@@ -69,7 +76,8 @@ pnpm install
 pnpm build
 ```
 
-This produces two ready-to-load builds:
+This produces two ready-to-load builds, `.output/chrome-mv3` and
+`.output/firefox-mv3`. An unpacked release archive is the same directory.
 
 **Chrome / Edge**
 

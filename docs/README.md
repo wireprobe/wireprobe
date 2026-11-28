@@ -1,7 +1,7 @@
 # Wireprobe documentation
 
-- [Installation](installation.md) — browser support, store status, building
-  and loading from source.
+- [Installation](installation.md) — browser support, the stores, release
+  archives, building and loading from source.
 - [Getting started](getting-started.md) — detection, the DevTools panel,
   keyboard navigation, and what the logs mean.
 - [Timeline](timeline.md) — commit-level behavior on Livewire v3 and action,
