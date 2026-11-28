@@ -19,7 +19,7 @@ Browser DevTools extension for Laravel Livewire (v3 + v4): component tree, live 
 6. Naming: brand "Wireprobe" in prose/UI, `wireprobe` in identifiers, `Wireprobe\` PHP namespace, `__wireprobe` payload key. Never "WireProbe". "Livewire" only descriptively, never in product/package/domain names.
 7. Serialization discipline (spec §2.2): depth limit 6, 10 KB per-property cap, stubs + lazy fetch for oversized values, cycle-safe.
 8. `__wireprobe` data (response key or `data-wireprobe` script tag) is **untrusted page-origin input**: schema-validate and size-cap it in the page agent before it enters the protocol; drop malformed/oversized payloads silently (spec §3.1).
-9. **This repo is public-bound.** Every file in it must be publishable: no secrets, tokens, license logic, companion internals, roadmap or business detail, or customer data — never, not even transiently. `docs/` contains **user-level documentation only** (livewire/livewire-style guides: install, use, troubleshoot, privacy); engineering specs, milestone briefs, ADRs, and decision records live outside this repository. The working git history is private and is replaced by a fresh public history at release — the publication procedure lives beside the spec; never add a public remote without following it.
+9. **This repository is public.** Every commit is public the moment it is pushed, and there is no private history behind it: no secrets, tokens, license logic, companion internals, roadmap or business detail, or customer data — never, not even transiently. `docs/` contains **user-level documentation only** (livewire/livewire-style guides: install, use, troubleshoot, privacy); engineering specs, milestone briefs, ADRs, and decision records live outside this repository. Comments and tests cite them as `§` sections ("spec §6"), M-numbers (`M5.4`) and `ADR-` numbers: those references point into the maintainers' privately kept engineering notes, so write a comment that still makes sense to a reader who cannot follow them.
 
 ## Local layout note
 
@@ -31,6 +31,8 @@ This repo may be checked out as one of several git worktrees under an umbrella d
 pnpm install
 pnpm dev            # WXT dev mode (Chrome), HMR for panel
 pnpm build          # production build: chrome + firefox outputs
+pnpm zip            # the Chrome release archive, opened again and checked (zip:firefox adds
+                    # the sources archive; verify:sources proves it builds the same extension)
 pnpm test           # Vitest unit tests
 pnpm e2e            # Playwright, native on host, against the demo container (requires scripts/demo up);
                     # Chrome runs under Xvfb, off the desktop — E2E_HEADED=1 to watch it
