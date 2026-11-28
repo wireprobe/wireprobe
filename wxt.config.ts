@@ -32,6 +32,13 @@ export default defineConfig({
   modules: ['@wxt-dev/module-vue'],
   manifestVersion: 3,
   ...(wxtPort !== undefined ? { dev: { server: { port: wxtPort } } } : {}),
+  // The sources archive is what Firefox Add-ons builds the extension from.
+  // The demos (and the vendor trees Composer installs into them), the Docker
+  // setup that serves them and local-only files are not part of that build.
+  // scripts/release/zip.mjs fails the archive if an untracked file is in it.
+  zip: {
+    excludeSources: ['demo/**', 'docker/**', 'compose.yaml', 'AGENTS.local.md', 'CLAUDE.md'],
+  },
   vite: () => ({
     plugins: [tailwindcss()],
     // Vite's modulepreload polyfill re-fetches chunks with fetch(); both
