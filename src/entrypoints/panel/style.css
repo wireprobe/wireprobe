@@ -10,9 +10,15 @@
  * (see ./theme.ts).
  *
  * No external assets of any kind: system font stacks, inline SVG icons.
+ *
+ * Tailwind looks for class names under `src/` only. Left to itself it scans
+ * the whole working directory, so the stylesheet that ships would depend on
+ * what else is checked out beside the extension (the demos' Blade views,
+ * local files) and would not be the one a build from the sources archive
+ * produces.
  */
 
-@import 'tailwindcss';
+@import 'tailwindcss' source('../..');
 
 @theme {
   /* Tailwind's built-in palette, type scale, radii and shadows are CLEARED.
