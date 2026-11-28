@@ -1,5 +1,7 @@
 # Server
 
+![The Server tab: a response's database queries, with one query open](images/server.webp)
+
 The **Server** tab shows the server's side of each response: its database
 queries, each component's lifecycle timings and memory, and the jobs, mail
 and notifications it dispatched. It shows what the optional

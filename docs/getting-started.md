@@ -18,6 +18,8 @@ Wireprobe watches every page for Livewire — no configuration needed:
 Open your browser DevTools (`F12`) on a Livewire app and select the
 **Wireprobe** tab:
 
+![The Wireprobe panel on its Components tab: the component tree, and the selected component's state](images/components.webp)
+
 - **Header** — **Back** and **Forward**, connection state and the detected
   Livewire version, and **Mask values**, which hides captured values in what
   the panel displays. It is not a security boundary: the values are still in

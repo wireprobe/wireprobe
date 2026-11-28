@@ -7,6 +7,10 @@ with on-page highlighting, live state editing, an events view with replay, a
 commit/request timeline, and a payload inspector — in light and dark, following
 your DevTools theme.
 
+<p>
+  <img src="docs/images/components.webp" alt="The Wireprobe panel on its Components tab: the component tree, and the selected component's state" width="820">
+</p>
+
 Wireprobe is free and open source. It asks the browser for no permission, and
 nothing it reads leaves your browser.
 

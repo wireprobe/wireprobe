@@ -1,5 +1,7 @@
 # Timeline
 
+![The Timeline tab: commits newest first, one selected with its phases and details](images/timeline.webp)
+
 The **Timeline** tab shows recent Livewire activity for the inspected page,
 newest first. It groups related events by identifiers supplied by Livewire and
 Wireprobe; it never guesses relationships from timing.

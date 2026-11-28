@@ -1,5 +1,7 @@
 # Requests
 
+![The Requests tab: the list of Livewire requests, one open on its Overview](images/requests.webp)
+
 The **Requests** tab lists every Livewire request the page made and shows
 each one from four sides: what it was, what changed, what the server did,
 and what came back.
