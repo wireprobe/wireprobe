@@ -37,7 +37,7 @@ export default defineConfig({
   // setup that serves them and local-only files are not part of that build.
   // scripts/release/zip.mjs fails the archive if an untracked file is in it.
   zip: {
-    excludeSources: ['demo/**', 'docker/**', 'compose.yaml', 'AGENTS.local.md', 'CLAUDE.md'],
+    excludeSources: ['demo/**', 'docker/**', 'compose.yaml', 'AGENTS.local.md'],
   },
   vite: () => ({
     plugins: [tailwindcss()],
