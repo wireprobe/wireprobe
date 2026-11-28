@@ -60,16 +60,10 @@ command run in containers. The project's constraints, for people and coding
 agents alike, are in [`AGENTS.md`](AGENTS.md). A security problem is reported
 as [SECURITY.md](SECURITY.md) describes.
 
-## The name
+## Disclaimer
 
-Wireprobe is this project's name. You are welcome to say that your package,
-tool or article is *compatible with Wireprobe* or *works with Wireprobe*.
-Please do not call it Wireprobe, or present it in a way that suggests it comes
-from this project. The MIT licence covers the code; it does not grant use of
-the name.
-
-Wireprobe is an independent project. It is not affiliated with Laravel or
-Livewire.
+Wireprobe is an independent project and an original work. It is not affiliated
+with Laravel or Livewire.
 
 ## License
 
