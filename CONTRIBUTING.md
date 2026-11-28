@@ -18,8 +18,8 @@ A security problem is not reported in an issue: see [SECURITY.md](SECURITY.md).
 
 ## Setting up
 
-You need Node.js 20.19 or newer, pnpm 9, and Docker. There is no PHP on the
-host: the demo applications and everything PHP run in containers.
+You need Node.js 20.19 or newer, pnpm 9, and Docker. The demo applications
+and every PHP command run in containers.
 
 ```bash
 scripts/bootstrap.sh   # .env files, pnpm install, demo image + composer install
