@@ -1,0 +1,69 @@
+name: Bug report
+description: Something in the panel, the toolbar icon or the popup is wrong or missing.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Most of what this form asks for is read from the panel's **Diagnostics** tab; see [Troubleshooting → Reporting bugs](https://github.com/wireprobe/wireprobe/blob/main/docs/troubleshooting.md#reporting-bugs).
+
+        Please do not paste data from a real application. A security problem is reported privately, not here: see [SECURITY.md](https://github.com/wireprobe/wireprobe/blob/main/SECURITY.md).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what the panel showed instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest way to see it. A public repository or a small component that shows it helps most.
+    validations:
+      required: false
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 131, Firefox 128 ESR, Edge 131
+    validations:
+      required: true
+  - type: input
+    id: extension-version
+    attributes:
+      label: Extension version
+      description: Diagnostics → Extension → version.
+    validations:
+      required: true
+  - type: input
+    id: livewire-release
+    attributes:
+      label: Livewire release
+      description: Diagnostics → Session → Livewire release, with the line that says how it was identified.
+      placeholder: 4.4.9, identified from the bundle it loaded
+    validations:
+      required: true
+  - type: input
+    id: companion-version
+    attributes:
+      label: Companion package version
+      description: Diagnostics → Companion → package version. Leave empty if the package is not installed.
+    validations:
+      required: false
+  - type: input
+    id: status-bar
+    attributes:
+      label: Status bar
+      description: The text at the bottom of the panel.
+      placeholder: Connected · 2 components · 4 requests
+    validations:
+      required: true
+  - type: textarea
+    id: connection-log
+    attributes:
+      label: Connection log
+      description: Diagnostics → Connection log, copied as text.
+      render: text
+    validations:
+      required: false

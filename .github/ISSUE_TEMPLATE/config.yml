@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/wireprobe/wireprobe/security/advisories/new
+    about: Report it privately. Please do not open a public issue.
+  - name: The companion package
+    url: https://github.com/wireprobe/companion/issues
+    about: Problems with the server-side Laravel package are reported in its own repository.
