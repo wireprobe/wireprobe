@@ -55,10 +55,10 @@ pnpm test              # Vitest unit tests
 pnpm e2e               # Playwright, against the running demo
 ```
 
-The host needs Node ≥ 20.19, pnpm 9 and Docker — no PHP: everything PHP runs
-in the demo container. The project's constraints, for people and coding agents
-alike, are in [`AGENTS.md`](AGENTS.md). A security problem is reported as
-[SECURITY.md](SECURITY.md) describes.
+You need Node ≥ 20.19, pnpm 9 and Docker. The demo applications and every PHP
+command run in containers. The project's constraints, for people and coding
+agents alike, are in [`AGENTS.md`](AGENTS.md). A security problem is reported
+as [SECURITY.md](SECURITY.md) describes.
 
 ## The name
 
