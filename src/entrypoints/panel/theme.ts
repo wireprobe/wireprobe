@@ -12,9 +12,10 @@
  * theme live, Chrome updates on the next devtools open, which is the
  * documented ceiling.
  *
- * When no signal exists at all the panel shows the manual Light|Dark control
- * in its header and persists the choice through the prefs store; that
- * control is rendered ONLY in the no-signal case.
+ * The reader can choose instead: Diagnostics → Extension has a theme control,
+ * Auto | Light | Dark. Auto, the default, follows the signal; Light or Dark is
+ * kept in the prefs store and wins over it. With no signal at all, Auto is
+ * light.
  */
 
 export type Theme = 'light' | 'dark';
@@ -31,9 +32,11 @@ export interface DevtoolsPanelsThemeApi {
 export const themeFromName = (themeName: unknown): Theme =>
   themeName === 'dark' ? 'dark' : 'light';
 
+/** The theme the panel wears: the reader's own choice, or else DevTools'. */
+export const resolveTheme = (override: Theme | null, devtools: Theme): Theme => override ?? devtools;
+
 export interface ThemeSignal {
-  /** False when the browser exposed no usable `themeName` — the header then
-   * shows the manual override control. */
+  /** False when the browser exposed no usable `themeName` — Auto is then light. */
   hasSignal: boolean;
   theme: Theme;
   /** Registers for live changes; returns false when the browser has no event

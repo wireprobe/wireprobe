@@ -168,11 +168,11 @@ export const useUiStore = defineStore('ui', {
     // --- durable settings, mirrored from PrefsStore ------------------------
     prefs: { ...DEFAULT_PREFS } as PanelPrefs,
     prefsPersistent: true,
-    /** Resolved theme actually applied to <html>. */
-    theme: 'light' as Theme,
-    /** False when the browser exposed no devtools theme signal — only then
-     * does the header render the manual Light|Dark control. */
-    themeFollowsDevtools: true,
+    /** The theme DevTools reports; light when it reports none. What the panel
+     * wears is `resolveTheme(prefs.themeOverride, devtoolsTheme)`. */
+    devtoolsTheme: 'light' as Theme,
+    /** False when the browser exposed no devtools theme signal. */
+    devtoolsThemeKnown: true,
   }),
   actions: {
     loadPrefs() {
@@ -544,13 +544,13 @@ export const useUiStore = defineStore('ui', {
     },
 
     // --- theme ------------------------------------------------------------
-    setTheme(theme: Theme, followsDevtools: boolean) {
-      this.theme = theme;
-      this.themeFollowsDevtools = followsDevtools;
+    setDevtoolsTheme(theme: Theme, known: boolean) {
+      this.devtoolsTheme = theme;
+      this.devtoolsThemeKnown = known;
     },
+    /** null is Auto: follow DevTools again. */
     setThemeOverride(override: ThemeOverride) {
       this.setPref('themeOverride', override);
-      if (override !== null) this.theme = override;
     },
 
     /** Keep what still resolves in the replaced registry; prune the rest. */

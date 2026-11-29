@@ -23,6 +23,7 @@ import { DICTIONARY_RELEASES, resolveRuntimeRelease } from '../viewmodel/runtime
 import CalloutBanner from '../components/ui/CalloutBanner.vue';
 import CopyButton from '../components/ui/CopyButton.vue';
 import DiagnosticsRow from '../components/DiagnosticsRow.vue';
+import SegmentedControl from '../components/ui/SegmentedControl.vue';
 import WpIcon from '../components/ui/WpIcon.vue';
 import type { IconName } from '../components/ui/icons';
 import type { StatusTone } from '../components/ui/types';
@@ -202,6 +203,28 @@ const extensionRows = computed(() => [
   },
 ]);
 
+/**
+ * The panel's theme, the one row here that is a choice and not a fact. Auto,
+ * the default, follows DevTools; Light or Dark is the reader's own and is kept
+ * with the other panel preferences.
+ */
+const THEME_OPTIONS = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+];
+const themeChoice = computed(() => ui.prefs.themeOverride ?? 'auto');
+const themeNote = computed(() => {
+  if (ui.prefs.themeOverride !== null) {
+    // Short enough to stay beside the control; Session says where preferences are kept.
+    return ui.prefsPersistent ? 'chosen here' : 'chosen here, this session only';
+  }
+  return ui.devtoolsThemeKnown ? 'follows DevTools' : 'this browser reports no DevTools theme, so light';
+});
+function chooseTheme(value: string): void {
+  ui.setThemeOverride(value === 'light' || value === 'dark' ? value : null);
+}
+
 /** Layout classes shared by every section. */
 const HEAD = 'flex h-7 items-center gap-1.5 text-body font-semibold whitespace-nowrap text-text-primary';
 const META = 'ml-auto font-normal text-small text-text-muted tracking-normal normal-case tabular-nums';
@@ -318,6 +341,16 @@ const rows = computed(() => [
         <h3 :class="HEAD"><WpIcon name="probe" :size="14" />Extension</h3>
         <div :class="BOX">
           <DiagnosticsRow v-for="row in extensionRows" :key="row.label" :label="row.label" :value="row.value" :note="row.note" />
+          <DiagnosticsRow label="theme" :value="themeChoice" :note="themeNote" data-wp-theme-row>
+            <template #value>
+              <SegmentedControl
+                label="Panel theme"
+                :model-value="themeChoice"
+                :options="THEME_OPTIONS"
+                @update:model-value="chooseTheme"
+              />
+            </template>
+          </DiagnosticsRow>
         </div>
         <!-- Plain links the reader follows; the panel requests nothing. -->
         <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 px-3 text-small" data-wp-extension-links>

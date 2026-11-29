@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Panel shell (M5 §1; M6.6; fresh look, Studio). A top bar (brand, history,
- * connection, mask, theme), a side rail of the six sections, the view under
+ * connection, mask), a side rail of the six sections, the view under
  * its heading, and a status footer.
  *
  * Version-agnostic: it renders whatever normalized data is available and
@@ -17,11 +17,9 @@ import { AutoRefreshScheduler, MAX_CONCURRENT } from './auto-refresh';
 import MaskToggle from './components/MaskToggle.vue';
 import IconSprite from './components/ui/IconSprite.vue';
 import PulseDot from './components/ui/PulseDot.vue';
-import SegmentedControl from './components/ui/SegmentedControl.vue';
 import WpButton from './components/ui/WpButton.vue';
 import WpIcon from './components/ui/WpIcon.vue';
 import WpMark from './components/ui/WpMark.vue';
-import SelectChip from './components/ui/SelectChip.vue';
 import {
   SHORT_PANEL_HEIGHT,
   shellSteps,
@@ -36,7 +34,7 @@ import { useCommandsStore } from './stores/commands';
 import { useConnectionStore } from './stores/connection';
 import { useMirrorStore } from './stores/mirror';
 import { PANEL_TABS, useUiStore, type PanelTab } from './stores/ui';
-import { applyTheme, readThemeSignal } from './theme';
+import { applyTheme, readThemeSignal, resolveTheme } from './theme';
 import { buildEventRows, filterEventRows } from './viewmodel/events';
 import { deriveRequestRows } from './viewmodel/requests';
 import { serverListRows } from './viewmodel/server';
@@ -62,7 +60,7 @@ function bindShell(element: Element | null): void {
   bindShellHeight(element);
 }
 /** What the shell has given up at this width (see `shellSteps`). */
-const steps = computed(() => shellSteps(shellWidth.value, !ui.themeFollowsDevtools));
+const steps = computed(() => shellSteps(shellWidth.value));
 /** A panel docked to the bottom: no view heading, no footer, folded detail heads. */
 const short = computed(() => shellHeight.value < SHORT_PANEL_HEIGHT);
 watch(short, (value) => (panelFrame.short = value), { immediate: true });
@@ -111,8 +109,6 @@ const tabName = (id: PanelTab, label: string): string =>
 const version = extensionVersion();
 
 // --- connection presentation ----------------------------------------------
-
-const currentTheme = computed(() => ui.prefs.themeOverride ?? ui.theme);
 
 const statusLabel = computed(() => {
   if (connection.syncing) return 'Syncing…';
@@ -207,32 +203,19 @@ const companionLine = computed(() => {
 
 // --- theme -----------------------------------------------------------------
 
+/** The reader's choice (Diagnostics → Extension) wins; Auto follows DevTools. */
+const theme = computed(() => resolveTheme(ui.prefs.themeOverride, ui.devtoolsTheme));
+
 function bootTheme(): void {
   const signal = readThemeSignal(
     (browser as unknown as { devtools?: { panels?: unknown } }).devtools?.panels as never,
   );
-  const resolve = (): void => {
-    const override = ui.prefs.themeOverride;
-    const theme = signal.hasSignal ? signal.theme : (override ?? signal.theme);
-    ui.setTheme(theme, signal.hasSignal);
-    applyTheme(document.documentElement, theme);
-  };
-  resolve();
-  signal.subscribe((theme) => {
-    ui.setTheme(theme, true);
-    applyTheme(document.documentElement, theme);
-  });
+  ui.setDevtoolsTheme(signal.theme, signal.hasSignal);
+  applyTheme(document.documentElement, theme.value);
+  signal.subscribe((next) => ui.setDevtoolsTheme(next, true));
 }
 
-watch(
-  () => ui.prefs.themeOverride,
-  () => {
-    if (ui.themeFollowsDevtools) return; // the browser's signal wins
-    const theme = ui.prefs.themeOverride ?? ui.theme;
-    ui.setTheme(theme, false);
-    applyTheme(document.documentElement, theme);
-  },
-);
+watch(theme, (next) => applyTheme(document.documentElement, next));
 
 // --- on-page highlight -----------------------------------------------------
 
@@ -405,28 +388,6 @@ defineExpose({ autoRefresh, toggleAutoRefresh, highlight: highlights });
           <template v-if="!steps.statusTooltip">auto-refreshing </template>{{ ui.autoRefreshing.length }}
         </span>
         <MaskToggle :compact="steps.maskIcon" />
-        <!-- The theme control exists only when the browser gives no theme signal. -->
-        <SelectChip
-          v-if="!ui.themeFollowsDevtools && steps.themeSelect"
-          label="Panel theme"
-          :model-value="currentTheme"
-          :options="[
-            { value: 'light', label: 'Light' },
-            { value: 'dark', label: 'Dark' },
-          ]"
-          data-wp-theme-select
-          @update:model-value="ui.setThemeOverride($event as 'light' | 'dark')"
-        />
-        <SegmentedControl
-          v-else-if="!ui.themeFollowsDevtools"
-          label="Panel theme"
-          :model-value="ui.prefs.themeOverride ?? ui.theme"
-          :options="[
-            { value: 'light', label: 'Light' },
-            { value: 'dark', label: 'Dark' },
-          ]"
-          @update:model-value="ui.setThemeOverride($event as 'light' | 'dark')"
-        />
       </span>
     </header>
 

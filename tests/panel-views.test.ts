@@ -1302,3 +1302,58 @@ describe('Diagnostics — the Extension section\'s links', () => {
     view.unmount();
   });
 });
+
+describe('Diagnostics — the theme choice', () => {
+  const themeRow = (target: HTMLElement) => target.querySelector<HTMLElement>('[data-wp-theme-row]')!;
+  const choices = (target: HTMLElement) => [...themeRow(target).querySelectorAll<HTMLButtonElement>('button')];
+  const pressed = (target: HTMLElement) =>
+    choices(target)
+      .filter((button) => button.getAttribute('aria-pressed') === 'true')
+      .map((button) => button.textContent!.trim());
+
+  it('is a row of the Extension section: Auto, Light, Dark, with Auto chosen until the reader chooses', async () => {
+    const view = await render(DiagnosticsView, () => {});
+    expect(themeRow(view.target).closest('section')!.querySelector('h3')!.textContent).toBe('Extension');
+    expect(choices(view.target).map((button) => button.textContent!.trim())).toEqual(['Auto', 'Light', 'Dark']);
+    expect(pressed(view.target)).toEqual(['Auto']);
+    expect(themeRow(view.target).textContent).toContain('follows DevTools');
+    expect(useUiStore().prefs.themeOverride).toBeNull();
+    view.unmount();
+  });
+
+  it('keeps the reader\'s choice as the preference, and Auto gives it up again', async () => {
+    const view = await render(DiagnosticsView, () => {
+      useUiStore().prefsPersistent = true;
+    });
+    const ui = useUiStore();
+    choices(view.target)[2]!.click();
+    await nextTick();
+    expect(ui.prefs.themeOverride).toBe('dark');
+    expect(pressed(view.target)).toEqual(['Dark']);
+    expect(themeRow(view.target).textContent).toContain('chosen here');
+    expect(themeRow(view.target).textContent).not.toContain('session only');
+
+    choices(view.target)[1]!.click();
+    await nextTick();
+    expect(ui.prefs.themeOverride).toBe('light');
+
+    choices(view.target)[0]!.click();
+    await nextTick();
+    expect(ui.prefs.themeOverride).toBeNull();
+    expect(pressed(view.target)).toEqual(['Auto']);
+    expect(themeRow(view.target).textContent).toContain('follows DevTools');
+    view.unmount();
+  });
+
+  it('says so when the choice cannot be saved, and when DevTools reports no theme', async () => {
+    const view = await render(DiagnosticsView, () => {
+      useUiStore().setDevtoolsTheme('light', false);
+    });
+    expect(themeRow(view.target).textContent).toContain('this browser reports no DevTools theme, so light');
+    // render() gives the panel no web storage, so a choice lasts for the session.
+    choices(view.target)[2]!.click();
+    await nextTick();
+    expect(themeRow(view.target).textContent).toContain('chosen here, this session only');
+    view.unmount();
+  });
+});

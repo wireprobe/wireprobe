@@ -20,38 +20,33 @@ export const NARROW_WIDTH = 560;
  *
  * 1. Mask values becomes its eye;
  * 2. the connection text moves to the dot's tooltip;
- * 3. the theme control becomes a select — it exists only when the browser
- *    gives no theme signal;
- * 4. last, the brand word moves to the mark's tooltip.
+ * 3. last, the brand word moves to the mark's tooltip.
  *
- * Without the theme control the bar has that control's width to spare.
+ * The widths are the ones the bar had while DevTools gave the theme, which
+ * was every supported browser: the theme control is in Diagnostics now, and
+ * the bar no longer makes room for one.
  */
-const THEME_CONTROL_WIDTH = 99;
 export const RAIL_ICONS_BELOW = 850;
 const SHELL_STEPS = {
-  maskIcon: 760,
-  statusTooltip: 640,
-  themeSelect: 540,
-  brandTooltip: 420,
+  maskIcon: 661,
+  statusTooltip: 541,
+  brandTooltip: 321,
 } as const;
 
 export interface ShellSteps {
   railIcons: boolean;
   maskIcon: boolean;
   statusTooltip: boolean;
-  themeSelect: boolean;
   brandTooltip: boolean;
 }
 
 /** Which steps the shell has taken at this width. */
-export function shellSteps(width: number, themeControl: boolean): ShellSteps {
-  const spare = themeControl ? 0 : THEME_CONTROL_WIDTH;
-  const below = (step: keyof typeof SHELL_STEPS): boolean => width < SHELL_STEPS[step] - spare;
+export function shellSteps(width: number): ShellSteps {
+  const below = (step: keyof typeof SHELL_STEPS): boolean => width < SHELL_STEPS[step];
   return {
     railIcons: width < RAIL_ICONS_BELOW,
     maskIcon: below('maskIcon'),
     statusTooltip: below('statusTooltip'),
-    themeSelect: themeControl && below('themeSelect'),
     brandTooltip: below('brandTooltip'),
   };
 }

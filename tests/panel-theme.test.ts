@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { applyTheme, readThemeSignal, themeFromName } from '../src/entrypoints/panel/theme';
+import { applyTheme, readThemeSignal, resolveTheme, themeFromName } from '../src/entrypoints/panel/theme';
 
 describe('devtools theme mapping', () => {
   it('treats only "dark" as dark — Chrome "default" and Firefox "light" converge', () => {
@@ -34,7 +34,7 @@ describe('readThemeSignal', () => {
     expect(onChange).toHaveBeenCalledWith('dark');
   });
 
-  it('reports no signal when themeName is absent — the header shows the manual toggle', () => {
+  it('reports no signal when themeName is absent — Auto is then light', () => {
     const signal = readThemeSignal({});
     expect(signal.hasSignal).toBe(false);
     expect(signal.theme).toBe('light');
@@ -71,6 +71,18 @@ describe('readThemeSignal', () => {
       },
     });
     expect(signal.subscribe(() => {})).toBe(false);
+  });
+});
+
+describe('resolveTheme', () => {
+  it('follows DevTools while the reader has chosen nothing (Auto)', () => {
+    expect(resolveTheme(null, 'dark')).toBe('dark');
+    expect(resolveTheme(null, 'light')).toBe('light');
+  });
+
+  it('lets the reader\'s choice win over DevTools, in both directions', () => {
+    expect(resolveTheme('light', 'dark')).toBe('light');
+    expect(resolveTheme('dark', 'light')).toBe('dark');
   });
 });
 

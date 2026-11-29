@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** Segmented control (M5 §3/§4) — relative↔absolute time, and the fallback
- * theme override. Two or three options; never a substitute for a dropdown. */
+/** Segmented control (M5 §3/§4) — relative↔absolute time, and the theme
+ * choice in Diagnostics. Two or three options; never a substitute for a dropdown. */
 defineProps<{ options: { value: string; label: string }[]; modelValue: string; label: string }>();
 const emit = defineEmits<{ 'update:modelValue': [string] }>();
 </script>

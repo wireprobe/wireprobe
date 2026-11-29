@@ -34,7 +34,7 @@ export const EVENT_SOURCES = ['server', 'dom', 'lifecycle'] as const;
 export type EventSource = (typeof EVENT_SOURCES)[number];
 
 export interface PanelPrefs {
-  /** Manual theme choice — consulted ONLY when the browser exposes no signal. */
+  /** The reader's own theme; null is Auto, which follows DevTools. */
   themeOverride: ThemeOverride;
   /** Master-detail split positions, in px, per view. */
   splitComponents: number;
