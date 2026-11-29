@@ -130,76 +130,6 @@ component; the same holds for the component named under a query's
 not a step: you come back to what you last had open there. Each button's
 tooltip names where it leads.
 
-## Keyboard navigation
-
-The master-detail lists — **Components**, **Events**, **Requests** and
-**Server** — and the **Timeline**'s stream can be driven from the keyboard.
-
-### Getting into a list
-
-`Tab` moves into the list and lands on the row that is currently open: the
-selected row, or the first one when nothing is selected yet. That is one
-press, not one per row, and the next `Tab` leaves the list again. Clicking a
-row puts the cursor there too.
-
-### Moving
-
-| Key | Moves the cursor |
-|---|---|
-| `↑` / `↓` | One row |
-| `Page Up` / `Page Down` | As many rows as the pane shows, less one for context |
-| `Home` / `End` | First / last row |
-
-A page is measured against the pane you actually have, so it follows the
-split divider when you drag it.
-
-Movement stops at the ends of the list rather than wrapping around — the last
-row does not lead back to the first.
-
-Wireprobe claims only the bare keystroke. Hold `Ctrl`, `Alt`, `Shift` or `⌘`
-and the arrow goes to the browser, and while you are typing in a filter field
-the arrows belong to that field.
-
-### The detail pane follows the cursor
-
-Moving the cursor selects the row, exactly as clicking it would, so arrowing
-down a list reads each row's detail in turn:
-
-- **Components** — the state pane follows, and Wireprobe re-reads the live
-  state of whichever component the cursor is on. That read is local, over the
-  same `$wire` API your own code uses: walking the tree sends nothing to your
-  server. **Refresh** and **Auto-refresh** are the ones that commit — see
-  [Refreshing a component](#refreshing-a-component).
-- **Events** — the payload and **Dispatch again**, under it, follow. Nothing
-  is re-fired until you press that button.
-- **Timeline** — the row's details open and follow, nested calls and
-  dispatched events included. `Enter` or `Space` opens them for the row you
-  are on, and `Esc` closes them.
-- **Requests** — the newest request is already open before you select
-  anything, so the cursor starts on the row you are looking at.
-- **Server** — a query's details open under its row: the statement in full,
-  then **Origin and execution details**, **Bindings and samples** and
-  **Component timing**, each of which opens and closes and stays as you left
-  it from row to row. The bindings start open on a row labelled *N+1
-  suspected* or as a repeated query — they are what the label is about.
-  `Enter` or `Space` closes the row you are on. The **Performance** list
-  works the same way. When the panel is short and wide — DevTools docked to
-  the bottom — the details sit beside the list instead, so each row's
-  details are in view as you move.
-
-### What the cursor walks
-
-In **Components** the cursor walks the rows you can see: a collapsed subtree
-is stepped over, and a name filter narrows what the cursor moves through to
-what the filter left. Collapsing and expanding a row is a click on its
-chevron — the arrow keys move between rows, they do not open them.
-
-### Lists without a cursor
-
-The Diagnostics connection log is a read-only stream. There is nothing to
-select in it and no detail pane to follow, so it has no cursor; scroll it with
-the wheel or the scrollbar.
-
 ## Finding a component on the page
 
 In the **Components** tree:
@@ -436,3 +366,5 @@ Reconnecting or re-syncing will not bring the hidden rows back.
   lifecycle timings and effects.
 - Use **Diagnostics** when the panel itself is the question, and for a bug
   report.
+- The lists can be driven from the keyboard: see
+  [Keyboard navigation](keyboard.md).

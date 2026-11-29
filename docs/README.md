@@ -2,8 +2,10 @@
 
 - [Installation](installation.md) — browser support, the stores, release
   archives, building and loading from source.
-- [Getting started](getting-started.md) — detection, the DevTools panel,
-  keyboard navigation, and what the logs mean.
+- [Getting started](getting-started.md) — detection, the DevTools panel, and
+  what the logs mean.
+- [Keyboard navigation](keyboard.md) — moving through the lists and opening
+  a row's details without the mouse.
 - [Timeline](timeline.md) — commit-level behavior on Livewire v3 and action,
   skip, and cancellation details on Livewire v4, plus filters and clearing.
 - [Requests](requests.md) — each Livewire request from four sides: what it
