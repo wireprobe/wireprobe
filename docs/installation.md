@@ -18,12 +18,14 @@ Every 3.x and 4.x release, on a best-effort basis — including ones published
 after the version of Wireprobe you installed.
 
 That is a deliberate choice rather than a boast. Livewire publishes no version
-number to the browser, so an extension cannot check which release your app is
-running before deciding whether to work. A "requires Livewire ≥ X" gate would
-be a claim Wireprobe has no way to verify, and it would refuse to help exactly
-the person most likely to need help. So Wireprobe runs, and where a release
-does not provide something it needs, the feature is missing rather than broken
-— and **Diagnostics says which**, under *Runtime coverage*.
+number to the browser. Wireprobe can usually work the release out from the
+bundle your app loaded ([below](#the-release-diagnostics-shows)), but not always: not for a release published
+after your copy of Wireprobe, and not when your app bundles Livewire through
+its own build step. A "requires Livewire ≥ X" gate would refuse to help exactly
+those apps. So nothing is decided from the version. Wireprobe runs, and where
+the runtime in the page does not provide something it needs, the feature is
+missing rather than broken — and **Diagnostics says which**, under
+*Runtime coverage*.
 
 Two known cases, both on older Livewire 3:
 

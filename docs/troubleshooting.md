@@ -179,8 +179,8 @@ runtime does not report when a morph completes*, which is what you see on
 Livewire below 3.5.11.
 
 Two things that section deliberately does **not** do. It never tells you to
-upgrade, because Wireprobe cannot read your Livewire version and will not
-guess one from what it can see. And it never claims a value on screen is out of
+upgrade: it reports what was observed in the page, and the Livewire release is
+not always identified. And it never claims a value on screen is out of
 date: a change the panel never observed is one it cannot know it missed, so a
 "possibly stale" warning would be a guess wearing the clothes of a fact.
 

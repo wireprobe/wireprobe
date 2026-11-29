@@ -106,8 +106,9 @@ absent instead of broken, and this section names it:
 *nothing reported* means nothing has been observed to be missing. It is not
 a promise that everything works, only that nothing has shown otherwise.
 
-The section never tells you to upgrade, because Wireprobe cannot read your
-Livewire version and will not guess one from what it sees.
+The section never tells you to upgrade. It reports what was observed in the
+page, not what a version number implies: the release under Session is
+identified where it can be, and nothing is decided from it.
 
 ## Connection log
 
