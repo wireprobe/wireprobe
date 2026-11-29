@@ -52,6 +52,7 @@ account.
 | **version** | This build of Wireprobe |
 | **build target** | `chrome` or `firefox` |
 | **companion contract** | The payload versions this build reads. An older companion always keeps working; see [Versions](companion.md#versions) |
+| **theme** | The one row you set: **Auto**, **Light** or **Dark**. Auto, the default, *follows DevTools*. Light or Dark is *chosen here* and wins over DevTools at once; it is saved with the other panel preferences, and Auto gives it up again |
 
 Under the rows are three links: **Documentation**, **Report an issue** and
 **Privacy**. They open in a browser tab when you click them. The panel

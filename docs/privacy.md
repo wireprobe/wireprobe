@@ -14,7 +14,7 @@ page — and verifying it requires only the manifest.
   comes from the Livewire app in the tab you are inspecting, via Livewire's
   own public JavaScript APIs, and it never leaves your machine.
 - **Panel settings stay on your machine.** Split positions, filters, the
-  timestamp format and the theme override live in the panel page's own web
+  timestamp format and the theme you chose live in the panel page's own web
   storage. That needs no extension permission, and it holds settings only —
   never anything captured from your page.
 - **The on-page outline is ours, not yours.** Highlight and Locate draw

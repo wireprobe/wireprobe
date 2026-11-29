@@ -62,8 +62,10 @@ into tooltips. No section is ever hidden. When the panel is short — DevTools
 docked to the bottom — the view's heading and the status footer step aside,
 and each detail folds its heading onto one line.
 
-Wireprobe follows your DevTools theme. If your browser does not expose that
-setting, the panel header shows a **Light / Dark** control instead.
+Wireprobe follows your DevTools theme. Firefox applies a change at once; in
+Chrome and Edge it takes effect the next time you open DevTools. To choose a
+theme yourself, use **theme** under
+[Diagnostics → Extension](diagnostics.md#extension).
 
 Events that fired *before* you opened the panel are not lost: Wireprobe
 buffers the most recent activity and replays it when the panel connects.
