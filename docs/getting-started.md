@@ -156,57 +156,17 @@ you interact with it.
 
 ### What keeps these values current
 
-The ⓘ in the **State** tab's toolbar says this in the panel too. The values
-are re-read:
-
-- after a commit,
-- after an interaction inside that component which its own markup declares —
-  a `wire:model` input, a `wire:click` button, an Alpine binding, and
-- **when the value itself changes**, for the one component you have selected.
-
-That last one matters for third-party widgets. A select, a date picker or a
-masked input usually lives behind `wire:ignore`, owns its own DOM, and writes
-back with `$wire.set(name, value, false)` — deferred, so no request is made.
-Many notify through jQuery rather than a real DOM event, so there is no
-interaction to observe and no traffic to notice. Wireprobe subscribes to the
-selected component's state through Alpine's own reactivity, so the write is
-seen where it happens rather than through something it happened to cause.
-
-That subscription exists only for the component you have selected, and it only
-reads. If a page has no Alpine at all, it is simply absent and the two
-triggers above are what you have.
-
-**Re-read**, beside the State filter, reads the component again on demand —
-useful when a page has no Alpine, when a change is deeper than the panel
-renders, or when you just want to be sure. It reads the page and sends
-nothing. It is not **Refresh**, in the component header, which re-renders on
-the server and *sends* your uncommitted values.
-
-Wireprobe does not show a "possibly stale" warning, and that is deliberate: a
-trigger it never saw is one it cannot know it missed, so any such indicator
-would be a guess. What it can tell you honestly is what freshness depends on,
-which is what the ⓘ says.
+The values are re-read after a commit, after an interaction inside the
+component, and, for the component you have selected, when a value itself
+changes. **Re-read**, beside the State filter, reads the component again on
+demand. It reads the page and sends nothing; it is not **Refresh**, which
+re-renders on the server and sends your uncommitted values.
 
 A property that has changed since the last commit is marked **uncommitted**
-with a `~`, and the State header counts them:
-
-- Uncommitted means *changed here, not sent anywhere*. Wireprobe never claims
-  the server has these values — comparing against what the server holds is
-  not something a browser extension can honestly do.
-- The marks clear by themselves on the next successful commit.
-- A collapsed object or array shows the mark too, so a change never hides
-  inside a folded row.
-- The marks survive a reconnect. Browsers stop an extension's background
-  worker when it has been idle, and the panel reconnects and re-synchronizes
-  on its own; none of that is a commit, so none of it changes what is
-  uncommitted.
-- They reset when the **page reloads**, where your typed values are gone from
-  the page as well. Diagnostics says so in the connection log rather than
-  showing you a pane that merely looks clean.
-- If you open the panel *after* changing something, Wireprobe cannot know
-  what the server was last told, so those earlier changes go unmarked until
-  the next commit. It errs toward saying too little rather than claiming a
-  value is unsent when it may not be.
+with a `~`, and the State header counts them. The mark means *changed here,
+not sent anywhere*. It clears on the next successful commit and resets when
+the page reloads. If you open the panel after changing something, those
+earlier changes are not marked until the next commit.
 
 ## Alpine scopes
 
