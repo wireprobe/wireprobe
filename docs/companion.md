@@ -68,9 +68,10 @@ If the tab stays empty after installing, see
 
 ## What it sends, and to whom
 
-The companion is the one part of Wireprobe that transmits anything. It
-writes what it measured into the response your application was already
-sending, and the extension reads it from there. [Privacy](privacy.md#the-companion)
+The companion is the only part of Wireprobe that transmits data. It sends
+what it measured from your server back to the browser, inside the full-page
+response or the Livewire update response your application was already sending,
+and the extension reads it from there. [Privacy](privacy.md#the-companion)
 says what that means for this extension's promises, and the package's README
 says
 [what is sent and what is not](https://github.com/wireprobe/companion#what-is-sent-and-what-is-not).

@@ -4,14 +4,22 @@
 
 The **Server** tab shows the server's side of each response: its database
 queries, each component's lifecycle timings and memory, and the jobs, mail
-and notifications it dispatched. It shows what the optional
-[companion package](companion.md) sent, and it is empty without it.
+and notifications it dispatched.
 
-This page says what is on the tab. What the numbers mean, and what they do
-not, is in the package's two guides:
-[Reading the Queries view](https://github.com/wireprobe/companion/blob/main/docs/guides/queries.md)
-and
-[Reading the Performance view](https://github.com/wireprobe/companion/blob/main/docs/guides/performance.md).
+**This tab needs the [companion package](companion.md) installed in your Laravel application.**
+The package collects this data on the server and sends it with each response.
+Without it the tab stays empty, and every other tab works the same.
+
+This page says what is on the tab. The package's two guides help you
+understand what you see there and, most importantly, use it to debug your
+application:
+
+- [Reading the Queries view](https://github.com/wireprobe/companion/blob/main/docs/guides/queries.md):
+  finding repeated and N+1 queries, reading where a query came from, and
+  confirming the fix in the next request.
+- [Reading the Performance view](https://github.com/wireprobe/companion/blob/main/docs/guides/performance.md):
+  finding the slow phase of a component, reading it as a pointer to your
+  code, and what each number does and does not mean.
 
 ## While it is empty
 
