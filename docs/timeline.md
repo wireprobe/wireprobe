@@ -137,7 +137,8 @@ Wireprobe keeps a bounded in-memory history, so recent activity can be replayed
 when you open the panel after interacting with the page. Older events are
 removed as the history reaches [its limits](diagnostics.md#session).
 
-Span endpoints can be removed independently:
+A commit or an action is recorded as two events, its start and its end, and
+the history can lose one without the other:
 
 - A start without its terminal remains `pending`; Wireprobe does not invent an
   outcome.
