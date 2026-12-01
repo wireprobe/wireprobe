@@ -26,7 +26,7 @@ component, a short commit identifier, status, and duration when available.
 
 | Status | Meaning |
 |---|---|
-| `pending` | Wireprobe observed the commit starting but has not received its terminal event. |
+| `pending` | Wireprobe observed the commit starting but has not seen it end. |
 | `success` | Livewire completed the commit and synchronized component state. |
 | `error` | The commit or its transport failed. Wireprobe shows a short error summary. |
 | `skipped` (v4 only) | Livewire v4 decided that the message required no processing. |
@@ -91,7 +91,7 @@ beneath the corresponding commit. Linked actions can have these statuses:
 
 | Status | Meaning |
 |---|---|
-| `pending` | The action started but no terminal event is currently available. |
+| `pending` | The action started and Wireprobe has not seen it end. |
 | `success` | The action completed successfully. |
 | `error` | The action or its transport failed. |
 | `cancelled` | Livewire cancelled the action before it completed. |
@@ -140,9 +140,9 @@ removed as the history reaches [its limits](diagnostics.md#session).
 A commit or an action is recorded as two events, its start and its end, and
 the history can lose one without the other:
 
-- A start without its terminal remains `pending`; Wireprobe does not invent an
+- A start without its end remains `pending`; Wireprobe does not invent an
   outcome.
-- A terminal without its older start still renders with the known status and
+- An end without its older start still renders with the known status and
   identifiers; its start time may be unavailable.
 
 This truthful partial rendering can also appear briefly during navigation or

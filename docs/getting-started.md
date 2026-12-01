@@ -32,8 +32,8 @@ Open your browser DevTools (`F12`) on a Livewire app and select the
 - **Events** — every event the page produced, in one place: server-dispatched
   Livewire events, DOM CustomEvents fired inside components, and (optionally)
   Livewire and Alpine lifecycle events. See [Events](events.md).
-- **Timeline** — commits, morphs, dispatched events, and Livewire v4 action
-  spans in one stream; pick a row to read it in full. See
+- **Timeline** — commits, morphs, dispatched events, and Livewire v4 actions
+  in one stream; pick a row to read it in full. See
   [Timeline](timeline.md) for the differences between v3 and v4.
 - **Requests** — Livewire HTTP requests, payload and response sizes, captured
   data, and per-request state changes. See [Requests](requests.md).
