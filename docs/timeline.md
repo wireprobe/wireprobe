@@ -178,32 +178,24 @@ you the stream restarted.
 
 ## The details of a row
 
-A row keeps to one line, so a call's params or an event's payload is cut where
-the line ends. Pick a row and its **Details** open with the rest:
+A row keeps to one line, so long params or a long payload are cut where the
+line ends. Click a row, or move to it with `↑` / `↓`, and its **Details** open
+with the rest. `Esc` or the ✕ closes them.
 
-- **Any row can be picked** — a commit, a call or a dispatched event nested
-  under it, a morph, a DOM CustomEvent, a lifecycle event. Click it, or move
-  through the stream with `↑` / `↓`; `Esc` or the ✕ closes the details.
-- **The value, whole.** A call's params and an event's payload are shown as a
-  tree you can open level by level. **Mask values** masks them here exactly as
-  it does in the row.
-- **The facts** the row had no room for: the component, the full commit or
-  action identifier, a DOM event's target, an error in full.
-- **A commit lists what it carried** — its calls and the events its response
-  dispatched — and each of those opens its own details; a call or an event
-  leads back to its commit.
-- **Links out**: **Open request →** where Livewire linked the commit to a
-  request, **Open in Events →** for an event that is still listed there (the
-  place to dispatch it again), and **Open in Components →** while the
-  component is on the page.
+The details show:
 
-Nothing is open until you pick a row, so the stream has the whole width by
-default. The details sit beside the stream in a wide panel and under it in a
-narrow one; in a panel that is both narrow and short they take the stream's
-place, with a back button.
+- **The full value**: a call's params or an event's payload, as a tree you
+  open level by level. **Mask values** applies here as it does in the row.
+- **What the row had no room for**: the component, the full commit or action
+  identifier, a DOM event's target, an error in full.
+- **For a commit, what it carried**: its calls and the events its response
+  dispatched. Each opens its own details and leads back to the commit.
+- **Links to the other tabs**: **Open request →**, **Open in Events →** and
+  **Open in Components →**, each shown when it has somewhere to lead.
 
-Another tab can open them for you: **Show in Timeline →** on an event selects
-the commit that dispatched it.
+The details sit beside the stream in a wide panel and under it in a narrow
+one. **Show in Timeline →** on an event, in another tab, opens them on the
+commit that dispatched it.
 
 ## Opening the request behind a commit
 
