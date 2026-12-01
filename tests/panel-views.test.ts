@@ -1298,7 +1298,7 @@ describe('Diagnostics — the Extension section\'s links', () => {
     const view = await render(DiagnosticsView, () => {});
     const section = view.target.querySelector('[data-wp-extension-links]')!.closest('section')!;
     expect(section.querySelector('h3')!.textContent).toBe('Extension');
-    expect(section.textContent).toContain('this extension build');
+    expect(section.textContent).toContain('build target');
     view.unmount();
   });
 });

@@ -210,7 +210,7 @@ export function companionDiagnostics(
     {
       label: 'status',
       value: observed ? 'observed on this page' : 'not observed on this page',
-      note: observed ? null : 'no companion payload has arrived in this document',
+      note: null,
     },
   ];
   const verdict = contractVerdict(state);

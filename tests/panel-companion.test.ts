@@ -107,7 +107,10 @@ describe('Diagnostics — Extension and Companion groups', () => {
     expect(text).toContain('Extension');
     expect(text).toContain('build target');
     expect(text).toContain('companion contract');
-    expect(text).toContain('payload versions this build reads');
+    // A row states its fact and does not restate its section's heading.
+    for (const gone of ['this extension build', 'payload versions this build reads', 'no companion payload has arrived']) {
+      expect(text).not.toContain(gone);
+    }
     view.unmount();
   });
 

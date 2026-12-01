@@ -195,13 +195,10 @@ const coverageRows = computed(() =>
  * and never compared with each other.
  */
 const extensionRows = computed(() => [
-  { label: 'version', value: extensionVersion() ?? 'unknown', note: 'this extension build' },
+  { label: 'version', value: extensionVersion() ?? 'unknown', note: null },
   { label: 'build target', value: BUILD_TARGET, note: null },
-  {
-    label: 'companion contract',
-    value: ACCEPTED_CONTRACTS,
-    note: 'payload versions this build reads',
-  },
+  // The payload versions this build reads.
+  { label: 'companion contract', value: ACCEPTED_CONTRACTS, note: null },
 ]);
 
 /**

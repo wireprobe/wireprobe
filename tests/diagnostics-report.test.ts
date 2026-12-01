@@ -16,7 +16,7 @@ const input = (over: Partial<DiagnosticsReportInput> = {}): DiagnosticsReportInp
     { label: 'Livewire release', value: '4.4.9', note: 'reported by the companion' },
   ],
   extension: [
-    { label: 'version', value: '1.0.0', note: 'this extension build' },
+    { label: 'version', value: '1.0.0', note: null },
     { label: 'build target', value: 'chrome', note: null },
   ],
   companion: [{ label: 'status', value: 'observed on this page', note: null }],
@@ -90,28 +90,18 @@ describe('diagnosticsReport — the tab as text for a bug report', () => {
     expect(report).not.toContain('nothing reported');
   });
 
-  it('drops the three notes that only repeat their section heading, and keeps the rest', () => {
+  it('writes a row as the tab shows it: a note in parentheses, or the value alone', () => {
     const report = diagnosticsReport(
       input({
-        extension: [
-          { label: 'version', value: '1.0.0', note: 'this extension build' },
-          { label: 'companion contract', value: '1', note: 'payload versions this build reads' },
-        ],
         companion: [
-          { label: 'status', value: 'not observed on this page', note: 'no companion payload has arrived in this document' },
+          { label: 'status', value: 'not observed on this page', note: null },
           { label: 'package version', value: '1.0.0', note: 'as the companion reported it' },
         ],
       }),
     );
-    expect(report).toContain('- version: 1.0.0\n');
-    expect(report).toContain('- companion contract: 1\n');
     expect(report).toContain('- status: not observed on this page\n');
-    for (const dropped of ['this extension build', 'payload versions this build reads', 'no companion payload has arrived']) {
-      expect(report).not.toContain(dropped);
-    }
-    // A note that carries information stays.
     expect(report).toContain('- package version: 1.0.0 (as the companion reported it)');
-    expect(report).toContain('- Livewire release: 4.4.9 (reported by the companion)');
+    expect(report).toContain('- version: 1.0.0\n');
   });
 
   it('says so when the log is empty', () => {

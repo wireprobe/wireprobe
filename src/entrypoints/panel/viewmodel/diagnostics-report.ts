@@ -12,12 +12,6 @@
  *
  * The connection log keeps its times and its events without them. A reporter
  * who wants a path in the report can type it.
- *
- * Three notes the tab shows beside a value are also left out, because under a
- * section heading they only repeat it: "this extension build", "payload
- * versions this build reads" and "no companion payload has arrived in this
- * document". Every other note is kept: it is the part a reader needs, such as
- * how a release was identified.
  */
 
 export interface ReportRow {
@@ -50,9 +44,6 @@ export interface DiagnosticsReportInput {
 
 /** Session rows that stay out of a report. */
 const WITHHELD_SESSION_ROWS: ReadonlySet<string> = new Set(['session id']);
-/** Rows written without their note: under its heading the note says nothing new. */
-const BARE_EXTENSION_ROWS: ReadonlySet<string> = new Set(['version', 'companion contract']);
-const BARE_COMPANION_ROWS: ReadonlySet<string> = new Set(['status']);
 
 /**
  * The browser and its version, from the user agent string the browser gives
@@ -74,19 +65,17 @@ export function browserFromUserAgent(userAgent: string | undefined): string {
 
 const line = (row: ReportRow): string =>
   `- ${row.label}: ${row.value}${row.note ? ` (${row.note})` : ''}`;
-const lines = (rows: readonly ReportRow[], bare: ReadonlySet<string>): string[] =>
-  rows.map((row) => line(bare.has(row.label) ? { label: row.label, value: row.value } : row));
 
 const section = (title: string, lines: readonly string[]): string => `**${title}**\n${lines.join('\n')}`;
 
 export function diagnosticsReport(input: DiagnosticsReportInput): string {
-  const extension = [...lines(input.extension, BARE_EXTENSION_ROWS), `- browser: ${input.browser}`];
+  const extension = [...input.extension.map(line), `- browser: ${input.browser}`];
   const session = [
     `- connection: ${input.connection}`,
     ...input.session.filter((row) => !WITHHELD_SESSION_ROWS.has(row.label)).map(line),
   ];
   const companion = [
-    ...lines(input.companion, BARE_COMPANION_ROWS),
+    ...input.companion.map(line),
     ...input.companionNotes.map((note) => `- note: ${note.code} (${note.reason})`),
   ];
   const coverage =
