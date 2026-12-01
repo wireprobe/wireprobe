@@ -1357,3 +1357,49 @@ describe('Diagnostics — the theme choice', () => {
     view.unmount();
   });
 });
+
+describe('Diagnostics — Copy for a bug report', () => {
+  const copyButton = (target: HTMLElement) => target.querySelector<HTMLButtonElement>('[data-wp-copy-report]')!;
+
+  it('sits with the links of the Extension section, beside Report an issue', async () => {
+    const view = await render(DiagnosticsView, () => {});
+    const button = copyButton(view.target);
+    expect(button.textContent).toContain('Copy for a bug report');
+    expect(button.closest('[data-wp-extension-links]')).not.toBeNull();
+    expect(button.closest('section')!.querySelector('h3')!.textContent).toBe('Extension');
+    view.unmount();
+  });
+
+  it('copies the tab as text, without the session id, the site or any page path', async () => {
+    const written: string[] = [];
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0',
+      clipboard: { writeText: (text: string) => (written.push(text), Promise.resolve()) },
+    });
+    const view = await render(DiagnosticsView, () => {
+      useMirrorStore().setAnnounce({ sessionId: 'f00dfacef00dfacef00dfacef00dface', livewireVersion: 4 });
+      const connection = useConnectionStore();
+      connection.startOver('https://intranet.example', '/members?id=7');
+      connection.logSessionReplaced('/invoices/42');
+    });
+    // The tab itself shows all three.
+    expect(view.text()).toContain('f00dfacef00dfacef00dfacef00dface');
+    expect(view.text()).toContain('intranet.example');
+    expect(view.text()).toContain('/invoices/42');
+
+    copyButton(view.target).click();
+    await nextTick();
+    await Promise.resolve();
+    expect(written).toHaveLength(1);
+    const report = written[0]!;
+    expect(report).toContain('### Wireprobe diagnostics');
+    expect(report).toContain('- browser: Firefox 128.0');
+    expect(report).toContain('- Livewire version: v4');
+    expect(report).toContain('site changed — the log starts over');
+    for (const withheld of ['f00dfacef00dfacef00dfacef00dface', 'session id', 'intranet.example', '/members', '/invoices']) {
+      expect(report).not.toContain(withheld);
+    }
+    view.unmount();
+    vi.unstubAllGlobals();
+  });
+});

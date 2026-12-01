@@ -42,6 +42,7 @@ import {
   companionLivewireRelease,
 } from '../viewmodel/companion';
 import { EXTENSION_LINKS } from '../docs';
+import { browserFromUserAgent, diagnosticsReport } from '../viewmodel/diagnostics-report';
 import { BUILD_TARGET, extensionVersion } from '../extension-info';
 
 const connection = useConnectionStore();
@@ -310,6 +311,25 @@ const rows = computed(() => [
     copy: null,
   },
 ]);
+
+/**
+ * The tab as text for a bug report (see `diagnostics-report.ts`): the same
+ * rows, without the session id, the site, or any page path. Only `ts`, `text`
+ * and `sync` of a log entry are handed over, so a path cannot reach it.
+ */
+const report = computed(() =>
+  diagnosticsReport({
+    browser: browserFromUserAgent(globalThis.navigator?.userAgent),
+    connection: connection.status,
+    session: rows.value,
+    extension: extensionRows.value,
+    companion: companionRows.value,
+    companionNotes: companionNotes.value,
+    coverage: coverageRows.value,
+    log: logEntries.value.map(({ ts, text, sync }) => ({ ts, text, ...(sync === undefined ? {} : { sync }) })),
+    time: absoluteTime,
+  }),
+);
 </script>
 
 <template>
@@ -363,6 +383,14 @@ const rows = computed(() => [
             class="wp-focus rounded-badge text-text-link hover:underline"
             >{{ link.label }}</a
           >
+          <!-- Beside "Report an issue": what to paste there. -->
+          <CopyButton
+            :value="report"
+            label="Copy these diagnostics as text, without the session id, the site or page paths"
+            text="Copy for a bug report"
+            class="-ml-1"
+            data-wp-copy-report
+          />
         </p>
       </section>
 
