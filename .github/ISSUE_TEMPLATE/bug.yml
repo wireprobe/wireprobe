@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Most of what this form asks for is read from the panel's **Diagnostics** tab; see [Troubleshooting → Reporting bugs](https://github.com/wireprobe/wireprobe/blob/main/docs/troubleshooting.md#reporting-bugs).
+        The panel's **Diagnostics** tab has a **Copy for a bug report** button for the last field; see [Troubleshooting → Reporting bugs](https://github.com/wireprobe/wireprobe/blob/main/docs/troubleshooting.md#reporting-bugs).
 
         Please do not paste data from a real application. A security problem is reported privately, not here: see [SECURITY.md](https://github.com/wireprobe/wireprobe/blob/main/SECURITY.md).
   - type: textarea
@@ -22,48 +22,11 @@ body:
       description: The shortest way to see it. A public repository or a small component that shows it helps most.
     validations:
       required: false
-  - type: input
-    id: browser
-    attributes:
-      label: Browser and version
-      placeholder: Chrome 131, Firefox 128 ESR, Edge 131
-    validations:
-      required: true
-  - type: input
-    id: extension-version
-    attributes:
-      label: Extension version
-      description: Diagnostics → Extension → version.
-    validations:
-      required: true
-  - type: input
-    id: livewire-release
-    attributes:
-      label: Livewire release
-      description: Diagnostics → Session → Livewire release, with the line that says how it was identified.
-      placeholder: 4.4.9, identified from the bundle it loaded
-    validations:
-      required: true
-  - type: input
-    id: companion-version
-    attributes:
-      label: Companion package version
-      description: Diagnostics → Companion → package version. Leave empty if the package is not installed.
-    validations:
-      required: false
-  - type: input
-    id: status-bar
-    attributes:
-      label: Status bar
-      description: The text at the bottom of the panel.
-      placeholder: Connected · 2 components · 4 requests
-    validations:
-      required: true
   - type: textarea
-    id: connection-log
+    id: diagnostics
     attributes:
-      label: Connection log
-      description: Diagnostics → Connection log, copied as text.
-      render: text
+      label: Diagnostics
+      description: In the panel, open Diagnostics and press "Copy for a bug report", under Extension, then paste here. It holds the versions, the browser and the connection log, and leaves out the session id, the site and page paths.
+      placeholder: "### Wireprobe diagnostics"
     validations:
-      required: false
+      required: true

@@ -195,17 +195,12 @@ the panel links there from **Diagnostics**, under Extension. A security
 problem is reported privately instead, as
 [SECURITY.md](../SECURITY.md) describes.
 
-Please include your browser and its version, what the status bar showed,
-and three things from **Diagnostics**, which is where to read them:
-
-- the **extension's version**, under Extension;
-- the **Livewire release**, under Session, with the line that says how it
-  was identified;
-- the companion's **package version**, under Companion, if the package is
-  installed.
-
-Add the contents of the **connection log**. See
-[Diagnostics](diagnostics.md) for what each row means.
+Say what you did, what you expected and what the panel showed. Then open
+**Diagnostics**, press **Copy for a bug report** under Extension, and paste
+the result into the report. It holds the versions, your browser and the
+connection log. It leaves out the session id, the site and the paths of the
+pages you visited, so it is safe to paste in public; add a path yourself if
+it matters. See [Diagnostics](diagnostics.md) for what each row means.
 
 Wireprobe never writes errors to your page's console — if you see one
 mentioning Wireprobe, that alone is a bug worth reporting.

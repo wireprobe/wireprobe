@@ -7,7 +7,8 @@ situation: which page it is connected to, which Livewire and Alpine it
 found, what this build of the extension can read, whether the optional
 companion package has been heard from, and what happened to the connection.
 
-It is also the page to copy from when you report a bug.
+It is also the page to copy from when you report a bug: **Copy for a bug
+report**, under [Extension](#extension), puts it on the clipboard as text.
 
 Wireprobe states only what it observed. Where it cannot know something, the
 row says so instead of guessing, and that is why several rows below read
@@ -57,6 +58,10 @@ account.
 Under the rows are three links: **Documentation**, **Report an issue** and
 **Privacy**. They open in a browser tab when you click them. The panel
 itself requests nothing.
+
+Beside them, **Copy for a bug report** copies this tab as text, ready to
+paste into an issue. The session id, the site's name and the paths of visited
+pages are left out of the copy.
 
 ## Companion
 
@@ -131,13 +136,13 @@ names the site. That is the one place the panel names a site's origin.
 
 ## For a bug report
 
-Three versions and one log make most reports answerable:
+Press **Copy for a bug report**, under [Extension](#extension), and paste the
+result into the report. It carries what makes most reports answerable:
 
-- the **extension's version** and **build target**, under Extension;
-- the **Livewire release**, under Session, with the line that says how it
-  was identified;
-- the companion's **package version** and **contract**, under Companion, if
-  the report involves the Server tab;
-- the **connection log**.
+- the **extension's version**, its **build target** and your browser;
+- the **Livewire release**, with the line that says how it was identified;
+- the companion's **package version** and **contract**, if the package is
+  installed;
+- **runtime coverage** and the **connection log**.
 
 See [Reporting bugs](troubleshooting.md#reporting-bugs).
