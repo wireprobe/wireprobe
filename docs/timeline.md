@@ -58,10 +58,11 @@ The same rule governs the Events and Requests tabs — see
 Livewire v3 exposes commit-level lifecycle hooks, so its Timeline contains
 commit, morph, navigation, and dispatched-event information.
 
-Individual method calls are not shown as action sub-rows on v3. For example,
-calling `increment()` produces a commit row, but the Timeline cannot reliably
-name or time `increment()` separately from that commit. This is an expected
-difference in the public APIs exposed by Livewire v3, not missing activity.
+On Livewire v3 the Timeline shows the commit, but not the method calls inside
+it. Calling `increment()` produces a commit row; there is no separate row that
+names or times `increment()`. Livewire v3's public hooks report the commit as
+a whole. The method and its parameters are in the **Requests** tab, under
+**Calls**.
 
 ```text
 success  Counter  commit a1b2c3  42.0 ms
@@ -124,10 +125,11 @@ Wireprobe observes only CustomEvent names declared by `x-on:`, `@`, or `wire:`
 attributes in the component subtree. Native browser events such as `click`,
 `input`, and `scroll` are omitted from the Timeline.
 
-A DOM CustomEvent followed by a commit may be useful debugging context, but
-their adjacency does not prove that the event caused the commit. Server-driven
-Livewire dispatches remain attached to their commit and are not merged with
-DOM CustomEvent rows.
+A DOM CustomEvent just before a commit can be a useful clue, but it does not
+prove the event caused the commit: Wireprobe sees both happen, not what links
+them. An event the server dispatched is different. It arrives in a commit's
+response, so it is shown under that commit, and it is never merged with a DOM
+CustomEvent of the same name.
 
 ## Replay and incomplete rows
 
