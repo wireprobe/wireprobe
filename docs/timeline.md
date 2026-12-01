@@ -135,7 +135,7 @@ CustomEvent of the same name.
 
 Wireprobe keeps a bounded in-memory history, so recent activity can be replayed
 when you open the panel after interacting with the page. Older events are
-removed as the history reaches its count or byte limits.
+removed as the history reaches [its limits](diagnostics.md#session).
 
 Span endpoints can be removed independently:
 
@@ -154,7 +154,7 @@ Check the detected Livewire version in the panel header:
 - On Livewire v3, action-level rows are unavailable by design; use the commit
   and Requests views.
 - On Livewire v4, a state-only update may create a commit with no method action.
-- Very old activity may have left the bounded replay history.
+- Very old activity may have left the replay history, which has [limits](diagnostics.md#session).
 - A cancellation that occurred before Wireprobe could observe the action is
   not reconstructed or guessed.
 

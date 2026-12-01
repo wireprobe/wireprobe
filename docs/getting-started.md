@@ -68,7 +68,8 @@ theme yourself, use **theme** under
 [Diagnostics → Extension](diagnostics.md#extension).
 
 Events that fired *before* you opened the panel are not lost: Wireprobe
-buffers the most recent activity and replays it when the panel connects.
+buffers the most recent activity ([how much](diagnostics.md#session)) and replays it when the
+panel connects.
 
 Reloading the page while the panel is open is fine — Wireprobe reconnects
 and re-synchronizes automatically.
@@ -88,7 +89,7 @@ survives it:
   components are gone from the tree because they are gone from the page.
 - History therefore accumulates as you move around the app. That is the
   point — it is what lets you look at what happened *before* the navigation.
-  Press **Clear** when you want a fresh slate; the buffer is bounded in any
+  Press **Clear** when you want a fresh slate; the buffer is [bounded](diagnostics.md#session) in any
   case, and drops the oldest activity first.
 
 **A full page load** — a plain link, a form post, or a redirect without

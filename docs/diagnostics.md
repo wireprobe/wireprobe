@@ -23,7 +23,7 @@ row says so instead of guessing, and that is why several rows below read
 | **Alpine version** | The version Alpine itself reports |
 | **components** | How many Livewire components the panel has registered |
 | **page scan** | The `wire:id` roots on the page against the components registered, as *11 / 11*. A difference means a component was missed; see [A component I expected is missing](troubleshooting.md#a-component-i-expected-is-missing) |
-| **buffered events** and **buffered size** | How much activity the panel is holding. The buffer is bounded and drops the oldest first |
+| **buffered events** and **buffered size** | How much activity the panel is holding. The history keeps the most recent 500 events, or about 4 MB of them, whichever comes first, and drops the oldest first |
 | **panel preferences** | *saved in this browser*, or *in memory only* when the browser does not let the panel keep them; then split positions, filters and the theme reset each time the panel opens |
 
 ### The Livewire release
