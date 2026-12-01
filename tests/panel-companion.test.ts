@@ -124,6 +124,8 @@ describe('Diagnostics — Extension and Companion groups', () => {
     expect(text).toContain('observed on this page');
     expect(text).toContain('12:34:56');
     expect(text).toContain('1.0.0');
+    // The package version stands alone: under "Companion" its source needs no note.
+    expect(text).not.toContain('as the companion reported it');
     expect(text).toContain('accepted');
     expect(text).toContain('v1');
     expect(text).toContain('local');

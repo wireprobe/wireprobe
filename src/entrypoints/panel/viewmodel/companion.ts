@@ -220,7 +220,7 @@ export function companionDiagnostics(
     rows.push({ label: 'last payload', value: format.time(state.lastSeenTs), note: null });
   }
   if (state.companion !== undefined) {
-    rows.push({ label: 'package version', value: state.companion, note: 'as the companion reported it' });
+    rows.push({ label: 'package version', value: state.companion, note: null });
   }
   if (state.app?.env !== undefined) {
     rows.push({

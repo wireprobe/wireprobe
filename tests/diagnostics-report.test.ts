@@ -95,12 +95,12 @@ describe('diagnosticsReport — the tab as text for a bug report', () => {
       input({
         companion: [
           { label: 'status', value: 'not observed on this page', note: null },
-          { label: 'package version', value: '1.0.0', note: 'as the companion reported it' },
+          { label: 'environment', value: 'local', note: 'app.debug on' },
         ],
       }),
     );
     expect(report).toContain('- status: not observed on this page\n');
-    expect(report).toContain('- package version: 1.0.0 (as the companion reported it)');
+    expect(report).toContain('- environment: local (app.debug on)');
     expect(report).toContain('- version: 1.0.0\n');
   });
 

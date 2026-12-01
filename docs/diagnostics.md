@@ -84,7 +84,7 @@ Once data has been observed, the section adds:
 |---|---|
 | **contract** | The payload's version, with *accepted*. If this build cannot read it, the row says *payload version 2 is not supported by this extension — update the extension* |
 | **last payload** | When the newest one arrived |
-| **package version** | *as the companion reported it*. Displayed only; nothing is decided from it |
+| **package version** | The package's version, as the server reported it. Displayed only; nothing is decided from it |
 | **environment** | The application's environment, and whether `app.debug` is on. Outside `local` a warning line sits above the section |
 | **Laravel version**, **PHP version** | As the server reported them |
 | **phases seen** | `boot` is a page load, `update` is a Livewire request |
