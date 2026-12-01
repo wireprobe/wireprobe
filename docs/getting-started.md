@@ -132,16 +132,14 @@ tooltip names where it leads.
 
 ## Next steps
 
-- Use [**Components**](components.md) to inspect or edit a component's
-  current state, and to read the Alpine scopes inside it.
-- Use [**Events**](events.md) to see what fired, from where, and to re-fire
-  it.
-- Use **Timeline** to follow component lifecycle and action status, and pick
+- Use [**Components**](components.md) to inspect or edit a component's current state, and to
+  read the Alpine scopes inside it.
+- Use [**Events**](events.md) to see what fired, from where, and to re-fire it.
+- Use [**Timeline**](timeline.md) to follow component lifecycle and action status, and pick
   a row when its params or payload are cut short.
-- Use **Requests** when you need wire-level payloads, sizes, or state diffs.
-- Use **Server**, with the [companion package](companion.md), for queries,
-  lifecycle timings and effects.
-- Use **Diagnostics** when the panel itself is the question, and for a bug
+- Use [**Requests**](requests.md) when you need wire-level payloads, sizes, or state diffs.
+- Use [**Server**](server.md), with the [companion package](companion.md), for queries, lifecycle timings and
+  effects.
+- Use [**Diagnostics**](diagnostics.md) when the panel itself is the question, and for a bug
   report.
-- The lists can be driven from the keyboard: see
-  [Keyboard navigation](keyboard.md).
+- The lists can be driven from the keyboard: see [Keyboard navigation](keyboard.md).

@@ -37,9 +37,9 @@ parameters, separately from the commit status.
 
 ### Morphs
 
-A `morph` row shows the component and the observed morph-phase duration. It is
-kept separate from commit rows because Wireprobe does not infer a commit
-relationship from nearby timestamps.
+A `morph` row shows the component and how long the morph took. Livewire
+reports which component was morphed but not which commit caused it, so a morph
+is its own row and is not attached to a commit.
 
 ### Navigation
 

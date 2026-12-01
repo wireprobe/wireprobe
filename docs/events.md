@@ -24,7 +24,8 @@ Select an event and its detail opens on the component it belongs to:
 
 Under the heading are the links described in [Moving between tabs](getting-started.md#moving-between-tabs),
 then the payload. The listeners that reacted to an event are not shown:
-Livewire keeps no record that would let Wireprobe pair them honestly.
+Livewire does not record which listeners ran for a dispatch, and matching
+them by name would be a guess.
 
 ## Re-firing an event
 
@@ -32,10 +33,10 @@ Select a row in **Events** and choose **Dispatch again**, under the payload.
 Wireprobe re-fires it through Livewire's own dispatch API, using the payload
 it captured.
 
-The button is disabled — with the reason shown — when re-firing would be
-dishonest: a payload that was truncated at capture time, an event aimed at a
-specific element, or a lifecycle event that only Livewire and Alpine
-themselves may fire.
+The button is disabled, with the reason shown, when the event cannot be
+re-fired as it was: its payload was cut when it was captured, it was aimed at
+a specific element, or it is a lifecycle event, which only Livewire and Alpine
+fire.
 
 Like every other command, the panel reports what it actually knows:
 **dispatched**, **failed**, or **unconfirmed**. Whatever the server does in
