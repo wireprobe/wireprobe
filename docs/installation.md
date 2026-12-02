@@ -12,20 +12,25 @@ Wireprobe is a browser DevTools extension for [Laravel Livewire](https://livewir
 Wireprobe works with Livewire **v3 and v4** applications. Livewire v2 and
 older are detected but not supported.
 
-### Which Livewire releases
+### Livewire release support
 
-Every 3.x and 4.x release, on a best-effort basis — including ones published
-after the version of Wireprobe you installed.
+Wireprobe works with every Livewire 3.x and 4.x release, including ones
+published after the version of Wireprobe you installed.
 
-That is a deliberate choice rather than a boast. Livewire publishes no version
-number to the browser. Wireprobe can usually work the release out from the
-bundle your app loaded ([below](#the-release-diagnostics-shows)), but not always: not for a release published
-after your copy of Wireprobe, and not when your app bundles Livewire through
-its own build step. A "requires Livewire ≥ X" gate would refuse to help exactly
-those apps. So nothing is decided from the version. Wireprobe runs, and where
-the runtime in the page does not provide something it needs, the feature is
-missing rather than broken — and **Diagnostics says which**, under
-*Runtime coverage*.
+It keeps no list of supported releases, because it cannot always tell which
+one your app runs. Livewire does not tell the browser its version. Wireprobe
+can usually recognise the release from the file your app loaded ([below](#the-release-diagnostics-shows)),
+but not a release newer than your copy of Wireprobe, and not when your app
+bundles Livewire through its own build step.
+
+With the optional [companion package](companion.md) installed, Wireprobe does know the release
+for certain: the server reports the one it runs, including a release newer
+than your copy of Wireprobe.
+
+Either way, Wireprobe decides nothing from the version. It checks what the
+Livewire in the page offers. If something a feature needs is not there, that
+feature is missing and the rest of the panel works. **Diagnostics** lists
+what is missing, under *Runtime coverage*.
 
 Two known cases, both on older Livewire 3:
 
@@ -44,7 +49,7 @@ app already loaded — the byte length of the bundle, and the `?id=` value on it
 script URL — both of which the browser recorded when it fetched the page.
 Wireprobe makes no request of its own to work this out.
 
-Three answers are possible, and it will not give a fourth:
+Three answers are possible:
 
 - **an exact release**, for example `4.4.2`;
 - **a range**, for example `3.7.5–3.7.9` — those releases ship a byte-identical
@@ -56,6 +61,9 @@ Three answers are possible, and it will not give a fourth:
   served from another origin, or simply when the release is newer than the
   version of Wireprobe you installed. It is not a defect, and Wireprobe will
   not guess a nearby release instead.
+
+With the [companion package](companion.md) installed, the row shows the release the server
+runs instead, marked *reported by the companion*.
 
 ## From the browser stores
 
