@@ -262,6 +262,10 @@ describe('the floors docs/installation.md states', () => {
       .slice(0, installation.indexOf('## From the browser stores'))
       .replace(/"[^"]*"/g, '');
     expect(requirements).not.toMatch(/requires Livewire\s*[≥>]/i);
-    expect(requirements).toContain('best-effort');
+    // What it says in place of a minimum: a release that lacks something
+    // costs one feature, never the panel.
+    expect(requirements.replace(/\s+/g, ' ')).toContain(
+      'that feature is missing and the rest of the panel works',
+    );
   });
 });
