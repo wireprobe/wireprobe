@@ -332,9 +332,11 @@ function callMethod(): void {
           class="border-t border-border-subtle px-4 py-2"
         >
           <p class="text-small leading-[1.45] text-text-secondary">
-            One row per <span class="font-mono">wire:id</span> root — the marker Livewire
-            renders for each of its own components. Blade and Alpine-only markup has none,
-            component libraries built on Blade included, so it never appears here.
+            Livewire puts a <span class="font-mono">wire:id</span> attribute on the outer
+            element of each of its components, and this list has one row for each. Blade
+            components, including libraries built on them such as Flux, and elements that
+            only use Alpine have no <span class="font-mono">wire:id</span>, so they are not
+            listed.
           </p>
           <p
             v-if="unregisteredRoots > 0"

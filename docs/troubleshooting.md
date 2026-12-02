@@ -24,8 +24,8 @@ Usual causes:
   common one during development, and the one **Retry** cannot fix.
 
 For the first two: make sure a normal web page is loaded, then click
-**Retry** in the panel (navigating the tab also resets this state
-automatically).
+**Retry**, which appears in the panel's top bar beside that message
+(navigating the tab also resets this state automatically).
 
 ### After reloading the extension
 
@@ -53,10 +53,11 @@ more than a few seconds on a normal page, reload the tab.
 
 ## A component I expected is missing
 
-Wireprobe lists one component per `wire:id` root — the marker Livewire
-renders for each of its own components. The **Page scan** line, directly
-under the component count, reports how many roots the page actually had, so a
-short list tells you whether anything was missed:
+Livewire puts a `wire:id` attribute on the outer element of each of its
+components, and Wireprobe lists one row for each. The **Page scan** line,
+directly under the component count, reports how many of those elements the
+page has (it calls them `wire:id` roots), so a short list tells you whether
+anything was missed:
 
 - `Page scan: 2 wire:id roots · all registered` — the list is the whole page.
 - `Page scan: 3 wire:id roots · 1 not registered` — Wireprobe missed one.
