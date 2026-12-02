@@ -1,5 +1,5 @@
 <p>
-  <img src="docs/images/wireprobe-lockup-any.svg" alt="Wireprobe" height="44">
+  <img src="docs/images/wireprobe-lockup-any.svg" alt="Wireprobe" height="66">
 </p>
 
 Browser DevTools extension for Laravel Livewire (v3 + v4): a component tree
