@@ -122,7 +122,8 @@ see from a console, and it lists them:
   your own machine. Pages without a listed user signed in, the login page
   first, then carry nothing.
 - **The configuration is cached.** After changing `WIREPROBE_ENABLED`, run
-  `php artisan config:clear`.
+  `php artisan config:clear`, or `php artisan config:cache` to rebuild the
+  cache with the new value.
 - **The response may be stored by a shared cache.** A page sent with
   `Cache-Control: public` or `s-maxage` never carries the data.
 - **The response is not an HTML page or a Livewire update.**
@@ -178,15 +179,6 @@ provides everything it reads. Where one does not, the feature is absent rather
 than broken, and that section names it — for example *morph durations: this
 runtime does not report when a morph completes*, which is what you see on
 Livewire below 3.5.11.
-
-Two things that section deliberately does **not** do. It never tells you to
-upgrade: it reports what was observed in the page, and the Livewire release is
-not always identified. And it never claims a value on screen is out of
-date: a change the panel never observed is one it cannot know it missed, so a
-"possibly stale" warning would be a guess wearing the clothes of a fact.
-
-An empty section means nothing has been observed to be missing. That is not the
-same as a promise that everything works — only that nothing has shown otherwise.
 
 ## Reporting bugs
 
