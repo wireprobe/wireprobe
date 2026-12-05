@@ -55,13 +55,13 @@ composer require --dev wireprobe/companion
 
 In the `local` environment that is all: reload your Livewire app with the
 panel open and the Server tab fills in. Anywhere else the package stays off
-until you enable it and define who may see its data. The package's README
-covers both:
+until you enable it and define who may see its data. The package's
+documentation covers both:
 
 - [Install](https://github.com/wireprobe/companion#install)
 - [Enabling it](https://github.com/wireprobe/companion#enabling-it)
-- [The gate](https://github.com/wireprobe/companion#the-gate)
-- [Troubleshooting](https://github.com/wireprobe/companion#troubleshooting)
+- [The gate](https://github.com/wireprobe/companion/blob/main/docs/gate.md)
+- [Troubleshooting](https://github.com/wireprobe/companion/blob/main/docs/troubleshooting.md)
 
 If the tab stays empty after installing, see
 [Installed, but the Server tab stays empty](troubleshooting.md#installed-but-the-server-tab-stays-empty).
@@ -72,9 +72,9 @@ The companion is the only part of Wireprobe that transmits data. It sends
 what it measured from your server back to the browser, inside the full-page
 response or the Livewire update response your application was already sending,
 and the extension reads it from there. [Privacy](privacy.md#the-companion)
-says what that means for this extension's promises, and the package's README
-says
-[what is sent and what is not](https://github.com/wireprobe/companion#what-is-sent-and-what-is-not).
+says what that means for this extension's promises, and the package's
+documentation says
+[what is sent and what is not](https://github.com/wireprobe/companion/blob/main/docs/what-is-sent.md).
 
 When the data comes from an environment that is not `local`, the panel says
 so on every view that shows it: a line across the top with the environment's

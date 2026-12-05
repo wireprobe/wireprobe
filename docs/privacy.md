@@ -103,6 +103,6 @@ payload contract, ignores what does not match, and reads nothing larger
 than 128 KB. The panel tells you when the data came from an environment
 that is not `local`.
 
-The package's README has the full account, and it is the place to read
-before enabling it anywhere but your own machine:
-[What is sent, and what is not](https://github.com/wireprobe/companion#what-is-sent-and-what-is-not).
+The package's documentation has the full account, and it is the place to
+read before enabling it anywhere but your own machine:
+[What is sent, and what is not](https://github.com/wireprobe/companion/blob/main/docs/what-is-sent.md).

@@ -133,8 +133,8 @@ If the data is in the response and the tab is still empty, check
 extension* means the package is newer than the extension; update the
 extension. *not read* means a payload was larger than the extension reads.
 
-The package's README covers each of these in full:
-[Troubleshooting](https://github.com/wireprobe/companion#troubleshooting).
+The package's documentation covers each of these in full:
+[Troubleshooting](https://github.com/wireprobe/companion/blob/main/docs/troubleshooting.md).
 
 ## Events seem missing after a reload
 
