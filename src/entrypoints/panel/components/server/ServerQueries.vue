@@ -254,7 +254,7 @@ function sortLabel(value: string): void {
     data-wp-queries
     @keydown="onKeydown"
   >
-    <!-- Header: what the block is, its totals, and its one grouping rule. -->
+    <!-- Header: what the block is and its totals. -->
     <div
       class="flex h-6.5 shrink-0 items-center gap-2 border-b border-border-subtle px-4 whitespace-nowrap"
     >
@@ -263,9 +263,6 @@ function sortLabel(value: string): void {
         context === 'request' ? 'Queries · server' : 'Queries'
       }}</span>
       <span v-if="headerMeta" class="text-micro tabular-nums text-text-muted">{{ headerMeta }}</span>
-      <span v-if="!narrow && !unavailable" class="wp-truncate text-micro text-text-muted"
-        >· grouped by SQL text with quoted strings blanked</span
-      >
       <MaskTag v-if="masked && !unavailable" />
       <span class="ml-auto flex shrink-0 items-center gap-2">
         <span v-if="!narrow" class="text-small text-text-muted">Sort</span>
@@ -280,12 +277,6 @@ function sortLabel(value: string): void {
           @update:model-value="sortLabel"
         />
       </span>
-    </div>
-    <div
-      v-if="narrow && !unavailable"
-      class="flex min-h-5.5 items-center border-b border-border-subtle px-4 text-micro text-text-muted"
-    >
-      grouped by SQL text with quoted strings blanked
     </div>
 
     <!-- The collector disabled itself: a calm statement, not an error. -->

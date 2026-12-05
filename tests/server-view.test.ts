@@ -121,7 +121,6 @@ describe('Server tab — the detail', () => {
     expect(text).toContain('Across components');
     expect(text).toContain('N+1 suspected across 7 components');
     expect(text).toContain('Repeated across 7 components');
-    expect(text).toContain('grouped by SQL text with quoted strings blanked');
     expect(view.target.querySelector('[data-wp-performance]')).toBeNull();
     expect(view.target.querySelector('[data-wp-query-details]')).toBeNull();
 
