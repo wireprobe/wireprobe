@@ -1,6 +1,6 @@
 {
   "name": "wireprobe",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Wireprobe \u2014 Livewire DevTools browser extension",
   "private": true,
   "type": "module",
