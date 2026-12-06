@@ -42,6 +42,18 @@ open-source Laravel package that adds what a browser cannot see: the database
 queries, lifecycle timings and effects behind each response. Without it the
 Server tab stays empty and everything else works the same.
 
+## Building from source
+
+You need Node.js 20.19 or newer and pnpm 9 (`npm install -g pnpm@9`).
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build
+```
+
+The builds are written to `.output/chrome-mv3` and `.output/firefox-mv3`.
+[Installation](docs/installation.md#from-source) says how to load one.
+
 ## Contributing
 
 Bug reports and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md)
