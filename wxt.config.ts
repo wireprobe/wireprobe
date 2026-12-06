@@ -48,7 +48,8 @@ export default defineConfig({
   }),
   manifest: ({ browser }) => ({
     name: 'Wireprobe — Livewire DevTools',
-    description: 'DevTools for Laravel Livewire: components, state, and timeline.',
+    description:
+      'DevTools for Laravel Livewire: components, live state, events, requests and a timeline. Free, open source, no permissions.',
     minimum_chrome_version: '111',
     // Required for chrome.action.setIcon()/setBadgeText(). The popup is the
     // `popup` entrypoint; WXT adds `default_popup` for it.
