@@ -240,9 +240,9 @@ export interface EventDispatchedEvent {
 /**
  * Documented Livewire/Alpine lifecycle document events (M5 §3).
  *
- * A CLOSED set, pinned from both runtimes' shipped bundles — 3.8.12 and 4.4.9
+ * A CLOSED set, pinned from both runtimes' shipped bundles — 3.8.13 and 4.4.11
  * fire exactly these twelve, unchanged from the 3.8.2/4.3.3 bundles it was
- * first pinned against (re-verified at the 2026-11-23 re-pin). Listener registration iterates this literal, so
+ * first pinned against (re-verified at the 2026-12-06 re-pin). Listener registration iterates this literal, so
  * the agent cannot grow the set at runtime and the volume bound is
  * structural rather than rate-limited. A forged out-of-set name is dropped
  * at the bridge by the validator below.
