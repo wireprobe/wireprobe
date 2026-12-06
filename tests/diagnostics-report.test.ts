@@ -13,7 +13,7 @@ const input = (over: Partial<DiagnosticsReportInput> = {}): DiagnosticsReportInp
   session: [
     { label: 'session id', value: '0770b6b7bc3420f5a593d338ea466a4b', note: null },
     { label: 'Livewire version', value: 'v4', note: null },
-    { label: 'Livewire release', value: '4.4.9', note: 'reported by the companion' },
+    { label: 'Livewire release', value: '4.4.11', note: 'reported by the companion' },
   ],
   extension: [
     { label: 'version', value: '1.0.0', note: null },
@@ -41,7 +41,7 @@ describe('diagnosticsReport — the tab as text for a bug report', () => {
         '**Session**',
         '- connection: connected',
         '- Livewire version: v4',
-        '- Livewire release: 4.4.9 (reported by the companion)',
+        '- Livewire release: 4.4.11 (reported by the companion)',
         '',
         '**Companion**',
         '- status: observed on this page',

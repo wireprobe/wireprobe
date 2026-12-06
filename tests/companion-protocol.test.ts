@@ -266,7 +266,7 @@ describe('pro:data', () => {
 
 describe('companion state on the wire', () => {
   it('rides companion:state and sync:full, both validated', () => {
-    const state = { observed: true, lastSeenTs: 5, v: 1 as const, app: { livewire: '3.8.12' } };
+    const state = { observed: true, lastSeenTs: 5, v: 1 as const, app: { livewire: '3.8.13' } };
     expect(isNormalizedEvent(companionState(1, state))).toBe(true);
     expect(isNormalizedEvent(companionState(1, { observed: 'yes' } as never))).toBe(false);
     expect(isFrame(syncFull('s1', 0, [], [], undefined, undefined, state))).toBe(true);

@@ -61,7 +61,7 @@ export const payload = (over: Partial<CompanionPayload> = {}): CompanionPayload 
   id: 'payload-1',
   phase: 'update',
   companion: '1.0.0',
-  app: { livewire: '3.8.12', laravel: '13.8.1', php: '8.3.14', env: 'local', debug: true },
+  app: { livewire: '3.8.13', laravel: '13.8.1', php: '8.3.14', env: 'local', debug: true },
   request: {
     duration_ms: 41.2,
     memory: { peak_allocated_bytes: 6291456 },
