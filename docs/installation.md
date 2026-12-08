@@ -67,10 +67,11 @@ runs instead, marked *reported by the companion*.
 
 ## From the browser stores
 
-Wireprobe is in review at the Chrome Web Store and at Firefox Add-ons. The
-links will be here when the listings are live.
+- **Chrome:** [Wireprobe in the Chrome Web Store](https://chromewebstore.google.com/detail/dhilkkojoefhemjjpbfgimelhdkiikbe).
+- **Firefox:** in review at Firefox Add-ons. The link will be here when the
+  listing is live.
 
-Until then, each [release](https://github.com/wireprobe/wireprobe/releases)
+Each [release](https://github.com/wireprobe/wireprobe/releases) also
 carries the same builds the stores receive, as `wireprobe-<version>-chrome.zip`
 and `wireprobe-<version>-firefox.zip`. Unpack the archive for your browser and
 load it as described under [From source](#from-source), without the build
