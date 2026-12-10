@@ -68,8 +68,7 @@ runs instead, marked *reported by the companion*.
 ## From the browser stores
 
 - **Chrome:** [Wireprobe in the Chrome Web Store](https://chromewebstore.google.com/detail/dhilkkojoefhemjjpbfgimelhdkiikbe).
-- **Firefox:** in review at Firefox Add-ons. The link will be here when the
-  listing is live.
+- **Firefox:** [Wireprobe at Firefox Add-ons](https://addons.mozilla.org/firefox/addon/wireprobe/).
 
 Each [release](https://github.com/wireprobe/wireprobe/releases) also
 carries the same builds the stores receive, as `wireprobe-<version>-chrome.zip`
