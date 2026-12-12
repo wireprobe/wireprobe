@@ -20,7 +20,7 @@ Wireprobe is in the [Chrome Web Store](https://chromewebstore.google.com/detail/
 and at [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/wireprobe/).
 
 Each [release](https://github.com/wireprobe/wireprobe/releases) also carries
-the builds the stores receive, and [Installation](docs/installation.md) says
+the builds the stores receive, and [Installation](https://wireprobe.dev/docs/installation/) says
 how to load one or build your own.
 
 | Browser | Minimum version |
@@ -33,12 +33,13 @@ them. Open DevTools on a Livewire page and switch to the **Wireprobe** panel.
 
 ## Documentation
 
-[`docs/`](docs/README.md): installation, getting started, each tab,
-troubleshooting and privacy.
+The documentation is at [wireprobe.dev/docs](https://wireprobe.dev/docs/): installation,
+getting started, each tab, troubleshooting and privacy. Its source is in
+[`docs/`](docs/README.md).
 
 ## The companion package
 
-The optional [companion package](docs/companion.md) is a separate, free and
+The optional [companion package](https://wireprobe.dev/docs/companion/) is a separate, free and
 open-source Laravel package that adds what a browser cannot see: the database
 queries, lifecycle timings and effects behind each response. Without it the
 Server tab stays empty and everything else works the same.
@@ -53,7 +54,7 @@ pnpm build
 ```
 
 The builds are written to `.output/chrome-mv3` and `.output/firefox-mv3`.
-[Installation](docs/installation.md#from-source) says how to load one.
+[Installation](https://wireprobe.dev/docs/installation/#from-source) says how to load one.
 
 ## Contributing
 
