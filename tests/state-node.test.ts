@@ -140,3 +140,36 @@ describe('StateNode stub labels', () => {
     capped.unmount();
   });
 });
+
+describe('StateNode string values', () => {
+  const renderValue = async (name: string, value: string) => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const target = document.createElement('div');
+    const app = createApp({
+      render: () => h(StateNode, { componentId: 'c1', name, path: name, value, badges: {}, depth: 0 }),
+    });
+    app.use(pinia);
+    app.mount(target);
+    await nextTick();
+    const text = target.textContent ?? '';
+    app.unmount();
+    return text;
+  };
+
+  // Vue casts '' (and a string equal to the prop's own name) to `true` for a
+  // prop whose runtime types list Boolean before String. An empty search box
+  // then read `true` and offered a Toggle that would have written a boolean.
+  it('shows an empty string as an empty string, not as true', async () => {
+    const text = await renderValue('tableSearch', '');
+    expect(text).toContain('""');
+    expect(text).not.toContain('true');
+    expect(text).not.toContain('Toggle');
+  });
+
+  it('shows the string "value" as that string', async () => {
+    const text = await renderValue('label', 'value');
+    expect(text).toContain('"value"');
+    expect(text).not.toContain('Toggle');
+  });
+});

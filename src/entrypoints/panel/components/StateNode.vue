@@ -45,7 +45,13 @@ const props = withDefaults(defineProps<{
   componentId: string;
   name: string;
   path: string;
-  value: JsonValue;
+  /**
+   * `string` is named first on purpose. Vue casts '' and a string equal to
+   * the prop's name to `true` when a prop's runtime types list Boolean before
+   * String, and `JsonValue` lists boolean first: an empty string then showed
+   * as `true` with a Toggle.
+   */
+  value: string | JsonValue;
   badges: Record<string, string>;
   depth: number;
   editable?: boolean;
