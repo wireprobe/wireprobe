@@ -30,6 +30,7 @@ import {
 } from '../../viewmodel/server';
 import { shortId } from '../../viewmodel/format';
 import ComponentHeading from '../ui/ComponentHeading.vue';
+import ComponentName from '../ui/ComponentName.vue';
 import SegmentedControl from '../ui/SegmentedControl.vue';
 import WpIcon from '../ui/WpIcon.vue';
 import { NARROW_WIDTH, useContainerWidth } from '../ui/use-container-width';
@@ -321,7 +322,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
             >
               <WpIcon v-if="focus" name="arrow" :size="11" class="shrink-0" />
               <WpIcon v-else name="component" :size="12" class="shrink-0 text-text-muted" />
-              <span class="wp-truncate">{{ row.component.name ?? 'component' }}</span>
+              <ComponentName :name="row.component.name ?? 'component'" />
               <!-- The id gives way before the name does. -->
               <span
                 v-if="row.children > 0"
@@ -332,7 +333,7 @@ const validationCount = (row: PerformanceRow): number => row.component.validatio
                 shortId(row.component.id)
               }}</span>
             </button>
-            <span v-else class="wp-truncate">{{ row.component.name ?? 'component' }}</span>
+            <ComponentName v-else :name="row.component.name ?? 'component'" />
           </span>
 
           <PhaseBar v-if="row.segments.length > 0" :segments="row.segments" />

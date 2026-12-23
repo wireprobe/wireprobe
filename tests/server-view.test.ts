@@ -808,6 +808,10 @@ describe('Server tab — the panel-wide language (M6.6)', () => {
     const titles = [...view.target.querySelectorAll('[data-wp-payload-title]')];
     expect(titles[0]!.className).toContain('font-mono');
     expect(titles[1]!.className).not.toContain('font-mono');
+    // An update's name is cut before its last segment; its text is still the whole title.
+    expect(titles[0]!.querySelector('[data-wp-name]')).not.toBeNull();
+    expect(titles[0]!.textContent).toBe(titles[0]!.getAttribute('title'));
+    expect(titles[1]!.querySelector('[data-wp-name]')).toBeNull();
     const following = view.target.querySelector('[data-wp-following]')!;
     expect(following.className).not.toContain('border');
     expect(following.className).not.toContain('accent-text');

@@ -14,6 +14,7 @@ import { useUiStore } from '../../stores/ui';
 import { navigationPathText } from '../../viewmodel/mask';
 import type { ServerListRow } from '../../viewmodel/server';
 import { ms2 } from '../../viewmodel/server';
+import ComponentName from '../ui/ComponentName.vue';
 import { panelFrame } from '../ui/panel-frame';
 import WpIcon from '../ui/WpIcon.vue';
 import { PAYLOAD_KIND_ICON as KIND_ICON } from './payload-kind';
@@ -80,7 +81,16 @@ const emit = defineEmits<{ select: [string]; follow: []; 'open-request': [Server
           :aria-current="selectedKey === row.key ? 'true' : undefined"
           @click="emit('select', row.key)"
         >
+          <!-- An update is named by a component: the name gives way, the count of the others does not. -->
           <span
+            v-if="row.component"
+            class="flex min-w-0 items-center font-mono text-body font-semibold"
+            :title="row.title"
+            data-wp-payload-title
+            ><ComponentName :name="row.component.name" /><span v-if="row.component.more" class="shrink-0 whitespace-pre"> +{{ row.component.more }}</span></span
+          >
+          <span
+            v-else
             class="wp-truncate text-body font-semibold"
             :class="row.kind === 'update' ? 'font-mono' : ''"
             :title="row.title"

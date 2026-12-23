@@ -28,6 +28,7 @@
  * be — decided from the events, not the version (M6.5 R6).
  */
 import { computed, nextTick, ref, watch } from 'vue';
+import ComponentName from '../components/ui/ComponentName.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import FilterChip from '../components/ui/FilterChip.vue';
 import type { IconName } from '../components/ui/icons';
@@ -334,7 +335,7 @@ const rowTime = (row: TimelineRow): number | null => {
               <template v-if="row.kind === 'commit'">
                 <WpIcon name="commit" :size="12" class="text-text-muted" />
                 <StatusChip :tone="row.status" :compact="narrow" />
-                <span class="wp-truncate min-w-[3ch] font-mono text-small">{{ row.componentName }}</span>
+                <ComponentName class="min-w-[3ch] font-mono text-small" :name="row.componentName" />
                 <span class="shrink-0 font-mono text-micro text-text-muted">{{ shortId(row.commitId) }}</span>
                 <button
                   v-if="row.requestId"
@@ -358,7 +359,7 @@ const rowTime = (row: TimelineRow): number | null => {
                 <WpIcon name="call" :size="12" class="text-kind-client" />
                 <StatusChip :tone="row.status" :compact="narrow" />
                 <span class="wp-truncate font-mono text-small"><span class="text-kind-client">{{ row.method || '(unknown)' }}</span>()</span>
-                <span class="wp-truncate font-mono text-small text-text-secondary">{{ row.componentName }}</span>
+                <ComponentName class="font-mono text-small text-text-secondary" :name="row.componentName" />
                 <span class="shrink-0 text-micro text-text-muted" title="This action was never attached to a commit" data-wp-unlinked
                   >unlinked</span
                 >
@@ -367,7 +368,7 @@ const rowTime = (row: TimelineRow): number | null => {
               <template v-else-if="row.kind === 'morph'">
                 <WpIcon name="html" :size="12" class="text-kind-html" />
                 <span class="shrink-0 text-small text-text-muted">morph</span>
-                <span class="wp-truncate font-mono text-small">{{ row.componentName }}</span>
+                <ComponentName class="font-mono text-small" :name="row.componentName" />
               </template>
 
               <template v-else-if="row.kind === 'dom-event'">

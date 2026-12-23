@@ -39,6 +39,7 @@ import {
   selectionComponentIds,
   type RowLabel,
 } from '../../viewmodel/server';
+import ComponentName from '../ui/ComponentName.vue';
 import Disclosure from '../ui/Disclosure.vue';
 import MaskTag from '../ui/MaskTag.vue';
 import WpIcon from '../ui/WpIcon.vue';
@@ -299,7 +300,7 @@ function jump(rowKey: string): void {
             @click="jump(match.rowKey)"
           >
             <WpIcon name="arrow" :size="11" />
-            <span class="wp-truncate">{{ match.name }}</span>
+            <ComponentName :name="match.name" />
             <span class="shrink-0 text-micro text-text-muted no-underline"
               >{{ shortId(match.componentId) }}{{ match.parentName ? ` · in ${match.parentName}` : '' }} ·
               {{ match.row.count }}×</span

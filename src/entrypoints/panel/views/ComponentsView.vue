@@ -25,6 +25,7 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import IconButton from '../components/ui/IconButton.vue';
 import SearchField from '../components/ui/SearchField.vue';
 import DetailHead from '../components/ui/DetailHead.vue';
+import ComponentName from '../components/ui/ComponentName.vue';
 import Disclosure from '../components/ui/Disclosure.vue';
 import { panelFrame } from '../components/ui/panel-frame';
 import SubTabs, { type SubTab } from '../components/ui/SubTabs.vue';
@@ -269,7 +270,7 @@ function callMethod(): void {
     @back="ui.select(null)"
   >
     <template #crumb>
-      <span class="wp-truncate font-mono text-body">{{ selected?.name }}</span>
+      <ComponentName v-if="selected" class="font-mono text-body" :name="selected.name" />
       <span class="ml-auto font-mono text-micro text-text-muted">{{
         selected ? shortId(selected.id) : ''
       }}</span>
@@ -401,7 +402,7 @@ function callMethod(): void {
           </span>
           <span v-else class="w-3 shrink-0" />
           <WpIcon name="component" :size="12" class="shrink-0 text-text-muted" />
-          <span class="wp-truncate">{{ row.component.name }}</span>
+          <ComponentName :name="row.component.name" />
           <WpIcon
             v-if="ui.hoveredComponentId === row.component.id"
             name="locate"

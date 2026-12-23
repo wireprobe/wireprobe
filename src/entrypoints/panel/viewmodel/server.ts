@@ -153,6 +153,9 @@ export interface ServerListRow {
   path?: string;
   /** The page load, or the components the update touched. */
   title: string;
+  /** An update's title in its parts, for a row that cuts the name and keeps
+   * the count: the first component it touched and how many more. */
+  component?: { name: string; more: number };
   queryCount: number | null;
   durationMs: number | null;
   warn: boolean;
@@ -186,6 +189,9 @@ export function serverListRows(events: readonly NormalizedEvent[]): ServerListRo
       kind,
       ...(kind === 'navigation' && path !== undefined ? { path } : {}),
       title: payloadTitle(event.data),
+      ...(kind === 'update' && touched(event.data).length > 0
+        ? { component: { name: touched(event.data)[0]!, more: touched(event.data).length - 1 } }
+        : {}),
       queryCount: event.data.request?.queries?.count ?? null,
       durationMs: event.data.request?.duration_ms ?? null,
       warn: hasNPlusOne(event.data),
@@ -194,11 +200,17 @@ export function serverListRows(events: readonly NormalizedEvent[]): ServerListRo
   return rows.reverse();
 }
 
-function payloadTitle(data: CompanionPayload): string {
+/** The names an update's title is made of: its top-level components, or all
+ * of them when none is top-level. */
+function touched(data: CompanionPayload): string[] {
   const components = data.components ?? [];
-  if (data.phase === 'boot') return plural(components.length, 'component');
   const top = components.filter((c) => c.parent === undefined);
-  const named = (top.length > 0 ? top : components).map((c) => c.name ?? 'component');
+  return (top.length > 0 ? top : components).map((c) => c.name ?? 'component');
+}
+
+function payloadTitle(data: CompanionPayload): string {
+  if (data.phase === 'boot') return plural((data.components ?? []).length, 'component');
+  const named = touched(data);
   if (named.length === 0) return 'no components';
   return named.length === 1 ? named[0]! : `${named[0]} +${named.length - 1}`;
 }

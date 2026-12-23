@@ -56,3 +56,16 @@ export function bytes(value: number | undefined): string {
 /** Short identifier form used in every list; the full value stays in detail
  * headers with a copy affordance beside it. */
 export const shortId = (id: string, length = 6): string => id.slice(0, length);
+
+/**
+ * A component's name in two parts, for a row too narrow to hold it: `tail` is
+ * the last segment with the separator before it (`\ListOrders`, `.item`) and
+ * `head` is everything before. The last segment is what tells two components
+ * of one namespace apart, so a row cuts `head` and keeps `tail`. A name with
+ * no separator inside it has no head. `head + tail` is always the name.
+ */
+export function splitName(name: string): { head: string; tail: string } {
+  const at = Math.max(name.lastIndexOf('\\'), name.lastIndexOf('.'));
+  if (at <= 0 || at === name.length - 1) return { head: '', tail: name };
+  return { head: name.slice(0, at), tail: name.slice(at) };
+}

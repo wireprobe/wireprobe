@@ -18,6 +18,7 @@
  */
 import { computed } from 'vue';
 import BannerStrip from '../components/ui/BannerStrip.vue';
+import ComponentName from '../components/ui/ComponentName.vue';
 import CopyButton from '../components/ui/CopyButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import SearchField from '../components/ui/SearchField.vue';
@@ -250,16 +251,19 @@ const tab = computed((): RequestDetailTab => (tabs.value.some((t) => t.id === ui
             </span>
           </template>
           <template #meta>
-            <span data-wp-row-component
-              >{{ identity(row).component ?? '(start evicted)'
-              }}<span v-if="identity(row).moreComponents"> +{{ identity(row).moreComponents }}</span></span
-            ><span v-if="companionOf(row)?.data.request?.queries" class="ml-1.5 inline-flex items-center gap-0.5" data-wp-row-queries
+            <!-- The name gives way; the count of the others and the queries do not. -->
+            <span class="flex min-w-0 items-center"
+              ><span class="flex min-w-0 items-center" data-wp-row-component
+                ><ComponentName v-if="identity(row).component" :name="identity(row).component!" /><template v-else
+                  >(start evicted)</template
+                ><span v-if="identity(row).moreComponents" class="shrink-0 whitespace-pre"> +{{ identity(row).moreComponents }}</span></span
+              ><span v-if="companionOf(row)?.data.request?.queries" class="ml-1.5 inline-flex shrink-0 items-center gap-0.5" data-wp-row-queries
               >·
               <WpIcon v-if="hasNPlusOne(companionOf(row)!.data)" name="warn" :size="10" class="text-status-warning-text" aria-label="N+1 suspected" />{{
                 companionOf(row)!.data.request!.queries!.count
               }}
               q</span
-            >
+            ></span>
           </template>
           <template #meta-aside>
             <WpIcon v-if="row.warned" name="layers" :size="11" class="text-status-warning-text" aria-label="Large payload" />

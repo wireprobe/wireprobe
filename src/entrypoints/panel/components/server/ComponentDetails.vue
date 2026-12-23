@@ -14,6 +14,7 @@ import type { CompanionPayload } from '../../../../protocol';
 import { useUiStore } from '../../stores/ui';
 import { shortId } from '../../viewmodel/format';
 import { componentQueryItems, ms2, signedBytes } from '../../viewmodel/server';
+import ComponentName from '../ui/ComponentName.vue';
 import WpIcon from '../ui/WpIcon.vue';
 import PhaseTable from './PhaseTable.vue';
 
@@ -114,7 +115,7 @@ function openQueries(): void {
             @click="selectComponent(parent.id)"
           >
             <WpIcon name="arrow" :size="11" class="shrink-0" />
-            <span class="wp-truncate">{{ nameOf(parent.id) }}</span>
+            <ComponentName :name="nameOf(parent.id)" />
             <span class="shrink-0 text-micro text-text-muted">{{ shortId(parent.id) }}</span>
           </button>
           <span v-else-if="parent" class="font-mono"
@@ -165,10 +166,7 @@ function openQueries(): void {
           @click="selectComponent(child.id)"
         >
           <span class="flex min-w-0 items-center gap-1.5 font-mono text-text-link"
-            ><WpIcon name="arrow" :size="11" class="shrink-0" /><span class="wp-truncate">{{
-              child.name ?? 'component'
-            }}</span
-            ><span class="shrink-0 text-micro text-text-muted">{{ shortId(child.id) }}</span></span
+            ><WpIcon name="arrow" :size="11" class="shrink-0" /><ComponentName :name="child.name ?? 'component'" /><span class="shrink-0 text-micro text-text-muted">{{ shortId(child.id) }}</span></span
           >
           <span class="font-mono text-text-secondary">{{
             child.timings?.total_ms === undefined ? '—' : `${ms2(child.timings.total_ms)} ms`

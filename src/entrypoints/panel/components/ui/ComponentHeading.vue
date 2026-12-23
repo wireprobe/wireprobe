@@ -12,6 +12,7 @@
  * `toggle`. Without it the heading is not interactive.
  */
 import { shortId } from '../../viewmodel/format';
+import ComponentName from './ComponentName.vue';
 import WpIcon from './WpIcon.vue';
 
 const props = withDefaults(
@@ -35,7 +36,7 @@ const collapsible = props.expanded !== undefined;
   >
     <WpIcon v-if="collapsible" :name="expanded ? 'cd' : 'cr'" :size="12" class="-ml-0.5 text-text-muted" />
     <WpIcon name="component" :size="13" class="text-text-muted" />
-    <span class="wp-truncate font-mono text-body font-semibold">{{ name ?? 'component' }}</span>
+    <ComponentName class="font-mono text-body font-semibold" :name="name ?? 'component'" />
     <span v-if="id" class="font-mono text-micro text-text-muted">{{ shortId(id) }}</span>
     <!-- What the view says gives way long before the name does. -->
     <span v-if="what" class="wp-truncate shrink-[100] text-micro text-text-muted">· {{ what }}</span>

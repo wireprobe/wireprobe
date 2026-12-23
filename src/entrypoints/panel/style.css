@@ -310,6 +310,50 @@ body {
   white-space: nowrap;
 }
 
+/* A component's name (ComponentName.vue): the last segment stays, the part
+ * before it gives way. The head may take what the tail leaves; the tail is
+ * cut only when it alone is too wide. The 1px after the tail is slack: the
+ * head's limit is worked out from the box's own width, and without slack a
+ * name that fits exactly would round to a cut. */
+.wp-name {
+  display: inline-block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.wp-name::after {
+  content: '';
+  display: inline-block;
+  width: 1px;
+}
+
+.wp-name-head,
+.wp-name-tail {
+  display: inline-block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+.wp-name-head {
+  max-width: calc(100% - var(--wp-name-tail, 0) * 1ch - 0.5px);
+}
+
+/* Whole characters where the browser can round: the ellipsis then ends the
+ * head's box, with no gap before the tail. */
+@supports (width: round(down, 1px, 1px)) {
+  .wp-name-head {
+    max-width: calc(round(down, 100% - var(--wp-name-tail, 0) * 1ch - 0.5px, 1ch) + 0.25px);
+  }
+}
+
+.wp-name-tail {
+  max-width: 100%;
+}
+
 /* ------------------------------------------------------------------------
  * Server tab (M6.3, outcome A).
  *
