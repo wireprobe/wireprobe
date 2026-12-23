@@ -71,6 +71,9 @@ Under them, two columns:
 
 - **Sent** — **Updates**, the property changes the browser sent, as `name =
   ""`, and **Calls**, the methods it asked for, with their parameters.
+  A lazy component arrives as `__lazyLoad(…)`: its argument is an encoded
+  snapshot, so the panel reads it and lists what the component is mounted
+  with under **Mount parameters**.
 - **Returned** — **Dispatched events**, the events the response told the
   browser to fire, and **Livewire effects**, what else the response carried
   for this component, such as its return values and its HTML, which links

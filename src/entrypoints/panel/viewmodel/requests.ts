@@ -12,6 +12,7 @@ import type {
 } from '../../../protocol';
 import { REQUEST_SIZE_WARNING_BYTES } from '../../../shared/requests/constants';
 import { isDehydratedTuple } from '../../../shared/requests/dehydrated';
+import { lazyLoadArgument } from '../../../shared/requests/lazy-load';
 import { isSerializedStub, joinPath } from '../../../shared/serialization';
 import { jsonText, MASK_GLYPH } from './mask';
 
@@ -326,6 +327,9 @@ export function callLines(
       const payload = (call.params as JsonValue[])[1];
       return payload === undefined ? `on ${event}` : `on ${event} ${jsonText(payload, masked)}`;
     }
+    // A lazy component's argument is an encoded snapshot: the Overview shows
+    // what it holds, so the line does not repeat 1 KB of Base64.
+    if (lazyLoadArgument(call) !== null) return `${call.method}(…)`;
     const params = call.params;
     const args = Array.isArray(params)
       ? params.map((param) => scalar(param, masked)).join(', ')

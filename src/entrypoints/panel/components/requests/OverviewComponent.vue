@@ -10,9 +10,11 @@
  * shown once, in Response.
  */
 import { computed } from 'vue';
-import type { CompanionDataEvent, RequestStartEntry, RequestSuccessEntry } from '../../../../protocol';
+import type { CompanionDataEvent, JsonValue, RequestStartEntry, RequestSuccessEntry } from '../../../../protocol';
+import { lazyLoadArgument } from '../../../../shared/requests/lazy-load';
+import { isSerializedStub, joinPath } from '../../../../shared/serialization';
 import { bytes, shortId } from '../../viewmodel/format';
-import { shapeText, type ComponentChanges, type QuerySummary } from '../../viewmodel/request-detail';
+import { propertyValue, shapeText, type ComponentChanges, type QuerySummary } from '../../viewmodel/request-detail';
 import {
   callLines,
   dispatchedEvents,
@@ -74,6 +76,25 @@ const calls = computed(() =>
     .filter((c) => c.method !== '$commit')
     .map((c) => ({ text: callLines([c], props.masked)[0] ?? '', event: eventCallName(c) !== null })),
 );
+/**
+ * A lazy component's mount parameters, read out of its `__lazyLoad` call: the
+ * argument is the snapshot Livewire mounts the component from. In property
+ * form, with the type badges the snapshot carries, as State shows a value.
+ */
+const mount = computed(() => {
+  for (const call of props.entry.calls ?? []) {
+    const lazy = lazyLoadArgument(call);
+    if (lazy === null) continue;
+    const params = propertyValue(lazy.forMount) ?? null;
+    const entries: { key: string; path: string; value: JsonValue }[] = Array.isArray(params)
+      ? params.map((value, i) => ({ key: String(i), path: joinPath('forMount', i), value }))
+      : typeof params === 'object' && params !== null && !isSerializedStub(params)
+        ? Object.entries(params).map(([key, value]) => ({ key, path: joinPath('forMount', key), value }))
+        : [{ key: 'forMount', path: 'forMount', value: params }];
+    return { entries, badges: lazy.badges };
+  }
+  return null;
+});
 const events = computed(() => returned.value.flatMap((r) => dispatchedEvents(r.effects, props.masked)));
 const effects = computed(() =>
   returned.value.flatMap((r, i) => effectTreeEntries(r.effects).filter((e) => e.key !== 'html').map((e) => ({ ...e, slot: i }))),
@@ -221,6 +242,32 @@ const narrow = computed(() => width.value > 0 && width.value < 560);
             <WpIcon v-if="call.event" name="event" :size="11" class="shrink-0" /><MaskedText :text="call.text" :masked="masked" />
           </p>
         </div>
+        <!-- A lazy component's call carries what it is mounted with: shown as values, not as the encoded argument. -->
+        <template v-if="mount">
+          <p
+            class="mt-4 flex items-center gap-1.5 text-micro text-text-muted"
+            title="Read from the argument of __lazyLoad: the snapshot Livewire mounts the lazy component from"
+            data-wp-mount-head
+          >
+            <WpIcon name="component" :size="11" class="text-kind-client" />Mount parameters
+          </p>
+          <div class="mt-2" data-wp-mount-params>
+            <p v-if="mount.entries.length === 0" class="px-1 text-small text-text-muted">Mounted with no parameters.</p>
+            <StateNode
+              v-for="param in mount.entries"
+              :key="param.path"
+              :component-id="`${row.requestId}:${index}:mount`"
+              :name="param.key"
+              :path="param.path"
+              :value="param.value"
+              :badges="mount.badges"
+              :depth="0"
+              :editable="false"
+              :allow-inspect="false"
+              :read-inspection-cache="false"
+            />
+          </div>
+        </template>
       </section>
       <section class="min-w-0 rounded-card bg-surface-raised p-4" data-wp-returned>
         <p class="flex h-5.5 items-center gap-1.5 text-emphasis font-semibold text-text-primary" data-wp-payload-head>

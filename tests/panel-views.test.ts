@@ -426,6 +426,52 @@ describe('Requests view', () => {
     view.unmount();
   });
 
+  it('shows what a lazy component is mounted with, read out of its __lazyLoad call', async () => {
+    const encode = (forMount: unknown): string =>
+      Buffer.from(JSON.stringify({ data: { forMount, forComponent: 'App\\Livewire\\Orders\\Stats' }, memo: {}, checksum: 'x' }), 'utf8').toString('base64');
+    const lazy = (forMount: unknown) => () => {
+      useMirrorStore().appendEvents([
+        requestStart(1, 'r1', '/livewire/update', 'POST', 100, [], [
+          { componentId: 'c1', name: 'App\\Livewire\\Orders\\Stats', bytes: 40, calls: [{ method: '__lazyLoad', params: [encode(forMount)] }] },
+        ]),
+      ]);
+    };
+    const view = await render(
+      RequestsView,
+      lazy([{ ownerRecord: [null, { class: 'App\\Models\\Customer', key: 712, s: 'mdl' }], perPage: 10, search: '' }, { s: 'arr' }]),
+    );
+    // The row and the call's line name the call without its encoded argument.
+    expect(view.target.querySelector('[data-wp-row] [data-wp-row-call]')!.textContent).toContain('__lazyLoad(…)');
+    const sent = view.target.querySelector('[data-wp-sent]')!;
+    expect(sent.textContent).toContain('__lazyLoad(…)');
+    expect(sent.textContent).not.toContain('eyJ');
+    // The parameters are values in the state tree, with the type the snapshot carries.
+    expect(sent.querySelector('[data-wp-mount-head]')!.textContent).toContain('Mount parameters');
+    const params = sent.querySelector('[data-wp-mount-params]')!;
+    expect(params.textContent).toContain('ownerRecord');
+    expect(params.textContent).toContain('Customer');
+    expect(params.textContent).toContain('perPage');
+    expect(params.textContent).toContain('10');
+    expect(params.textContent).toContain('""');
+    view.unmount();
+
+    const none = await render(RequestsView, lazy([[], { s: 'arr' }]));
+    expect(none.target.querySelector('[data-wp-mount-params]')!.textContent).toContain('Mounted with no parameters.');
+    none.unmount();
+
+    // A call whose argument is not that snapshot reads as any other call does.
+    const other = await render(RequestsView, () => {
+      useMirrorStore().appendEvents([
+        requestStart(1, 'r1', '/livewire/update', 'POST', 100, [], [
+          { componentId: 'c1', name: 'Stats', bytes: 40, calls: [{ method: '__lazyLoad', params: ['abc'] }] },
+        ]),
+      ]);
+    });
+    expect(other.target.querySelector('[data-wp-sent]')!.textContent).toContain('__lazyLoad("abc")');
+    expect(other.target.querySelector('[data-wp-mount-head]')).toBeNull();
+    other.unmount();
+  });
+
   it('opens on Overview: the request payload under the client glyph, the response payload under the server glyph', async () => {
     const view = await render(RequestsView, withEffects({}));
     const sent = view.target.querySelector('[data-wp-sent]')!;
